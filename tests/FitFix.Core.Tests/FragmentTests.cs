@@ -636,6 +636,13 @@ public class FragmentTests
     /// So the comparison is made where the two are answering the same question, and the athlete's own
     /// positions are checked everywhere outside the span.
     /// </para>
+    /// <para>
+    /// Distance is a running sum, so after the span the two repairs differ by what each put inside it:
+    /// the fragment's own length, against the whole-track chain's interpolation between the anchors
+    /// either side of the dropout — which it can now place, because the chain steps across a dropout
+    /// of any length. What each takes from the watch is the step between two records, and that is
+    /// what is compared.
+    /// </para>
     /// </summary>
     private static void AssertOutsideTheSpanIsUntouched(RepairResult result, RepairResult whole)
     {
@@ -666,7 +673,16 @@ public class FragmentTests
 
             Assert.Equal(whole.Records[index].Latitude, result.Records[index].Latitude, 1e-12);
             Assert.Equal(whole.Records[index].Longitude, result.Records[index].Longitude, 1e-12);
-            Assert.Equal(whole.Records[index].Distance, result.Records[index].Distance, 1e-9);
+
+            // A step is the watch's own metres only when both of its records lie outside the span.
+            var stepBefore = index > 0
+                ? (result.Records[index - 1].Timestamp - result.Records[0].Timestamp).TotalSeconds
+                : reach.FromSeconds;
+            if (index > 0 && (stepBefore < reach.FromSeconds || stepBefore > reach.ToSeconds))
+                Assert.Equal(
+                    whole.Records[index].Distance - whole.Records[index - 1].Distance,
+                    result.Records[index].Distance - result.Records[index - 1].Distance,
+                    1e-9);
             against++;
         }
 

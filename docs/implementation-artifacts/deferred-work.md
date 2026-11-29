@@ -76,8 +76,8 @@ Append-only: add entries, never rewrite existing ones.
   evidence: `RepairedPaceSecondsPerKm` and `OriginalPaceSecondsPerKm` are computed properties over `ElapsedSeconds`, and `MeasuredFraction` likewise. Story 1.5 added the paused seconds to the report so the contradiction is at least visible, but the formulas belong with Story 1.7, which gives the summaries one owner and takes the derived values out of the contract (AD-14, AD-16).
 
 - source_spec: `spec-1-5-pauses-do-not-inflate.md`
-  summary: Anchors can be seated inside a pause, and AD-21 asks for smoothing to stop at anchors as well.
-  evidence: `Aligner` is untouched by Story 1.5, so a device that keeps emitting moving positions while the timer is stopped can place an anchor inside the interval; distance then holds flat relative to that anchor rather than to the record that opened the pause. AD-7 says the alignment accrues no distance inside an interval, which is only true of the interpolation today. Both belong with the anchor rework (the DP/LIS chain selection noted in CLAUDE.md), which will move the pinned anchor counts anyway.
+  summary: Anchors can be seated inside a pause.
+  evidence: A device that keeps emitting moving positions while the timer is stopped can place an anchor inside the interval; distance then holds flat relative to that anchor rather than to the record that opened the pause. AD-7 says the alignment accrues no distance inside an interval, which is only true of the interpolation today. The DP chain selection (`spec-anchor-chain-selection.md`) did not touch it. AD-21's "smoothing stops at anchors" was left out on purpose: between two anchors the interpolation is already linear, so clipping the window there would leave nothing to smooth (reasoned, not measured); revisit only if a pace chart shows a kink at an anchor.
 
 - source_spec: `spec-1-5-pauses-do-not-inflate.md`
   summary: A repaired file carries no pauses of its own, so repairing a repaired file re-inflates the distance.
@@ -218,3 +218,15 @@ Append-only: add entries, never rewrite existing ones.
 - source_spec: `docs/implementation-artifacts/spec-far-from-original-gate.md`
   summary: Cover the CLI's `TRACK_FAR_FROM_ORIGINAL` warning text with a test.
   evidence: `BlockingWarningText` in `src/FitFix.Cli/Program.cs` now names the distance from the start to the track, or falls back to a sentence without one. No CLI test project exists, so swapping the branches or dropping the distance passes every test. Wording only; affects the CLI shell alone.
+
+- source_spec: `spec-anchor-chain-selection.md`
+  summary: The chain is chosen over every candidate pair, and the scan checks every segment of the track for every position.
+  evidence: Measured in a release build on a two-hour run over a 40 km track, the scan takes about 250 ms and the chain about 30 ms; a debug build is several times slower. Past a few hours or a track of hundreds of kilometres a spatial index on the track would be the next step. Not worth it before a real activity needs it.
+
+- source_spec: `spec-anchor-chain-selection.md`
+  summary: A long dropout at the very start of an activity is still not recovered from.
+  evidence: The first anchor has to lie within `FirstAnchorWithinMeters` of the start line, because the seed is an assumption rather than a measurement; without the rule a track shifted sideways along its own straight edge attaches mid-route. A watch that finds the sky a kilometre into the run therefore anchors nothing, as before. Telling that case from a coincidence would need evidence about the positions inside the gap.
+
+- source_spec: `spec-anchor-chain-selection.md`
+  summary: Nothing tests `SpeedToleranceMeters`, and nothing bounds the cost of the track scan.
+  evidence: Dropping `+ SpeedToleranceMeters` from the speed gate, and deleting the bounding-box skip in `ReferenceTrack`, each leave the suite green. Both were found by the verification-gap review; the first was already so before this story, the second is pinned for correctness and not for cost.

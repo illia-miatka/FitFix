@@ -48,11 +48,16 @@ public sealed record AlignmentOptions
     /// <summary>Мінімальна швидкість на довгому розриві, м/с.</summary>
     public double LongGapMinSpeedMetersPerSecond { get; init; } = 1.8;
 
-    /// <summary>Скільки сегментів назад дозволено дивитись під час проєкції (шум GPS).</summary>
-    public int SearchWindowBackward { get; init; } = 3;
-
-    /// <summary>Скільки сегментів уперед дозволено дивитись під час проєкції.</summary>
-    public int SearchWindowForward { get; init; } = 40;
+    /// <summary>
+    /// How far down the track the first measured anchor may lie, m (FR-4). The seeded start line is
+    /// an assumption — the activity begins where the track does — not a measurement, so the first
+    /// fix the chain accepts has to be near it. Every later anchor is judged against a real one and
+    /// may lie as far on as the speed allows, which is how a dropout of any length recovers; the
+    /// seed has no such evidence, and a long link out of it would attach the activity to any stretch
+    /// of the track that happens to lie under its route (a track shifted sideways along its own
+    /// straight edge does exactly that).
+    /// </summary>
+    public double FirstAnchorWithinMeters { get; init; } = 200;
 
     /// <summary>
     /// The longest a stretch between two consecutive Якорі may last and still be called measured,

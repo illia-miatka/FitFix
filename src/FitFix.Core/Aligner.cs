@@ -63,66 +63,43 @@ public static class Aligner
         if (stallAt is not null)
             warnings.Add(DiagnosticCodes.GpsStallDetected);
 
+        // The places each position visits on the track, found without reference to any chain, and
+        // then the longest chain of them that the athlete could have run (FR-4). Choosing after
+        // looking at everything is what a greedy pass cannot do: one fix that is feasible but wrong
+        // would be taken, and every true fix behind it refused until the athlete caught up to it.
+        var eligible = positioned
+            .Select(record => (Seconds: original.SecondsFromStart(record), Position: record.Position!.Value))
+            .Where(p => p.Seconds > 0 && (stallAt is not { } stall || p.Seconds < stall))
+            .ToArray();
+
+        var candidates = new List<Anchor>();
+        foreach (var (seconds, position) in eligible)
+            foreach (var visit in track.Visits(position, options.AnchorToleranceMeters))
+                candidates.Add(new Anchor(seconds, visit.TrackDistance, visit.Deviation));
+
         // Перший Якір — старт треку: активність починається там, де починається трек. True of a
         // whole track by definition, and this is the whole-track mechanism — a track covering one
         // stretch of the route never reaches here (AD-27).
-        var anchors = new List<Anchor> { new(0, 0, 0) };
-        var segment = 0;
-
-        // How near the search ever came to attaching, m — what decides between the refusal
-        // TRACK_ATTACHES_NOWHERE and the warning TRACK_FAR_FROM_ORIGINAL when nothing attaches at
-        // all (FR-3, AD-27). It is not the number the warning reports: a loop crossing the route
-        // can come within a metre and still attach nothing, so the report states the first
-        // position's distance instead (see `farBy`). MaxValue while the search has looked at nothing: an
-        // activity whose watch never found a fix offers no attachment to judge, and must not be
-        // refused as though it had offered a bad one.
-        var closestApproach = double.MaxValue;
-
-        foreach (var record in positioned)
-        {
-            var time = original.SecondsFromStart(record);
-            if (time <= 0 || (stallAt is { } stall && time >= stall))
-                continue;
-
-            var projection = track.Project(
-                record.Position!.Value,
-                segment - options.SearchWindowBackward,
-                segment + options.SearchWindowForward);
-
-            closestApproach = Math.Min(closestApproach, projection.Deviation);
-
-            if (projection.Deviation > options.AnchorToleranceMeters)
-                continue;
-
-            var previous = anchors[^1];
-            var dt = time - previous.TimeSeconds;
-            var ds = projection.TrackDistance - previous.TrackDistance;
-
-            if (dt <= 0 || ds < 0)
-                continue;
-            if (ds > dt * options.MaxSpeedMetersPerSecond + options.SpeedToleranceMeters)
-                continue;
-            if (dt >= options.LongGapSeconds && ds / dt < options.LongGapMinSpeedMetersPerSecond)
-                continue;
-
-            anchors.Add(new Anchor(time, projection.TrackDistance, projection.Deviation));
-            segment = projection.SegmentIndex;
-        }
-
-        // An activity whose every position the stall condemned, or whose only position is its first
-        // second, leaves the search with nothing to judge — and a track from another region would
-        // then be laid over the athlete's time with no caveat at all, which is the one outcome FR-3
-        // exists to prevent. Its own first position against the whole track is what can still be
-        // measured there, so that is what answers the question.
-        if (closestApproach == double.MaxValue && positioned.Length > 0)
-            closestApproach = track.MinDeviationToWholeTrack(positioned[0].Position!.Value);
+        var anchors = LongestChain(new Anchor(0, 0, 0), candidates, options);
 
         // Said beside the warning and nowhere else, so the number and the caveat cannot part (FR-3).
         double? farBy = null;
 
         // Nothing the Original's own GPS established: the seeded start line is the whole chain.
-        if (anchors.Count == 1 && closestApproach < double.MaxValue)
+        if (anchors.Count == 1 && positioned.Length > 0)
         {
+            // How near the activity ever came to the track, m — what decides between the refusal
+            // TRACK_ATTACHES_NOWHERE and the warning TRACK_FAR_FROM_ORIGINAL (FR-3, AD-27). It is
+            // not the number the warning reports: a loop crossing the route can come within a metre
+            // and still attach nothing, so the report states the first position's distance instead
+            // (see `farBy`). An activity whose every position the stall condemned, or whose only
+            // position is its first second, offers nothing to judge, and a track from another
+            // region would then be laid over the athlete's time with no caveat at all — the one
+            // outcome FR-3 exists to prevent — so its own first position is what answers there.
+            var closestApproach = eligible.Length > 0
+                ? track.ClosestApproach(eligible.Select(p => p.Position))
+                : track.MinDeviationToWholeTrack(positioned[0].Position!.Value);
+
             // AD-27: a route that attaches to the activity nowhere at all is about somewhere else,
             // and laying it over this athlete's time would be nonsense dressed as a result.
             if (closestApproach > options.TrackFarFromOriginalMeters)
@@ -159,6 +136,99 @@ public static class Aligner
             GpsStallAtSeconds = stallAt,
             Warnings = warnings
         };
+    }
+
+    /// <summary>
+    /// The chain from <paramref name="seed"/> that is worth the most (FR-4), among those in which
+    /// every consecutive pair is something the athlete could have run. An anchor is worth how well
+    /// its fix fits the track — one for a fix on the line, none for one at the tolerance — so a
+    /// long chain wins over a short one, and a chain of fixes that sit on the route wins over a
+    /// chain of equal length that only just stays inside the tolerance. Without the second half the
+    /// walk would trade a few close fixes for more distant ones wherever a dropout leaves the
+    /// choice open, and each such trade moves the measured zone for nothing the data says.
+    /// <para>
+    /// Plausibility is a property of two anchors and not of one against the whole chain, so the
+    /// best chain ending at each candidate is the best of the chains ending at a plausible earlier
+    /// one: a quadratic walk over the candidates in time order.
+    /// </para>
+    /// </summary>
+    private static List<Anchor> LongestChain(
+        Anchor seed,
+        IReadOnlyList<Anchor> candidates,
+        AlignmentOptions options)
+    {
+        // Node 0 is the seed, node i + 1 the i-th candidate. A node no plausible chain reaches
+        // keeps a worth of minus infinity and is never chosen as a predecessor or an end. The
+        // fields are read once into arrays: this loop runs over every pair of candidates.
+        var count = candidates.Count + 1;
+        var seconds = new double[count];
+        var distances = new double[count];
+        var worth = new double[count];
+        var previous = new int[count];
+        Array.Fill(worth, double.NegativeInfinity);
+        worth[0] = 0;
+        seconds[0] = seed.TimeSeconds;
+        distances[0] = seed.TrackDistance;
+        for (var node = 1; node < count; node++)
+        {
+            seconds[node] = candidates[node - 1].TimeSeconds;
+            distances[node] = candidates[node - 1].TrackDistance;
+        }
+
+        Anchor NodeAt(int node) => node == 0 ? seed : candidates[node - 1];
+
+        for (var node = 1; node < count; node++)
+        {
+            var own = 1 - candidates[node - 1].DeviationMeters / options.AnchorToleranceMeters;
+
+            for (var before = 0; before < node; before++)
+            {
+                if (double.IsNegativeInfinity(worth[before]))
+                    continue;
+
+                // The seed is an assumption and not a measurement: only a fix near the start line
+                // may follow it (see FirstAnchorWithinMeters).
+                if (before == 0 && distances[node] > options.FirstAnchorWithinMeters)
+                    continue;
+
+                if (!IsPlausible(seconds[node] - seconds[before], distances[node] - distances[before], options))
+                    continue;
+
+                var total = worth[before] + own;
+                if (total > worth[node])
+                {
+                    worth[node] = total;
+                    previous[node] = before;
+                }
+            }
+        }
+
+        var last = 0;
+        for (var node = 1; node < count; node++)
+            if (worth[node] > worth[last])
+                last = node;
+
+        var chain = new List<Anchor>();
+        for (var node = last; node != 0; node = previous[node])
+            chain.Add(NodeAt(node));
+        chain.Add(seed);
+        chain.Reverse();
+        return chain;
+    }
+
+    /// <summary>
+    /// Whether the athlete could have gone from one anchor to the next, given the time
+    /// (<paramref name="dt"/>, s) and the distance (<paramref name="ds"/>, m) between them: both
+    /// move forward, the speed is under the cap (with the tolerance GPS noise earns), and a gap of
+    /// <see cref="AlignmentOptions.LongGapSeconds"/> or more was spent moving, not frozen.
+    /// </summary>
+    private static bool IsPlausible(double dt, double ds, AlignmentOptions options)
+    {
+        if (dt <= 0 || ds < 0)
+            return false;
+        if (ds > dt * options.MaxSpeedMetersPerSecond + options.SpeedToleranceMeters)
+            return false;
+        return dt < options.LongGapSeconds || ds / dt >= options.LongGapMinSpeedMetersPerSecond;
     }
 
     /// <summary>
