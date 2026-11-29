@@ -78,6 +78,23 @@ export function originalSegments(
 }
 
 /**
+ * The original's own position at a record, or undefined when there is no record or the watch
+ * wrote no position for it — a hole in the original is a hole here, never the nearest neighbour.
+ */
+export function originalPositionAt(
+  latitude: readonly (number | null)[],
+  longitude: readonly (number | null)[],
+  index: number | null | undefined,
+): LatLngTuple | undefined {
+  if (index === null || index === undefined) return undefined;
+  const lat = latitude[index];
+  const lon = longitude[index];
+  return lat === null || lat === undefined || lon === null || lon === undefined
+    ? undefined
+    : [lat, lon];
+}
+
+/**
  * The record index where the last measured zone ends (AD-20): the last record at or before that
  * second. Null when there is no measured zone, or when it reaches the last record — a third
  * marker there would sit on the finish — or ends at the first, where it would sit on the start.
@@ -225,6 +242,7 @@ export function RouteMap({
   const markers = routeMarkers(route, measuredIndex);
   const hasEstimated = runs.some((run) => run.kind === 'estimated');
   const cursor = activeIndex === null || activeIndex === undefined ? undefined : route[activeIndex];
+  const originalCursor = originalPositionAt(original.latitude, original.longitude, activeIndex);
   const drawable = onDraw !== undefined && ends !== null;
   const line = ends === null ? [] : drawnLine(ends, history.present);
 
@@ -311,6 +329,16 @@ export function RouteMap({
             <Pin position={markers.finish} icon={pins.finish} label={texts.finish} />
           )}
 
+          {/* Where the watch thought it was, beside where the route says it was. Under the repaired
+              cursor, and only while the original's own line is on: a ring with no line is a puzzle. */}
+          {showOriginal && originalCursor !== undefined && (
+            <CircleMarker
+              center={originalCursor}
+              radius={12}
+              className="route-cursor-original"
+              interactive={false}
+            />
+          )}
           {cursor !== undefined && (
             <CircleMarker center={cursor} radius={7} className="route-cursor" interactive={false} />
           )}

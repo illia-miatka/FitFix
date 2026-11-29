@@ -2,7 +2,13 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { measuredEndIndex, originalSegments, RouteMap, routeMarkers } from './RouteMap';
+import {
+  measuredEndIndex,
+  originalPositionAt,
+  originalSegments,
+  RouteMap,
+  routeMarkers,
+} from './RouteMap';
 import type { RepairReport } from '../api/repair';
 import { uk } from '../i18n/uk';
 import { aReport, aRoute } from '../test/fixtures';
@@ -23,6 +29,8 @@ const repairedLines = (container: HTMLElement) => container.querySelectorAll('pa
 const estimatedLines = (container: HTMLElement) =>
   container.querySelectorAll('path.route-estimated');
 const cursors = (container: HTMLElement) => container.querySelectorAll('path.route-cursor');
+const originalCursors = (container: HTMLElement) =>
+  container.querySelectorAll('path.route-cursor-original');
 const originalLines = (container: HTMLElement) => container.querySelectorAll('path.route-original');
 
 describe('originalSegments', () => {
@@ -373,5 +381,58 @@ describe('the cursor from the chart (Story 3.4)', () => {
 
   it('draws nothing for an index the route does not have', () => {
     expect(cursors(show({}, 99).container)).toHaveLength(0);
+  });
+});
+
+describe('originalPositionAt', () => {
+  it('reads the original at the record, and nothing for a hole, a missing index or no index', () => {
+    const { series } = aRoute();
+    const { latitude, longitude } = series.original;
+
+    expect(originalPositionAt(latitude, longitude, 2)).toEqual([latitude[2], longitude[2]]);
+    // Records 4 and 5 are a hole in the original: no neighbour stands in for them.
+    expect(originalPositionAt(latitude, longitude, 4)).toBeUndefined();
+    expect(originalPositionAt(latitude, longitude, 99)).toBeUndefined();
+    expect(originalPositionAt(latitude, longitude, null)).toBeUndefined();
+    expect(originalPositionAt(latitude, longitude, undefined)).toBeUndefined();
+  });
+});
+
+describe("the original's own position under the cursor", () => {
+  it('draws a second ring where the watch put the athlete, beside the route cursor', () => {
+    const { container } = show({}, 2);
+
+    expect(cursors(container)).toHaveLength(1);
+    expect(originalCursors(container)).toHaveLength(1);
+    expect(originalCursors(container)[0]?.getAttribute('d')).not.toBe(
+      cursors(container)[0]?.getAttribute('d'),
+    );
+  });
+
+  it('draws none without an active record, for a hole in the original, or off the route', () => {
+    expect(originalCursors(show().container)).toHaveLength(0);
+    expect(originalCursors(show({}, null).container)).toHaveLength(0);
+    // The route cursor still shows at a record the watch wrote no position for.
+    const { container } = show({}, 4);
+    expect(cursors(container)).toHaveLength(1);
+    expect(originalCursors(container)).toHaveLength(0);
+    expect(originalCursors(show({}, 99).container)).toHaveLength(0);
+  });
+
+  it('goes away with the original line it belongs to and comes back with it', async () => {
+    const { container } = show({}, 2);
+    const toggle = screen.getByRole('button', { name: uk.result.map.original });
+
+    await userEvent.click(toggle);
+    expect(originalCursors(container)).toHaveLength(0);
+    expect(cursors(container)).toHaveLength(1);
+
+    await userEvent.click(toggle);
+    expect(originalCursors(container)).toHaveLength(1);
+  });
+
+  it('takes no click and is no tab stop, like the cursor beside it', () => {
+    const { container } = show({}, 2);
+    expect(originalCursors(container)[0]).not.toHaveClass('leaflet-interactive');
   });
 });
