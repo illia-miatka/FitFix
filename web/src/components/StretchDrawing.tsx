@@ -15,6 +15,10 @@ import {
 /** `uk.result.map.draw` — every string of the drawing mode (AD-18). */
 export interface DrawTexts {
   readonly begin: string;
+  /** The label of the group that picks which broken stretch to redraw, when there are several. */
+  readonly choose: string;
+  /** One stretch's name, followed by its number and when it lasted. */
+  readonly stretch: string;
   readonly toolbar: string;
   /** How a point is placed, with the keys: the hint is the only place the keyboard way is told. */
   readonly hint: string;

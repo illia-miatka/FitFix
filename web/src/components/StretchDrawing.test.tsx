@@ -270,3 +270,82 @@ describe('confirming', () => {
     await waitFor(() => expect(begin()).toBeInTheDocument());
   });
 });
+
+describe('choosing among several broken stretches', () => {
+  // Two stretches after a measured one: a one-second blink (2 to 3) and the real break (5 to 8).
+  const twoStretches = [
+    measured(0, 2),
+    estimated(2, 3),
+    measured(3, 5),
+    estimated(5, 8),
+    measured(8, 9),
+  ];
+  const choose = draw.choose;
+  const first = () => screen.getByRole('button', { name: `${draw.stretch} 1 · 0:02–0:03` });
+  const second = () => screen.getByRole('button', { name: `${draw.stretch} 2 · 0:05–0:08` });
+
+  it('offers no choice when there is one stretch', () => {
+    show(middleZones);
+    expect(screen.queryByRole('group', { name: choose })).toBeNull();
+  });
+
+  it('lists the stretches in order with when they lasted, and has the longest chosen', () => {
+    show(twoStretches);
+
+    expect(screen.getByRole('group', { name: choose })).toBeInTheDocument();
+    expect(first()).toHaveAttribute('aria-pressed', 'false');
+    expect(second()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('draws the longest stretch unless another is picked', async () => {
+    const onDraw = vi.fn(async (_line: Point[]): Promise<DrawAnswer> => ({ ok: true }));
+    show(twoStretches, onDraw);
+    await userEvent.click(begin());
+    placeAtCentre();
+    await userEvent.click(confirm());
+
+    const { series } = aRoute();
+    const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
+    const line = onDraw.mock.calls[0]?.[0] as unknown as Point[];
+    expect(line[0]).toEqual(route[5]);
+    expect(line[line.length - 1]).toEqual(route[9]);
+  });
+
+  it('draws the stretch that was picked, between its own ends', async () => {
+    const onDraw = vi.fn(async (_line: Point[]): Promise<DrawAnswer> => ({ ok: true }));
+    show(twoStretches, onDraw);
+    await userEvent.click(first());
+    expect(first()).toHaveAttribute('aria-pressed', 'true');
+    expect(second()).toHaveAttribute('aria-pressed', 'false');
+
+    await userEvent.click(begin());
+    placeAtCentre();
+    await userEvent.click(confirm());
+
+    const { series } = aRoute();
+    const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
+    const line = onDraw.mock.calls[0]?.[0] as unknown as Point[];
+    expect(line[0]).toEqual(route[2]);
+    expect(line[line.length - 1]).toEqual(route[4]);
+  });
+
+  it('puts the chosen stretch s ends on the map before drawing, and moves them with the choice', async () => {
+    show(twoStretches);
+    const pins = () => document.querySelectorAll(`[title="${draw.startEnd}"]`);
+    expect(pins()).toHaveLength(1);
+    const before = pins()[0]?.getAttribute('style');
+
+    await userEvent.click(first());
+
+    expect(pins()).toHaveLength(1);
+    expect(pins()[0]?.getAttribute('style')).not.toBe(before);
+  });
+
+  it('shows the choice only until drawing begins', async () => {
+    show(twoStretches);
+    await userEvent.click(begin());
+
+    expect(screen.queryByRole('group', { name: choose })).toBeNull();
+    expect(screen.getByRole('toolbar', { name: draw.toolbar })).toBeInTheDocument();
+  });
+});

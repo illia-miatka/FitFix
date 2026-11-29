@@ -9,7 +9,8 @@ import {
   emptyHistory,
   redo,
   removeLastPoint,
-  stretchEnds,
+  drawableStretches,
+  longestStretch,
   undo,
   type Point,
 } from './drawing';
@@ -27,37 +28,59 @@ const estimated = (fromSeconds: number, toSeconds: number): TrustZone => ({
   toSeconds,
 });
 
-describe('stretchEnds', () => {
+describe('drawableStretches', () => {
   it('a tail has a start end and no finish end', () => {
-    expect(stretchEnds([measured(0, 5), estimated(5, 9)], seconds, route)).toEqual({
-      start: route[5],
-    });
+    expect(drawableStretches([measured(0, 5), estimated(5, 9)], seconds, route)).toEqual([
+      { fromSeconds: 5, toSeconds: 9, ends: { start: route[5] } },
+    ]);
   });
 
   it('a middle stretch has the last measured record before and the first after', () => {
     // The record at 7 belongs to the estimated zone that ends there, so the finish is record 8.
-    expect(stretchEnds([measured(0, 3), estimated(3, 7), measured(7, 9)], seconds, route)).toEqual({
-      start: route[3],
-      finish: route[8],
-    });
-  });
-
-  it('is null when the whole run was measured', () => {
-    expect(stretchEnds([measured(0, 9)], seconds, route)).toBeNull();
-  });
-
-  it('is null when the estimate begins at the first record: nothing to start from', () => {
-    expect(stretchEnds([estimated(0, 4), measured(4, 9)], seconds, route)).toBeNull();
-  });
-
-  it('takes the first estimated stretch that follows a measured one', () => {
     expect(
-      stretchEnds(
-        [estimated(0, 1), measured(1, 3), estimated(3, 5), measured(5, 9)],
-        seconds,
-        route,
-      ),
-    ).toEqual({ start: route[3], finish: route[6] });
+      drawableStretches([measured(0, 3), estimated(3, 7), measured(7, 9)], seconds, route),
+    ).toEqual([{ fromSeconds: 3, toSeconds: 7, ends: { start: route[3], finish: route[8] } }]);
+  });
+
+  it('is empty when the whole run was measured', () => {
+    expect(drawableStretches([measured(0, 9)], seconds, route)).toEqual([]);
+  });
+
+  it('is empty when the estimate begins at the first record: nothing to start from', () => {
+    expect(drawableStretches([estimated(0, 4), measured(4, 9)], seconds, route)).toEqual([]);
+  });
+
+  it('lists every estimated stretch that follows a measured one, in order', () => {
+    const stretches = drawableStretches(
+      [estimated(0, 1), measured(1, 3), estimated(3, 5), measured(5, 7), estimated(7, 9)],
+      seconds,
+      route,
+    );
+
+    expect(stretches.map((stretch) => [stretch.fromSeconds, stretch.toSeconds])).toEqual([
+      [3, 5],
+      [7, 9],
+    ]);
+    expect(stretches[0]?.ends).toEqual({ start: route[3], finish: route[6] });
+    expect(stretches[1]?.ends).toEqual({ start: route[7] });
+  });
+});
+
+describe('longestStretch', () => {
+  const stretch = (fromSeconds: number, toSeconds: number) => ({
+    fromSeconds,
+    toSeconds,
+    ends: { start: route[0] as Point },
+  });
+
+  it('picks the longest, and the first of equals', () => {
+    expect(longestStretch([stretch(0, 3), stretch(4, 12), stretch(13, 20)])).toBe(1);
+    expect(longestStretch([stretch(0, 5), stretch(6, 11)])).toBe(0);
+  });
+
+  it('is zero for one stretch, and for none', () => {
+    expect(longestStretch([stretch(0, 3)])).toBe(0);
+    expect(longestStretch([])).toBe(0);
   });
 });
 
