@@ -5,7 +5,7 @@
 # bmad-build оновлює цей файл автоматично, коли бере сторі в роботу.
 
 generated: 11-19-2026 23:03
-last_updated: 11-28-2026 18:09
+last_updated: 11-29-2026 12:00
 project: FitFix
 project_key: NOKEY
 tracking_system: file-system
@@ -53,6 +53,12 @@ development_status:
   5-3-видно-яку-саме-ділянку-перемальовано: done
   5-4-домалювати-зниклу-ділянку-на-карті: done
   epic-5-retrospective: optional
+
+  epic-6: backlog
+  6-1-the-service-says-where-the-originals-own-gps-held-and-where-it-broke: backlog
+  6-2-draw-the-broken-stretch-before-the-first-repair: backlog
+  6-3-say-plainly-when-there-is-nothing-to-draw-from: backlog
+  epic-6-retrospective: optional
 action_items:
   - id: "epic-3-retro-item-1-add-web-prettierrc-with-singlequote-and"
     epic: 3
