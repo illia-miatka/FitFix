@@ -151,6 +151,15 @@
   fill-opacity: 1;
 }
 
+/* The original's own position at the same record: a larger, hollow, dashed ring in the original's
+   line style, so it differs from the filled cursor by shape and not by hue alone. */
+.route-cursor-original {
+  stroke: var(--color-original);
+  stroke-width: 3px;
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+
 .route-original {
   stroke: var(--color-original);
   stroke-width: 3px;
