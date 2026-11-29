@@ -314,22 +314,28 @@ export function App() {
       )}
 
       <div className="mt-gutter flex flex-col items-start gap-2">
-        <button
-          type="button"
-          disabled={!bothChosen || working}
-          aria-busy={working}
-          aria-describedby={bothChosen ? undefined : waitingHintId}
-          onClick={() => void onRepair()}
-          className="type-display rounded-pill bg-accent px-8 py-3 text-accent-ink transition-opacity disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-text-muted"
-        >
-          {working ? uk.repair.working : uk.repair.action}
-        </button>
-        {/* The reason sits under the button, not inside it: a disabled control cannot explain
-            itself, and the hint has to stay readable once the button is no longer the subject. */}
-        {!bothChosen && (
-          <p id={waitingHintId} className="text-sm text-text-muted">
-            {uk.repair.waitingForFiles}
-          </p>
+        {/* While the entry map is open the repair runs from the map, so a disabled button and a hint
+            asking for two files would point the wrong way (Story 6.2). */}
+        {!entryOpen && (
+          <>
+            <button
+              type="button"
+              disabled={!bothChosen || working}
+              aria-busy={working}
+              aria-describedby={bothChosen ? undefined : waitingHintId}
+              onClick={() => void onRepair()}
+              className="type-display rounded-pill bg-accent px-8 py-3 text-accent-ink transition-opacity disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-text-muted"
+            >
+              {working ? uk.repair.working : uk.repair.action}
+            </button>
+            {/* The reason sits under the button, not inside it: a disabled control cannot explain
+                itself, and the hint has to stay readable once the button is no longer the subject. */}
+            {!bothChosen && (
+              <p id={waitingHintId} className="text-sm text-text-muted">
+                {uk.repair.waitingForFiles}
+              </p>
+            )}
+          </>
         )}
         {/* A failed repair leaves the page where the files are: both zones still hold what the
             service accepted, so neither failure costs a second drop. A live region, because the

@@ -930,6 +930,19 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     expect(entryButton()).toBeInTheDocument();
   });
 
+  it('takes the disabled repair button and its hint away while the map is open, and gives them back', async () => {
+    await withOriginalOnly();
+    expect(screen.getByRole('button', { name: uk.repair.action })).toBeDisabled();
+
+    await userEvent.click(entryButton()!);
+    expect(screen.queryByRole('button', { name: uk.repair.action })).toBeNull();
+    expect(screen.queryByText(uk.repair.waitingForFiles)).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: draw.cancel }));
+    expect(screen.getByRole('button', { name: uk.repair.action })).toBeDisabled();
+    expect(screen.getByText(uk.repair.waitingForFiles)).toBeInTheDocument();
+  });
+
   it('repairs with the drawn line as the track and the coverage stated as a fragment', async () => {
     const fetched = await withOriginalOnly();
     await userEvent.click(entryButton()!);
