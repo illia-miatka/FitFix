@@ -1,14 +1,21 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useId, useRef, useState } from 'react';
 
 import { repair as askForRepair } from './api/repair';
 import type { RepairReport, TrackCoverageMode, TrackLengthMode } from './api/repair';
 import { Dropzone } from './components/Dropzone';
 import { HowItWorks } from './components/HowItWorks';
 import { Notice } from './components/Notice';
-import { Result } from './components/Result';
 import { drawnTrackFile, type Point } from './drawing';
 import { codeText } from './errors';
 import { uk } from './i18n/uk';
+
+/**
+ * The result screen is the only user of the map and the chart, which are most of the bundle, so it
+ * is fetched when the first repair starts rather than with the page: the two empty zones come up
+ * without them, and the answer to the repair usually arrives after they have.
+ */
+const loadResult = () => import('./components/Result');
+const Result = lazy(() => loadResult().then((module) => ({ default: module.Result })));
 
 /**
  * The three states of EXPERIENCE.md on one page: the two zones, the button working, and the
@@ -56,6 +63,7 @@ export function App() {
 
     running.current = true;
     forgetAnswers();
+    void loadResult();
     setState({ status: 'working' });
 
     // Neither mode: the conservative length is the only one a request that has asked nobody
@@ -198,19 +206,21 @@ export function App() {
         <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.result.lede}</p>
 
         <div className="mt-section">
-          <Result
-            report={state.report}
-            originalName={state.originalName}
-            texts={uk.result}
-            units={uk.units}
-            codes={uk.codes}
-            onStartAgain={startAgain}
-            onConfirmFragment={confirmFragment}
-            onUseWholeRoute={useWholeRoute}
-            onDrawStretch={drawStretch}
-            lengthDecision={lengthMode}
-            onChooseLength={chooseLength}
-          />
+          <Suspense fallback={<p role="status">{uk.result.loading}</p>}>
+            <Result
+              report={state.report}
+              originalName={state.originalName}
+              texts={uk.result}
+              units={uk.units}
+              codes={uk.codes}
+              onStartAgain={startAgain}
+              onConfirmFragment={confirmFragment}
+              onUseWholeRoute={useWholeRoute}
+              onDrawStretch={drawStretch}
+              lengthDecision={lengthMode}
+              onChooseLength={chooseLength}
+            />
+          </Suspense>
         </div>
       </main>
     );
