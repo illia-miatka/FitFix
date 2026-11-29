@@ -54,10 +54,10 @@ development_status:
   5-4-домалювати-зниклу-ділянку-на-карті: done
   epic-5-retrospective: optional
 
-  epic-6: in-progress
-  6-1-the-service-says-where-the-originals-own-gps-held-and-where-it-broke: review
-  6-2-draw-the-broken-stretch-before-the-first-repair: review
-  6-3-say-plainly-when-there-is-nothing-to-draw-from: review
+  epic-6: done
+  6-1-the-service-says-where-the-originals-own-gps-held-and-where-it-broke: done
+  6-2-draw-the-broken-stretch-before-the-first-repair: done
+  6-3-say-plainly-when-there-is-nothing-to-draw-from: done
   epic-6-retrospective: optional
 action_items:
   - id: "epic-3-retro-item-1-add-web-prettierrc-with-singlequote-and"
