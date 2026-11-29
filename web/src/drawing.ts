@@ -92,6 +92,20 @@ export function stretchesOfInspection(
   >,
 ): DrawableStretch[] {
   const { latitude, longitude, secondsFromStart, brokenStretches } = inspection;
+
+  // A map has a line to draw on only where two consecutive records carry a position; a lone trusted
+  // position is a place and not a route, and offering to draw from it would open nothing.
+  const hasLine = latitude.some(
+    (lat, i) =>
+      lat !== null &&
+      lat !== undefined &&
+      latitude[i + 1] !== null &&
+      latitude[i + 1] !== undefined &&
+      longitude[i] !== null &&
+      longitude[i + 1] !== null,
+  );
+  if (!hasLine) return [];
+
   const positionAt = (i: number): Point | null => {
     const lat = latitude[i];
     const lon = longitude[i];

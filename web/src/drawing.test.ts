@@ -217,4 +217,25 @@ describe('stretchesOfInspection', () => {
     expect(several.map((stretch) => stretch.fromSeconds)).toEqual([0, 4]);
     expect(stretchesOfInspection(inspection([true, true], []))).toEqual([]);
   });
+
+  it('finds the records by their seconds and not by their index', () => {
+    // Records a minute apart at the end: a pause or a sparse recording, so index 4 is second 60.
+    const positioned = [true, true, true, true, false, true];
+    const stretches = stretchesOfInspection({
+      latitude: positioned.map((on, i) => (on ? at(i) : null)),
+      longitude: positioned.map((on, i) => (on ? 30 + i * 0.01 : null)),
+      secondsFromStart: [0, 1, 2, 30, 60, 61],
+      brokenStretches: [{ kind: 'noPositions', fromSeconds: 30, toSeconds: 61 }],
+    });
+
+    expect(stretches[0]?.ends).toEqual({ start: [at(3), 30.03], finish: [at(5), 30.05] });
+  });
+
+  it('offers nothing when only a lone position survives: there is no line to draw on', () => {
+    expect(
+      stretchesOfInspection(
+        inspection([true, false, false, false], [{ kind: 'froze', fromSeconds: 0, toSeconds: 3 }]),
+      ),
+    ).toEqual([]);
+  });
 });

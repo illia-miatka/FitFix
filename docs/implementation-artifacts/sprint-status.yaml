@@ -5,7 +5,7 @@
 # bmad-build оновлює цей файл автоматично, коли бере сторі в роботу.
 
 generated: 11-19-2026 23:03
-last_updated: 11-29-2026 12:00
+last_updated: 11-29-2026 16:51
 project: FitFix
 project_key: NOKEY
 tracking_system: file-system
@@ -58,7 +58,7 @@ development_status:
   6-1-the-service-says-where-the-originals-own-gps-held-and-where-it-broke: done
   6-2-draw-the-broken-stretch-before-the-first-repair: done
   6-3-say-plainly-when-there-is-nothing-to-draw-from: done
-  epic-6-retrospective: optional
+  epic-6-retrospective: done
 action_items:
   - id: "epic-3-retro-item-1-add-web-prettierrc-with-singlequote-and"
     epic: 3
@@ -94,3 +94,32 @@ action_items:
     owner: "Claude"
     status: open
     ref: "docs/implementation-artifacts/epic-3-retro-2026-11-28.md"
+  - id: "epic-6-retro-item-6-decide-whether-the-repair-should-read-or"
+    epic: 6
+    action: "Decide whether the repair should read OriginalGps and DeviceDistanceStall
+      so inspection and repair cannot disagree, or record that they may, and pin the
+      relationship with a private-fixture assertion"
+    owner: "Ілля"
+    status: open
+    ref: "docs/implementation-artifacts/epic-6-retro-2026-11-29.md"
+  - id: "epic-6-retro-item-7-extend-the-manual-browser-pass-to-epic-6"
+    epic: 6
+    action: "Extend the manual browser pass to epic 6: result screen, second ring
+      under the chart cursor, stretch chooser, entry map with no track, on the real
+      pair and on a phone"
+    owner: "Ілля"
+    status: open
+    ref: "docs/implementation-artifacts/epic-6-retro-2026-11-29.md"
+  - id: "epic-6-retro-item-8-when-an-acceptance-criterion-names-a-rea"
+    epic: 6
+    action: "When an acceptance criterion names a real file behaviour, run that file
+      before the spec is frozen, not after the tests pass"
+    owner: "Claude"
+    status: open
+    ref: "docs/implementation-artifacts/epic-6-retro-2026-11-29.md"
+  - id: "epic-6-retro-item-9-run-one-review-layer-on-every-story-or-o"
+    epic: 6
+    action: "Run one review layer on every story, or on the epic before it is closed"
+    owner: "Claude"
+    status: open
+    ref: "docs/implementation-artifacts/epic-6-retro-2026-11-29.md"
