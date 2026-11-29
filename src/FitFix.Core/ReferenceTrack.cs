@@ -15,12 +15,33 @@ public sealed class ReferenceTrack
     private readonly double?[] _altitudes;
     private readonly double[] _cumulative;
 
+    // The box of each segment, so a scan over the whole track can rule a segment out without the
+    // trigonometry of projecting on it. A point outside a segment's box is at least as far from the
+    // segment as it is from the box.
+    private readonly double[] _minLatitude;
+    private readonly double[] _maxLatitude;
+    private readonly double[] _minLongitude;
+    private readonly double[] _maxLongitude;
+
     private ReferenceTrack(GeoPoint[] points, double?[] altitudes, double[] cumulative)
     {
         _points = points;
         _altitudes = altitudes;
         _cumulative = cumulative;
         HasAltitude = altitudes.Any(altitude => altitude is not null);
+
+        var segments = points.Length - 1;
+        _minLatitude = new double[segments];
+        _maxLatitude = new double[segments];
+        _minLongitude = new double[segments];
+        _maxLongitude = new double[segments];
+        for (var k = 0; k < segments; k++)
+        {
+            _minLatitude[k] = Math.Min(points[k].Latitude, points[k + 1].Latitude);
+            _maxLatitude[k] = Math.Max(points[k].Latitude, points[k + 1].Latitude);
+            _minLongitude[k] = Math.Min(points[k].Longitude, points[k + 1].Longitude);
+            _maxLongitude[k] = Math.Max(points[k].Longitude, points[k + 1].Longitude);
+        }
     }
 
     /// <summary>
@@ -100,9 +121,9 @@ public sealed class ReferenceTrack
     }
 
     /// <summary>
-    /// Шукає найближчу точку треку до <paramref name="point"/> у вікні сегментів
-    /// [<paramref name="fromSegment"/>, <paramref name="toSegment"/>]. Вікно робить пошук
-    /// монотонним: на треку-петлі ми не стрибаємо назад на те саме місце.
+    /// The closest point of the track to <paramref name="point"/> among the segments
+    /// [<paramref name="fromSegment"/>, <paramref name="toSegment"/>]. The anchor search no longer
+    /// uses a window (see <see cref="Visits"/>); this is the plain nearest-point query.
     /// </summary>
     public TrackProjection Project(GeoPoint point, int fromSegment, int toSegment)
     {
@@ -123,11 +144,94 @@ public sealed class ReferenceTrack
     }
 
     /// <summary>
+    /// Every place on the track within <paramref name="toleranceMeters"/> of
+    /// <paramref name="point"/>, one per visit: the closest projection of each run of consecutive
+    /// segments that stay inside the tolerance. No window and no order — which of the places the
+    /// athlete was at is for the chain to settle, because a route that doubles back or crosses
+    /// itself passes the same spot more than once and one position cannot tell the passes apart.
+    /// </summary>
+    public IReadOnlyList<TrackProjection> Visits(GeoPoint point, double toleranceMeters)
+    {
+        var visits = new List<TrackProjection>();
+        var cosLatitude = Math.Cos(point.Latitude * Math.PI / 180.0);
+
+        TrackProjection? best = null;
+        var lastInside = -2;
+
+        for (var k = 0; k < SegmentCount; k++)
+        {
+            if (BoxDistance(point, cosLatitude, k) > toleranceMeters)
+                continue;
+
+            var (deviation, t) = Geo.ProjectOnSegment(point, _points[k], _points[k + 1]);
+            if (deviation > toleranceMeters)
+                continue;
+
+            // A gap in the segments is a gap in the visit: the run ended and a new one begins.
+            if (k != lastInside + 1 && best is { } finished)
+            {
+                visits.Add(finished);
+                best = null;
+            }
+
+            lastInside = k;
+            if (best is null || deviation < best.Value.Deviation)
+                best = new TrackProjection(deviation, _cumulative[k] + t * (_cumulative[k + 1] - _cumulative[k]), k);
+        }
+
+        if (best is { } last)
+            visits.Add(last);
+
+        return visits;
+    }
+
+    /// <summary>
+    /// The smallest distance from any of <paramref name="points"/> to the track, m — how near the
+    /// activity ever came to the route (FR-3). Asked only when nothing attached, so it is the
+    /// refusal and the warning that decide on it. Each point rules out the segments that cannot
+    /// beat the best found so far, so a track the activity does come near costs little.
+    /// </summary>
+    public double ClosestApproach(IEnumerable<GeoPoint> points)
+    {
+        var best = double.MaxValue;
+
+        foreach (var point in points)
+        {
+            var cosLatitude = Math.Cos(point.Latitude * Math.PI / 180.0);
+            for (var k = 0; k < SegmentCount; k++)
+            {
+                if (BoxDistance(point, cosLatitude, k) >= best)
+                    continue;
+
+                var (deviation, _) = Geo.ProjectOnSegment(point, _points[k], _points[k + 1]);
+                best = Math.Min(best, deviation);
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// A lower bound on how far <paramref name="point"/> is from segment <paramref name="k"/>, m:
+    /// the distance to its box, shaved a little so the planar approximation the projection uses
+    /// (the cosine at the segment's own start) can never make the bound exceed the truth.
+    /// </summary>
+    private double BoxDistance(GeoPoint point, double cosLatitude, int k)
+    {
+        var north = Math.Max(Math.Max(_minLatitude[k] - point.Latitude, point.Latitude - _maxLatitude[k]), 0.0);
+        var east = Math.Max(Math.Max(_minLongitude[k] - point.Longitude, point.Longitude - _maxLongitude[k]), 0.0);
+
+        var dy = north * Geo.MetersPerDegreeLatitude;
+        var dx = east * Geo.MetersPerDegreeLatitude * cosLatitude;
+        return Math.Sqrt(dx * dx + dy * dy) * 0.99;
+    }
+
+    /// <summary>
     /// The smallest distance from a point to the whole track, m — how far off the route a single
     /// position is, with no window and no monotonicity. The anchor search judges compatibility
-    /// against the closest it ever came to attaching instead (FR-3, AD-27), and asks this only when
-    /// it examined nothing at all: the Original's own first position is what can still be measured
-    /// against a track then.
+    /// against the closest it ever came to attaching instead (FR-3, AD-27), by
+    /// <see cref="ClosestApproach"/>, and asks this only when it has no position to judge: the
+    /// Original's own first position is what can still be measured against a track then.
     /// </summary>
     public double MinDeviationToWholeTrack(GeoPoint point) => Project(point, 0, SegmentCount - 1).Deviation;
 

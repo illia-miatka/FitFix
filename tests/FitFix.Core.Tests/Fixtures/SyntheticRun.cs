@@ -533,11 +533,8 @@ public sealed class SyntheticRun
 
     /// <summary>
     /// When the first and the second dropout of <see cref="CreateWithGpsReturning"/> begin, s from
-    /// the start. Far enough apart that three measured stretches separate them, and short enough
-    /// that the athlete covers less ground inside one than
-    /// <see cref="AlignmentOptions.SearchWindowForward"/> segments of the track reach — otherwise
-    /// the greedy anchor chain could not pick the route back up and the "recovery" would be a
-    /// dropout that never ends.
+    /// the start. Far enough apart that three measured stretches separate them. The anchor chain
+    /// steps across a dropout of any length, so nothing here depends on how long one is.
     /// </summary>
     public const int FirstGpsDropoutSeconds = 400;
 
