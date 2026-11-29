@@ -230,3 +230,7 @@ Append-only: add entries, never rewrite existing ones.
 - source_spec: `spec-anchor-chain-selection.md`
   summary: Nothing tests `SpeedToleranceMeters`, and nothing bounds the cost of the track scan.
   evidence: Dropping `+ SpeedToleranceMeters` from the speed gate, and deleting the bounding-box skip in `ReferenceTrack`, each leave the suite green. Both were found by the verification-gap review; the first was already so before this story, the second is pinned for correctness and not for cost.
+
+- source_spec: `epic-6-retro-2026-11-29.md`
+  summary: The inspection and the repair give two accounts of where the same original's GPS broke.
+  evidence: `OriginalGps` condemns positions inside a run where the device's own distance stopped growing and reports one `froze` stretch from 1667 s to the end of the real 5 km file; `RepairService` and `Aligner` use only the position stall detector and report estimated zones at 1698–1903 s and 1930–2009 s with measured seconds between them. The two also repeat the same cleaning sequence by hand. Needs a decision on which one changes, because moving the repair moves the pinned 6324 m.

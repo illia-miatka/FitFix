@@ -966,6 +966,18 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     expect(screen.queryByRole('heading', { name: uk.result.title })).toBeNull();
   });
 
+  it('goes with the original when it is cleared: no button and no sentence stay behind', async () => {
+    await withOriginalOnly();
+    expect(entryButton()).toBeInTheDocument();
+
+    const [clear] = screen.getAllByRole('button', { name: uk.dropzones.clear });
+    await userEvent.click(clear as HTMLElement);
+
+    expect(entryButton()).toBeNull();
+    for (const sentence of Object.values(uk.entry.nothingToDraw))
+      expect(screen.queryByText(sentence)).toBeNull();
+  });
+
   it('closes when the original is replaced, and the next one starts clean', async () => {
     await withOriginalOnly();
     await userEvent.click(entryButton()!);

@@ -76,20 +76,6 @@ public class PrivateFixtureTests
     }
 
     /// <summary>
-    /// Story 5.1 on the real pair, with the reference track cut down to a stretch of itself (AD-27).
-    /// The cut is made here rather than kept as a file of its own: the route carries Ілля's own GPS
-    /// and nothing of it may enter the repository, and slicing the private route by its own
-    /// cumulative distance is the same fragment either way.
-    /// <para>
-    /// The two rows are the two shapes the real activity offers. Route metres 4905–6139 are the
-    /// stretch the watch lost — its own distance stops at 4793.9 m around 1697 s and its positions
-    /// come and go from 1699 s to the finish — so the fragment attaches across the failure. Route
-    /// metres 2505–3482 are a stretch nothing was wrong with, run between about 828 s and 1122 s:
-    /// the fragment attaches there, because that is where that geometry is, and redraws a stretch
-    /// the watch had already measured. Neither pair may be read as covering the other's stretch.
-    /// </para>
-    /// </summary>
-    /// <summary>
     /// Story 6.1: the real 5 km original has positions that keep coming after its GPS broke, so
     /// the positions alone name no break; its own distance, stuck at 4793.9 m from about 1697 s,
     /// is what does — and the break is one froze stretch from there to the end, with no trusted
@@ -117,6 +103,20 @@ public class PrivateFixtureTests
         }
     }
 
+    /// <summary>
+    /// Story 5.1 on the real pair, with the reference track cut down to a stretch of itself (AD-27).
+    /// The cut is made here rather than kept as a file of its own: the route carries Ілля's own GPS
+    /// and nothing of it may enter the repository, and slicing the private route by its own
+    /// cumulative distance is the same fragment either way.
+    /// <para>
+    /// The two rows are the two shapes the real activity offers. Route metres 4905–6139 are the
+    /// stretch the watch lost — its own distance stops at 4793.9 m around 1697 s and its positions
+    /// come and go from 1699 s to the finish — so the fragment attaches across the failure. Route
+    /// metres 2505–3482 are a stretch nothing was wrong with, run between about 828 s and 1122 s:
+    /// the fragment attaches there, because that is where that geometry is, and redraws a stretch
+    /// the watch had already measured. Neither pair may be read as covering the other's stretch.
+    /// </para>
+    /// </summary>
     [Theory]
     [InlineData(4_905.0, 6_139.0, 1_612.0, 1_976.0)]
     [InlineData(2_505.0, 3_482.0, 828.0, 1_122.0)]

@@ -487,6 +487,25 @@ public class InspectTests : IDisposable
     }
 
     [Fact]
+    public async Task The_seconds_are_the_records_own_when_they_are_not_a_second_apart()
+    {
+        // A watch that records every fifth second: the index is no second, and a break's seconds
+        // are only readable through these.
+        var bytes = SyntheticFitBuilder.WriteActivity(SyntheticRun.Create(withGpsFailure: false).WithRecordsEvery(5).Original);
+        using var read = new MemoryStream(bytes);
+        var activity = FitActivityReader.Read(read);
+
+        using var response = await InspectAsync(bytes, FileRole.Original);
+        var body = await ReadJsonAsync(response);
+
+        var seconds = body.GetProperty("secondsFromStart");
+        Assert.Equal(activity.Records.Count, seconds.GetArrayLength());
+        Assert.Equal(5, seconds[1].GetDouble());
+        for (var i = 0; i < activity.Records.Count; i++)
+            Assert.Equal(activity.SecondsFromStart(activity.Records[i]), seconds[i].GetDouble());
+    }
+
+    [Fact]
     public async Task A_dropout_that_recovers_is_a_stretch_of_no_positions()
     {
         var bytes = SyntheticFitBuilder.WriteActivity(SyntheticRun.CreateWithGpsReturning().Original);

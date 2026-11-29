@@ -142,4 +142,42 @@ public class OriginalGpsTests
         Assert.Equal(0, broken.FromSeconds);
         Assert.Equal(0, Trusted(reading));
     }
+
+    [Fact]
+    public void A_pause_list_that_swallows_the_whole_activity_is_struck_out_before_anything_is_read()
+    {
+        // The repair strikes such a list out before a single moving second is computed (AD-7); the
+        // reading has to as well, or every record would be a pause and the stall would never be seen.
+        var run = SyntheticRun.Create();
+        var original = run.Original with
+        {
+            Pauses = [new PauseInterval(run.Original.StartTime.AddSeconds(-10), run.Original.EndTime.AddSeconds(10))]
+        };
+
+        var broken = Assert.Single(OriginalGps.Read(original, SyntheticRun.Options).Breaks);
+
+        Assert.Equal(GpsBreakKind.Froze, broken.Kind);
+    }
+
+    [Fact]
+    public void The_stall_is_looked_for_in_the_series_as_recorded_and_not_in_the_cleaned_one()
+    {
+        // 40 s near one place, 80 s of garbage, 40 s near it again. Cleaning blanks the garbage, and
+        // a detector reading the cleaned series would bridge the gap and see 160 s standing still
+        // (AD-25): a frozen GPS that never was.
+        var run = SyntheticRun.Create(withGpsFailure: false);
+        var records = run.Original.Records.ToArray();
+        var anchor = records[400].Position!.Value;
+        var garbage = SyntheticRun.FarAway(30, 90);
+        for (var i = 400; i <= 560; i++)
+        {
+            var place = i is > 440 and <= 520 ? garbage : anchor;
+            records[i] = records[i] with { Latitude = place.Latitude, Longitude = place.Longitude, Cadence = 85 };
+        }
+
+        var reading = OriginalGps.Read(run.Original with { Records = records }, SyntheticRun.Options);
+
+        Assert.DoesNotContain(reading.Breaks, broken => broken.Kind == GpsBreakKind.Froze);
+    }
 }
+
