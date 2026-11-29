@@ -112,7 +112,11 @@ public static class InspectEndpoint
                 DiagnosticCodes.ActivityWithoutElapsedTime,
                 $"The activity's records span no time at all ('{nameof(activity)}').");
 
-        var (cleaned, discardedPositions) = GpsCleaner.Clean(activity, AlignmentOptions.ForSport(activity.Sport));
+        // One reading, by the core: the cleaned series, the positions that can be trusted and the
+        // stretches they do not cover (AD-15, AD-28). The endpoint transcribes it.
+        var reading = OriginalGps.Read(activity, AlignmentOptions.ForSport(activity.Sport));
+        var cleaned = reading.Cleaned;
+        var discardedPositions = reading.DiscardedPositionCount;
 
         // The codes the repair would report about the series, in its own order (AD-18): cleaning
         // runs first, and a series cleaned down to nothing says both.
@@ -138,7 +142,16 @@ public static class InspectEndpoint
             // before it reports NO_ORIGINAL_GPS.
             HasPosition: cleaned.HasPosition,
             DiscardedPositionCount: discardedPositions,
-            Codes: codes);
+            Codes: codes,
+            Latitude: [.. reading.TrustedPositions.Select(position => position?.Latitude)],
+            Longitude: [.. reading.TrustedPositions.Select(position => position?.Longitude)],
+            BrokenStretches:
+            [
+                .. reading.Breaks.Select(broken => new BrokenStretchResponse(
+                    BrokenStretchKind.Of(broken.Kind),
+                    broken.FromSeconds,
+                    broken.ToSeconds))
+            ]);
 
         // What AD-9 allows about an upload: counts, the sport and codes, never a coordinate, the
         // file's contents or its name. Without it an operator reading a refusal cannot tell which

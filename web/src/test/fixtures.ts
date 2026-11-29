@@ -44,6 +44,10 @@ export const anOriginal: OriginalInspection = {
   hasPosition: true,
   discardedPositionCount: 0,
   codes: [],
+  // The GPS froze at record 1300: positions up to it, the series empty after, one stretch to the end.
+  latitude: Array.from({ length: 2163 }, (_, i) => (i < 1300 ? 50.33 + i * 0.00001 : null)),
+  longitude: Array.from({ length: 2163 }, (_, i) => (i < 1300 ? 30.38 + i * 0.00001 : null)),
+  brokenStretches: [{ kind: 'froze', fromSeconds: 1299, toSeconds: 2162 }],
 };
 
 /** The track as `/api/inspect` describes it, after de-duplication. */
@@ -162,7 +166,8 @@ export function aRoute() {
   const lost = new Set([4, 5, 8]);
   const original = (value: (i: number) => number) =>
     Array.from({ length: 10 }, (_, i) => (lost.has(i) ? null : value(i)));
-  const everywhere = (value: (i: number) => number) => Array.from({ length: 10 }, (_, i) => value(i));
+  const everywhere = (value: (i: number) => number) =>
+    Array.from({ length: 10 }, (_, i) => value(i));
   const series: RepairReport['series'] = {
     secondsFromStart: everywhere((i) => i),
     original: {

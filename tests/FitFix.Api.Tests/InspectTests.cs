@@ -442,6 +442,90 @@ public class InspectTests : IDisposable
     }
 
     [Fact]
+    public async Task A_frozen_original_carries_its_trusted_positions_and_the_stretch_it_lost()
+    {
+        var run = SyntheticRun.Create();
+        var bytes = SyntheticFitBuilder.WriteActivity(run.Original);
+        using var read = new MemoryStream(bytes);
+        var reading = OriginalGps.Read(FitActivityReader.Read(read), SyntheticRun.Options);
+
+        using var response = await InspectAsync(bytes, FileRole.Original);
+        var body = await ReadJsonAsync(response);
+
+        // One entry per record, index for index (AD-5), exactly the core's own answer (AD-15).
+        var latitude = body.GetProperty("latitude");
+        var longitude = body.GetProperty("longitude");
+        Assert.Equal(body.GetProperty("recordCount").GetInt32(), latitude.GetArrayLength());
+        Assert.Equal(latitude.GetArrayLength(), longitude.GetArrayLength());
+        for (var i = 0; i < reading.TrustedPositions.Count; i++)
+        {
+            if (reading.TrustedPositions[i] is { } position)
+            {
+                Assert.Equal(position.Latitude, latitude[i].GetDouble());
+                Assert.Equal(position.Longitude, longitude[i].GetDouble());
+            }
+            else
+            {
+                Assert.Equal(JsonValueKind.Null, latitude[i].ValueKind);
+                Assert.Equal(JsonValueKind.Null, longitude[i].ValueKind);
+            }
+        }
+
+        // The freeze at 1300 s is one stretch to the end of the run, and the frozen positions
+        // after it are not in the series.
+        var stretch = Assert.Single(body.GetProperty("brokenStretches").EnumerateArray());
+        Assert.Equal(BrokenStretchKind.Froze, stretch.GetProperty("kind").GetString());
+        Assert.Equal(body.GetProperty("elapsedSeconds").GetDouble(), stretch.GetProperty("toSeconds").GetDouble());
+        Assert.Equal(JsonValueKind.Null, latitude[latitude.GetArrayLength() - 1].ValueKind);
+    }
+
+    [Fact]
+    public async Task A_dropout_that_recovers_is_a_stretch_of_no_positions()
+    {
+        var bytes = SyntheticFitBuilder.WriteActivity(SyntheticRun.CreateWithGpsReturning().Original);
+
+        using var response = await InspectAsync(bytes, FileRole.Original);
+        var body = await ReadJsonAsync(response);
+
+        var stretches = body.GetProperty("brokenStretches").EnumerateArray().ToArray();
+        Assert.Equal(2, stretches.Length);
+        Assert.All(stretches, stretch => Assert.Equal(BrokenStretchKind.NoPositions, stretch.GetProperty("kind").GetString()));
+    }
+
+    [Fact]
+    public async Task An_original_with_no_gps_has_no_positions_and_no_stretch()
+    {
+        var bytes = SyntheticFitBuilder.WriteActivity(SyntheticRun.Create(withGpsFailure: false, withAnyGps: false).Original);
+
+        using var response = await InspectAsync(bytes, FileRole.Original);
+        var body = await ReadJsonAsync(response);
+
+        Assert.False(body.GetProperty("hasPosition").GetBoolean());
+        Assert.Empty(body.GetProperty("brokenStretches").EnumerateArray());
+        Assert.All(body.GetProperty("latitude").EnumerateArray(), value => Assert.Equal(JsonValueKind.Null, value.ValueKind));
+    }
+
+    [Fact]
+    public async Task Inspecting_an_original_logs_no_coordinate_although_the_answer_carries_them()
+    {
+        var run = SyntheticRun.Create();
+        var bytes = SyntheticFitBuilder.WriteActivity(run.Original);
+
+        using var response = await InspectAsync(bytes, FileRole.Original, fileName: UploadedFileName);
+        var body = await ReadJsonAsync(response);
+
+        var text = Host.Logs.Text;
+        Assert.Contains($"POST {InspectEndpoint.Route} -> 200", text, StringComparison.Ordinal);
+        Assert.Contains("Inspected an original", text, StringComparison.Ordinal);
+
+        // The first latitude and longitude the answer carries, at the precision a log would print
+        // them: if any coordinate reached the log, these would be in it (AD-9).
+        var first = body.GetProperty("latitude").EnumerateArray().First(value => value.ValueKind == JsonValueKind.Number).GetDouble();
+        Assert.DoesNotContain(first.ToString("F5", CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
+        Assert.DoesNotContain(UploadedFileName, text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task A_successful_inspect_logs_the_shape_of_the_file_and_nothing_of_its_contents()
     {
         // The track's own bytes are full of coordinates and its name is a give-away; AD-9 allows
