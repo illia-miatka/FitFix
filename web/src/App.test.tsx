@@ -977,4 +977,59 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     expect(screen.queryByRole('region', { name: mapLabel })).toBeNull();
     expect(entryButton()).toBeInTheDocument();
   });
+
+  describe('when there is nothing to draw from (Story 6.3)', () => {
+    const sentences = uk.entry.nothingToDraw;
+    const noPositions = {
+      ...anOriginal,
+      hasPosition: false,
+      latitude: anOriginal.latitude.map(() => null),
+      longitude: anOriginal.longitude.map(() => null),
+      brokenStretches: [],
+    };
+    // Broke before the first trusted position: the break begins at 0 and no record precedes it.
+    const brokeAtOnce = {
+      ...anOriginal,
+      latitude: anOriginal.latitude.map((value, i) => (i < 100 ? null : value)),
+      longitude: anOriginal.longitude.map((value, i) => (i < 100 ? null : value)),
+      brokenStretches: [{ kind: 'noPositions' as const, fromSeconds: 0, toSeconds: 100 }],
+    };
+
+    it.each([
+      ['an original with no position at all', noPositions, sentences.noGps],
+      [
+        'an original whose GPS held throughout',
+        { ...anOriginal, brokenStretches: [] },
+        sentences.held,
+      ],
+      ['an original that broke before its first trusted position', brokeAtOnce, sentences.noStart],
+    ])('says why for %s, and offers no map', async (_name, original, sentence) => {
+      await withOriginalOnly(original);
+
+      expect(screen.getByText(sentence)).toBeInTheDocument();
+      expect(entryButton()).toBeNull();
+    });
+
+    it('says nothing while the original can be drawn on, or before it is described', async () => {
+      serviceDescribes(anOriginal);
+      render(<App />);
+      for (const sentence of Object.values(sentences))
+        expect(screen.queryByText(sentence)).toBeNull();
+
+      await choose(uk.dropzones.original.pick, fitFile('Run_5k_Chabany.fit'));
+      await screen.findByText(uk.inspection.recordedDistance);
+      for (const sentence of Object.values(sentences))
+        expect(screen.queryByText(sentence)).toBeNull();
+    });
+
+    it('goes away when a track is chosen: the route file is what the sentence asked for', async () => {
+      await withOriginalOnly({ ...anOriginal, brokenStretches: [] });
+      expect(screen.getByText(sentences.held)).toBeInTheDocument();
+
+      await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
+      await screen.findByText(uk.inspection.length);
+
+      expect(screen.queryByText(sentences.held)).toBeNull();
+    });
+  });
 });
