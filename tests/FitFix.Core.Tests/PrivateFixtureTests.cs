@@ -23,7 +23,7 @@ public class PrivateFixtureTests
     /// </param>
     [Theory]
     [InlineData("Run_4k_Chabany.fit", "FFF.fit", 6537.0, 0.0)]
-    [InlineData("Run_5k_Chabany.fit", "Route_6_32km_Kyiv.gpx", 6320.0, 6324.23)]
+    [InlineData("Run_5k_Chabany.fit", "Route_6_32km_Kyiv.gpx", 6320.0, 6362.12)]
     public void A_real_pair_is_repaired_to_a_plausible_distance_and_the_original_time(
         string originalName,
         string trackName,
@@ -101,6 +101,19 @@ public class PrivateFixtureTests
             if (original.SecondsFromStart(original.Records[i]) >= broken.FromSeconds + 5)
                 Assert.Null(reading.TrustedPositions[i]);
         }
+
+        // And the repair of the same original, over the whole route, says the same: its last zone is
+        // estimated from there to the end, with no measured second inside it (AD-15, AD-28).
+        var routePath = Path.Combine(FindPrivateFixtures(), "Route_6_32km_Kyiv.gpx");
+        if (!File.Exists(routePath))
+            return;
+
+        var options = AlignmentOptions.ForSport(original.Sport);
+        var result = RepairService.Repair(original, TrackReader.ReadReferenceTrackFile(routePath, options));
+        var tail = result.Report.Zones[^1];
+        Assert.Equal(ZoneKind.Estimated, tail.Kind);
+        Assert.Equal(broken.FromSeconds, tail.FromSeconds, 30.0);
+        Assert.Equal(original.ElapsedSeconds, tail.ToSeconds, 1e-9);
     }
 
     /// <summary>
@@ -118,13 +131,14 @@ public class PrivateFixtureTests
     /// </para>
     /// </summary>
     [Theory]
-    [InlineData(4_905.0, 6_139.0, 1_612.0, 1_976.0)]
-    [InlineData(2_505.0, 3_482.0, 828.0, 1_122.0)]
+    [InlineData(4_905.0, 6_139.0, 1_612.0, 2_066.0, true)]
+    [InlineData(2_505.0, 3_482.0, 828.0, 1_122.0, false)]
     public void A_fragment_of_a_real_route_repairs_its_own_stretch_and_leaves_the_rest_alone(
         double fromMetres,
         double toMetres,
         double expectedSpanFrom,
-        double expectedSpanTo)
+        double expectedSpanTo,
+        bool reachesTheEnd)
     {
         var directory = FindPrivateFixtures();
         var originalPath = Path.Combine(directory, "Run_5k_Chabany.fit");
@@ -146,14 +160,18 @@ public class PrivateFixtureTests
         Assert.Equal(expectedSpanFrom, reach.FromSeconds, 15.0);
         Assert.Equal(expectedSpanTo, reach.ToSeconds, 15.0);
         Assert.False(reach.OpensAtTrackStart);
-        Assert.False(reach.ClosesAtTrackEnd);
+        Assert.Equal(reachesTheEnd, reach.ClosesAtTrackEnd);
 
-        // Three zones: the watch's own, the redrawn stretch, the watch's own again (AD-26).
+        // The watch's own, the redrawn stretch, and the watch's own again (AD-26) — unless the
+        // stretch is the last the GPS could vouch for: the real watch's positions after about
+        // 1667 s are not evidence (GpsFreezes), so no true position survives after the break and
+        // the activity's own finish is where the fragment ends.
         var zones = result.Report.Zones;
-        Assert.Equal(3, zones.Count);
+        Assert.Equal(reachesTheEnd ? 2 : 3, zones.Count);
         Assert.Equal(ZoneKind.Measured, zones[0].Kind);
         Assert.Equal(ZoneKind.Estimated, zones[1].Kind);
-        Assert.Equal(ZoneKind.Measured, zones[2].Kind);
+        if (!reachesTheEnd)
+            Assert.Equal(ZoneKind.Measured, zones[2].Kind);
         Assert.Equal(reach.FromSeconds, zones[1].FromSeconds, 0.001);
         Assert.Equal(reach.ToSeconds, zones[1].ToSeconds, 0.001);
 
