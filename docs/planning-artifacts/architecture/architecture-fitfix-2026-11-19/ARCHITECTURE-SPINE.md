@@ -174,6 +174,14 @@ graph LR
 - **Rule:** `Aligner.Measure` більше не починає ланцюжок із `(0, 0, 0)`, а `EndingAt` не пришпилює фініш до кінця треку, якщо трек — фрагмент. Поза прольотом фрагмента геометрія й дистанція лишаються власними (AD-26); фрагмент дає приріст лише між своїми Якорями, і тільки цей приріст підпадає під вибір довжини (AD-17).
 - **Rule:** Сервіс **визначає** фрагмент сам — за тим, що Якорі збиваються в одне суцільне вікно, а трек помітно коротший за власну дистанцію активності, — і не використовує його мовчки: це попередження рівня `blocking` з підтвердженням (AD-22), як і задовгий трек. Рішення Іллі 23.11.2026.
 
+### AD-28 — The original's own GPS is read once, and `/api/inspect` carries it
+
+- **Binds:** FR-1, FR-3, AD-5, AD-9, AD-14, AD-15, AD-16, AD-25, AD-27
+- **Prevents:** a map of "where the watch spoke" drawn from the raw series (a frozen watch repeats a place it left minutes ago), a page that guesses the broken stretch from the positions (the real 5 km file has positions that keep coming after its GPS broke), and a second endpoint that makes the athlete upload the same 20 MB twice
+- **Rule:** `OriginalGps.Read` in the core is the one owner of the question. It runs the repair's own sequence (impossible pauses struck out, positions cleaned, the stall found on the series as recorded) and answers with the positions that can be trusted, one per record and null where there is none (AD-5), and the broken stretches as intervals of seconds. A position is not trusted when cleaning discarded it, when the position detector condemns it (`GpsStallDetector`), or when it lies inside a run where the device's own distance stopped growing (`DeviceDistanceStall`: at least `StallMinimumSeconds`, not inside a pause, not with a cadence recorded and all zero). A stretch is a gap between trusted positions longer than `EstimatedZoneGapSeconds` of moving time, from the last trusted position before it to the first after it or to the end; `froze` when it overlaps a condemned span, `noPositions` otherwise. An activity with no position has no stretch.
+- **Rule:** `POST /api/inspect` for an original carries both (`latitude`, `longitude`, `brokenStretches`), transcribed by hand-written DTOs (AD-14). No derived value travels: no length of a stretch, no share of the activity. No coordinate is ever logged (AD-9).
+- **Revisit when:** the service is hosted for phones on slow links. A two-hour run is about 150 kB of coordinates on every original upload, wanted only when the athlete chooses to draw; at that point the intervals stay in `/api/inspect` and the positions move to a second request.
+
 ### AD-19 — Структура записаного FIT — інваріант
 
 - **Binds:** FR-6, FR-11, SM-2

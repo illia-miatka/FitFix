@@ -54,8 +54,8 @@ development_status:
   5-4-домалювати-зниклу-ділянку-на-карті: done
   epic-5-retrospective: optional
 
-  epic-6: backlog
-  6-1-the-service-says-where-the-originals-own-gps-held-and-where-it-broke: backlog
+  epic-6: in-progress
+  6-1-the-service-says-where-the-originals-own-gps-held-and-where-it-broke: review
   6-2-draw-the-broken-stretch-before-the-first-repair: backlog
   6-3-say-plainly-when-there-is-nothing-to-draw-from: backlog
   epic-6-retrospective: optional

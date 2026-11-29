@@ -89,6 +89,34 @@ public class PrivateFixtureTests
     /// the watch had already measured. Neither pair may be read as covering the other's stretch.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// Story 6.1: the real 5 km original has positions that keep coming after its GPS broke, so
+    /// the positions alone name no break; its own distance, stuck at 4793.9 m from about 1697 s,
+    /// is what does — and the break is one froze stretch from there to the end, with no trusted
+    /// position inside it.
+    /// </summary>
+    [Fact]
+    public void The_real_original_breaks_where_its_own_distance_stops()
+    {
+        var originalPath = Path.Combine(FindPrivateFixtures(), "Run_5k_Chabany.fit");
+        if (!File.Exists(originalPath))
+            return;
+
+        var original = FitActivityReader.ReadFile(originalPath);
+        var reading = OriginalGps.Read(original, AlignmentOptions.ForSport(original.Sport));
+
+        var broken = Assert.Single(reading.Breaks);
+        Assert.Equal(GpsBreakKind.Froze, broken.Kind);
+        Assert.InRange(broken.FromSeconds, 1_600, 1_700);
+        Assert.Equal(original.ElapsedSeconds, broken.ToSeconds, 1e-9);
+
+        for (var i = 0; i < reading.TrustedPositions.Count; i++)
+        {
+            if (original.SecondsFromStart(original.Records[i]) >= broken.FromSeconds + 5)
+                Assert.Null(reading.TrustedPositions[i]);
+        }
+    }
+
     [Theory]
     [InlineData(4_905.0, 6_139.0, 1_612.0, 1_976.0)]
     [InlineData(2_505.0, 3_482.0, 828.0, 1_122.0)]

@@ -51,6 +51,17 @@ public static class FileRole
 /// same dictionary the result screen uses (AD-18, AD-22) instead of inventing prose of its own
 /// from the two members above. Empty for a file with nothing to report.
 /// </param>
+/// <param name="Latitude">
+/// The latitude of each record's position the repair would trust, one entry per record and null
+/// where there is none (AD-5, AD-28): positions cleaning discarded and the ones a frozen GPS
+/// repeats are null, so a map drawn from these shows where the watch spoke and nowhere else.
+/// </param>
+/// <param name="Longitude">The longitude of the same positions, index for index with <paramref name="Latitude"/>.</param>
+/// <param name="BrokenStretches">
+/// The stretches those positions do not cover, in the order they occur, each from the last
+/// trusted position before it to the first after it or to the end of the activity (AD-28). Empty
+/// when the GPS held throughout, and when there was no GPS to break.
+/// </param>
 public sealed record OriginalInspectionResponse(
     string Role,
     string Sport,
@@ -60,7 +71,34 @@ public sealed record OriginalInspectionResponse(
     int RecordCount,
     bool HasPosition,
     int DiscardedPositionCount,
-    IReadOnlyList<string> Codes);
+    IReadOnlyList<string> Codes,
+    IReadOnlyList<double?> Latitude,
+    IReadOnlyList<double?> Longitude,
+    IReadOnlyList<BrokenStretchResponse> BrokenStretches);
+
+/// <summary>
+/// One stretch the original's own positions do not cover, in seconds from its start (AD-14): what
+/// kind of break it was, and where it begins and ends. No length, no share of the activity — the
+/// interface computes what it wants to show.
+/// </summary>
+/// <param name="Kind"><c>froze</c> or <c>noPositions</c>, spelled by <see cref="BrokenStretchKind"/>.</param>
+/// <param name="FromSeconds">The last trusted position before the break, or 0 when there is none.</param>
+/// <param name="ToSeconds">The first trusted position after it, or the end of the activity.</param>
+public sealed record BrokenStretchResponse(string Kind, double FromSeconds, double ToSeconds);
+
+/// <summary>The one owner of how a break's kind is spelled in the contract (AD-14).</summary>
+public static class BrokenStretchKind
+{
+    public const string Froze = "froze";
+    public const string NoPositions = "noPositions";
+
+    public static string Of(FitFix.Core.GpsBreakKind kind) => kind switch
+    {
+        FitFix.Core.GpsBreakKind.Froze => Froze,
+        FitFix.Core.GpsBreakKind.NoPositions => NoPositions,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "A break of a kind the contract does not name.")
+    };
+}
 
 /// <summary>
 /// What the core read from a file offered as the reference track. Built through

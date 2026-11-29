@@ -42,7 +42,7 @@ public class ContractShapeTests
     }
 
     [Fact]
-    public void The_original_inspection_body_carries_its_nine_members()
+    public void The_original_inspection_body_carries_its_twelve_members()
     {
         var inspection = new OriginalInspectionResponse(
             Role: FileRole.Original,
@@ -53,15 +53,27 @@ public class ContractShapeTests
             RecordCount: 2161,
             HasPosition: true,
             DiscardedPositionCount: 1,
-            Codes: [DiagnosticCodes.PositionsDiscarded]);
+            Codes: [DiagnosticCodes.PositionsDiscarded],
+            Latitude: [50.3333, null],
+            Longitude: [30.3833, null],
+            BrokenStretches: [new BrokenStretchResponse(BrokenStretchKind.Froze, 1290, 2160)]);
 
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(inspection, Web));
         var root = document.RootElement;
 
         Assert.Equal(
-            ["codes", "discardedPositionCount", "elapsedSeconds", "hasPosition", "recordCount",
-             "recordedDistanceMeters", "role", "sport", "startedAt"],
+            ["brokenStretches", "codes", "discardedPositionCount", "elapsedSeconds", "hasPosition",
+             "latitude", "longitude", "recordCount", "recordedDistanceMeters", "role", "sport",
+             "startedAt"],
             root.EnumerateObject().Select(member => member.Name).Order());
+
+        // A record with no trusted position is null in both series, at its own index (AD-5), and a
+        // stretch is a kind and two seconds, nothing derived from them (AD-14).
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("latitude")[1].ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("longitude")[1].ValueKind);
+        var stretch = root.GetProperty("brokenStretches")[0];
+        Assert.Equal(["fromSeconds", "kind", "toSeconds"], stretch.EnumerateObject().Select(m => m.Name).Order());
+        Assert.Equal("froze", stretch.GetProperty("kind").GetString());
 
         // The role discriminates the answer, and the sport is a string rather than the enum's
         // number (AD-14). No pace, no fraction, no delta: the interface derives those (AD-6).

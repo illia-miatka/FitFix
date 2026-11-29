@@ -39,6 +39,24 @@ export interface OriginalInspection {
   readonly discardedPositionCount: number;
   /** Codes from the core's registry, in the order the repair reports them (AD-18). */
   readonly codes: readonly string[];
+  /**
+   * The positions the repair would trust, one entry per record and null where there is none
+   * (AD-5, AD-28): discarded spikes and a frozen GPS's repeats are null, so a map drawn from these
+   * shows where the watch spoke and nowhere else.
+   */
+  readonly latitude: readonly (number | null)[];
+  readonly longitude: readonly (number | null)[];
+  /** The stretches those positions do not cover, in the order they occur (AD-28). */
+  readonly brokenStretches: readonly BrokenStretch[];
+}
+
+/** `BrokenStretchResponse`: what broke and from which second to which, with nothing derived. */
+export interface BrokenStretch {
+  readonly kind: 'froze' | 'noPositions';
+  /** The last trusted position before the break, or 0 when there is none. */
+  readonly fromSeconds: number;
+  /** The first trusted position after it, or the end of the activity. */
+  readonly toSeconds: number;
 }
 
 /** `TrackInspectionResponse`: the track as the repair will build it, after de-duplication. */
