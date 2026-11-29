@@ -200,6 +200,11 @@ export const uk = {
     ],
   },
 
+  /** The way in with no route file (Story 6.2): draw the broken stretch on a map instead. */
+  entry: {
+    draw: 'Немає треку — домалювати зламану ділянку на карті',
+  },
+
   repair: {
     action: 'Виправити трек',
     /** Why the button is still disabled — said once, under it, not inside it. */

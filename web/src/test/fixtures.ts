@@ -47,6 +47,7 @@ export const anOriginal: OriginalInspection = {
   // The GPS froze at record 1300: positions up to it, the series empty after, one stretch to the end.
   latitude: Array.from({ length: 2163 }, (_, i) => (i < 1300 ? 50.33 + i * 0.00001 : null)),
   longitude: Array.from({ length: 2163 }, (_, i) => (i < 1300 ? 30.38 + i * 0.00001 : null)),
+  secondsFromStart: Array.from({ length: 2163 }, (_, i) => i),
   brokenStretches: [{ kind: 'froze', fromSeconds: 1299, toSeconds: 2162 }],
 };
 

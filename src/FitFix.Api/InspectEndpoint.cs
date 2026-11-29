@@ -145,6 +145,7 @@ public static class InspectEndpoint
             Codes: codes,
             Latitude: [.. reading.TrustedPositions.Select(position => position?.Latitude)],
             Longitude: [.. reading.TrustedPositions.Select(position => position?.Longitude)],
+            SecondsFromStart: [.. cleaned.Records.Select(cleaned.SecondsFromStart)],
             BrokenStretches:
             [
                 .. reading.Breaks.Select(broken => new BrokenStretchResponse(

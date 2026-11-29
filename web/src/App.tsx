@@ -1,11 +1,13 @@
-import { lazy, Suspense, useCallback, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
 
+import type { Inspection, OriginalInspection } from './api/inspect';
 import { repair as askForRepair } from './api/repair';
 import type { RepairReport, TrackCoverageMode, TrackLengthMode } from './api/repair';
 import { Dropzone } from './components/Dropzone';
+import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
 import { Notice } from './components/Notice';
-import { drawnTrackFile, type Point } from './drawing';
+import { drawnTrackFile, stretchesOfInspection, type Point } from './drawing';
 import { codeText } from './errors';
 import { uk } from './i18n/uk';
 
@@ -37,6 +39,18 @@ export function App() {
   const [trackAccepted, setTrackAccepted] = useState(false);
   const [state, setState] = useState<RepairState>({ status: 'idle' });
   const waitingHintId = useId();
+
+  // What the service said about the original (Story 6.2): the map before a repair is drawn from it,
+  // and offered only while there is a stretch to start drawing from and no track to use instead.
+  const [originalInspection, setOriginalInspection] = useState<OriginalInspection | null>(null);
+  const [entryOpen, setEntryOpen] = useState(false);
+  const describeOriginal = useCallback((inspection: Inspection | null) => {
+    setOriginalInspection(inspection?.role === 'original' ? inspection : null);
+  }, []);
+  const canDrawEntry = useMemo(
+    () => originalInspection !== null && stretchesOfInspection(originalInspection).length > 0,
+    [originalInspection],
+  );
 
   // The two answers the athlete has given about this pair (AD-17, AD-27). Nothing is stored, so a
   // later answer is the same request with every earlier one repeated: a ref for the requests,
@@ -173,6 +187,7 @@ export function App() {
   const startAgain = useCallback(() => {
     setOriginal(null);
     setTrack(null);
+    setEntryOpen(false);
     forgetAnswers();
     setState({ status: 'idle' });
   }, [forgetAnswers]);
@@ -182,6 +197,7 @@ export function App() {
   const takeOriginal = useCallback(
     (file: File | null) => {
       setOriginal(file);
+      setEntryOpen(false);
       forgetAnswers();
       setState(withoutFailure);
     },
@@ -191,6 +207,7 @@ export function App() {
   const takeTrack = useCallback(
     (file: File | null) => {
       setTrack(file);
+      setEntryOpen(false);
       forgetAnswers();
       setState(withoutFailure);
     },
@@ -242,6 +259,7 @@ export function App() {
           file={original}
           onFileChange={takeOriginal}
           onAcceptedChange={setOriginalAccepted}
+          onDescribed={describeOriginal}
         />
         <Dropzone
           role="track"
@@ -255,6 +273,33 @@ export function App() {
           onAcceptedChange={setTrackAccepted}
         />
       </div>
+
+      {/* No route file: draw the broken stretch instead (Story 6.2). Offered only while the original
+          has a stretch to start from and no track is chosen, so the two ways never compete. */}
+      {canDrawEntry && track === null && !entryOpen && (
+        <button
+          type="button"
+          onClick={() => setEntryOpen(true)}
+          className="mt-gutter min-h-11 rounded-pill border border-border bg-surface px-4 py-2 text-sm text-text transition-colors hover:bg-surface-raised"
+        >
+          {uk.entry.draw}
+        </button>
+      )}
+      {entryOpen && originalInspection !== null && track === null && (
+        <div className="mt-gutter">
+          <EntryMap
+            inspection={originalInspection}
+            texts={uk.result.map}
+            onClose={() => setEntryOpen(false)}
+            onDraw={async (line) => {
+              const answered = await drawStretch(line);
+              return answered.ok || answered.code === undefined
+                ? { ok: answered.ok }
+                : { ok: false, message: codeText(uk.codes, answered.code).text };
+            }}
+          />
+        </div>
+      )}
 
       <div className="mt-gutter flex flex-col items-start gap-2">
         <button

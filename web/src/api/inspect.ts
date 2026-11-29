@@ -46,6 +46,8 @@ export interface OriginalInspection {
    */
   readonly latitude: readonly (number | null)[];
   readonly longitude: readonly (number | null)[];
+  /** Each record's time in seconds from the first: what says which record a break's seconds name. */
+  readonly secondsFromStart: readonly number[];
   /** The stretches those positions do not cover, in the order they occur (AD-28). */
   readonly brokenStretches: readonly BrokenStretch[];
 }
