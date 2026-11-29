@@ -926,3 +926,94 @@ So that не шукати онлайн-редактор заради п'яти �
 **Given** малювання
 **When** користувач працює без миші
 **Then** точки ставляться й прибираються з клавіатури, а кожна дія має зворотну
+
+---
+
+## Epic 6: Repair without a route file
+
+*Groomed 2026-11-29 with Ілля. Written in English: new planning artifacts are.*
+
+Not everyone has a route file. An athlete whose GPS froze at kilometre four of six knows where they ran, and finding an online editor for the last two kilometres is the whole obstacle. After Epic 5 the service already repairs from a fragment and the map already lets the athlete draw one; this epic moves that drawing in front of the first repair, so the athlete uploads the original, sees where its own GPS held and where it broke, and draws only the rest.
+
+**Decided in grooming:** the athlete draws **only the broken stretch**, from the last true position, never the whole route. The map appears **right after the original is accepted**, beside the track zone, and the repair runs on that same screen. Drawing the whole route, snapping the line to roads and an activity with no usable positions at all are out of scope.
+
+**FRs:** FR2 (a drawn track is a track), FR3 · **AD:** AD-3, AD-5, AD-9, AD-14, AD-16, AD-18, AD-22, AD-26, AD-27 · **UX-DR:** 5, 11, 15
+
+### Story 6.1: The service says where the original's own GPS held and where it broke
+
+As a runner whose watch froze mid-run,
+I want the service to show me the stretch of my run it could trust and the stretch where it could not,
+So that I know where to draw before I draw anything.
+
+**Acceptance Criteria:**
+
+**Given** an original that has been accepted
+**When** the service describes it
+**Then** the description carries the positions the repair would keep (the cleaned series, AD-25), by record index and not thinned by the server (AD-5)
+**And** the broken stretches as intervals of seconds, each with its kind (GPS froze, no positions), computed once by the core (AD-16) so the page derives nothing (AD-14)
+
+**Given** an original whose GPS held throughout
+**When** the service describes it
+**Then** it reports no broken stretch
+
+**Given** an original with no positions at all
+**When** the service describes it
+**Then** it reports no positions and no stretch, and `hasPosition` stays false
+
+**Given** any description
+**When** the service logs it
+**Then** no coordinate is logged (AD-9)
+
+*Build decision for this story, written into the spine as the next AD: extend `/api/inspect` or add a second endpoint. The size is a 2-hour run's worth of coordinates, about 100 kB, which stays well under the 20 MB upload limit but is not nothing on a phone.*
+
+### Story 6.2: Draw the broken stretch before the first repair
+
+As a runner with no route file,
+I want to draw the broken stretch on a map right after I choose my original,
+So that I get a repaired file without leaving the page to find an editor.
+
+*Depends on Story 6.1 and on the drawing of Story 5.4.*
+
+**Acceptance Criteria:**
+
+**Given** an accepted original with at least one broken stretch and no track chosen
+**When** the page shows the track zone
+**Then** beside it is an action to draw the stretch on a map instead of choosing a file
+**And** with a track chosen the action is not offered
+
+**Given** the map opened this way
+**When** it appears
+**Then** it shows the original's own positions, the two ends of the chosen broken stretch (the finish end only when the GPS returned), and a chooser when there is more than one broken stretch, the longest chosen first
+
+**Given** the athlete places points between the ends
+**When** they confirm
+**Then** the repair runs with the drawn line as the fragment on the same screen, without a second confirmation: drawing it was the confirmation Story 5.2 asks for
+
+**Given** drawing
+**When** the athlete uses only the keyboard
+**Then** points are placed and removed from the keyboard and every action has its inverse, exactly as in Story 5.4
+
+**Given** the repair has run
+**When** the result is shown
+**Then** it is the ordinary result screen, with the redrawn stretch named (Story 5.3) and the map's drawing available again for a correction
+
+### Story 6.3: Say plainly when there is nothing to draw from
+
+As a runner whose file cannot be repaired this way,
+I want the page to tell me why and what I can do instead,
+So that I do not look for a button that is not there.
+
+**Acceptance Criteria:**
+
+**Given** an original with no positions, or one whose GPS never broke
+**When** it has been accepted
+**Then** the draw action is not offered, and one sentence from the dictionary says why and points to the route file (AD-18)
+
+**Given** an original in which no position survives cleaning before the break
+**When** the service describes it
+**Then** there is no start end to draw from, and the page says so the same way
+
+**Given** a failed description
+**When** the page cannot show the map
+**Then** the track zone stays usable and the failure is named, never swallowed
+
