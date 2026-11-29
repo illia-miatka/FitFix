@@ -42,7 +42,7 @@ public class ContractShapeTests
     }
 
     [Fact]
-    public void The_original_inspection_body_carries_its_twelve_members()
+    public void The_original_inspection_body_carries_its_thirteen_members()
     {
         var inspection = new OriginalInspectionResponse(
             Role: FileRole.Original,
@@ -56,6 +56,7 @@ public class ContractShapeTests
             Codes: [DiagnosticCodes.PositionsDiscarded],
             Latitude: [50.3333, null],
             Longitude: [30.3833, null],
+            SecondsFromStart: [0, 1],
             BrokenStretches: [new BrokenStretchResponse(BrokenStretchKind.Froze, 1290, 2160)]);
 
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(inspection, Web));
@@ -63,8 +64,8 @@ public class ContractShapeTests
 
         Assert.Equal(
             ["brokenStretches", "codes", "discardedPositionCount", "elapsedSeconds", "hasPosition",
-             "latitude", "longitude", "recordCount", "recordedDistanceMeters", "role", "sport",
-             "startedAt"],
+             "latitude", "longitude", "recordCount", "recordedDistanceMeters", "role",
+             "secondsFromStart", "sport", "startedAt"],
             root.EnumerateObject().Select(member => member.Name).Order());
 
         // A record with no trusted position is null in both series, at its own index (AD-5), and a

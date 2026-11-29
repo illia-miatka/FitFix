@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 
-import type { InspectOutcome, OriginalInspection, TrackInspection } from '../api/inspect';
+import type {
+  InspectOutcome,
+  Inspection,
+  OriginalInspection,
+  TrackInspection,
+} from '../api/inspect';
 import { inspectOriginal, inspectTrack } from '../api/inspect';
 // The one place a code becomes a sentence, and the one shape a failure is said in (Story 2.7).
 import { codeText } from '../errors';
@@ -56,6 +61,12 @@ export interface DropzoneProps {
    * the repair button upstream is gated on this and not on `file !== null`.
    */
   readonly onAcceptedChange: (accepted: boolean) => void;
+  /**
+   * What the service said about the file in this zone, or null while there is none: no file, a
+   * file still being read, a refused one. The page that offers the map before a repair needs the
+   * original's own description and nothing else (Story 6.2).
+   */
+  readonly onDescribed?: (inspection: Inspection | null) => void;
 }
 
 /** Empty, then the three states of an ask. `InspectOutcome` is the ask's own three. */
@@ -84,6 +95,7 @@ export function Dropzone({
   file,
   onFileChange,
   onAcceptedChange,
+  onDescribed,
 }: DropzoneProps) {
   const inputId = useId();
   const promptId = useId();
@@ -103,6 +115,7 @@ export function Dropzone({
     if (file === null) {
       setState({ status: 'empty' });
       onAcceptedChange(false);
+      onDescribed?.(null);
       return;
     }
 
@@ -114,18 +127,20 @@ export function Dropzone({
 
     setState({ status: 'reading' });
     onAcceptedChange(false);
+    onDescribed?.(null);
 
     const asked = role === 'original' ? inspectOriginal(file) : inspectTrack(file);
     void asked.then((outcome) => {
       if (!holds) return;
       setState(outcome);
       onAcceptedChange(outcome.status === 'described');
+      onDescribed?.(outcome.status === 'described' ? outcome.inspection : null);
     });
 
     return () => {
       holds = false;
     };
-  }, [file, role, attempt, onAcceptedChange]);
+  }, [file, role, attempt, onAcceptedChange, onDescribed]);
 
   function take(files: FileList | null) {
     const first = files?.[0];
@@ -156,7 +171,9 @@ export function Dropzone({
         aria-describedby={`${promptId} ${answerId}`}
         onClick={() => input.current?.click()}
         className={`flex w-full flex-col items-start gap-2 rounded-lg border-[1.5px] border-dashed bg-surface p-gutter text-left transition-colors ${
-          isDraggedOver ? 'border-accent bg-surface-raised' : 'border-border hover:border-text-muted'
+          isDraggedOver
+            ? 'border-accent bg-surface-raised'
+            : 'border-border hover:border-text-muted'
         }`}
       >
         <span className="type-display text-base text-text">{texts.title}</span>
@@ -190,10 +207,7 @@ export function Dropzone({
         {/* A request that never arrived says nothing about the file, so this one is worth
             repeating — and repeating it is one press rather than another drop. */}
         {state.status === 'unreachable' && (
-          <Notice
-            text={inspection.unreachable}
-            retry={{ label: retryLabel, onPress: retry }}
-          />
+          <Notice text={inspection.unreachable} retry={{ label: retryLabel, onPress: retry }} />
         )}
       </div>
 
@@ -267,7 +281,11 @@ function Described({
           // sentence, with the code itself only in `data-code` (Story 2.7).
           const said = codeText(codes, code);
           return (
-            <p key={code} data-code={said.code ?? undefined} className="mt-3 text-sm text-estimated">
+            <p
+              key={code}
+              data-code={said.code ?? undefined}
+              className="mt-3 text-sm text-estimated"
+            >
               {said.text}
             </p>
           );
@@ -311,4 +329,3 @@ function Fact({ label, value }: { readonly label: string; readonly value: string
     </div>
   );
 }
-

@@ -457,6 +457,13 @@ public class InspectTests : IDisposable
         var longitude = body.GetProperty("longitude");
         Assert.Equal(body.GetProperty("recordCount").GetInt32(), latitude.GetArrayLength());
         Assert.Equal(latitude.GetArrayLength(), longitude.GetArrayLength());
+
+        // The seconds the breaks are stated in, one per record, the core's own (AD-5, AD-15).
+        var seconds = body.GetProperty("secondsFromStart");
+        Assert.Equal(latitude.GetArrayLength(), seconds.GetArrayLength());
+        Assert.Equal(0, seconds[0].GetDouble());
+        Assert.Equal(reading.Cleaned.SecondsFromStart(reading.Cleaned.Records[^1]), seconds[seconds.GetArrayLength() - 1].GetDouble());
+
         for (var i = 0; i < reading.TrustedPositions.Count; i++)
         {
             if (reading.TrustedPositions[i] is { } position)

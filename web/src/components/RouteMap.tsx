@@ -15,11 +15,11 @@ import {
 
 import type { RepairSeries, TrustZone } from '../api/repair';
 import { drawableStretches, drawnLine, longestStretch, type Point } from '../drawing';
-import { duration } from '../format';
 import { zoneRuns } from '../routeZones';
 import {
   DrawingLayer,
   DrawingToolbar,
+  StretchChooser,
   useDrawingHistory,
   type DrawAnswer,
   type DrawTexts,
@@ -50,7 +50,7 @@ export interface MapTexts {
  * for a real Referer, so the default referrer policy stays. One constant: another provider is one
  * line, and the attribution beside it is the dictionary's.
  */
-const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /**
  * The original's drawable stretches: one run of consecutive records that carry a position is one
@@ -147,7 +147,7 @@ function pin(kind: 'start' | 'finish' | 'measured' | 'end') {
   });
 }
 
-const pins = {
+export const pins = {
   start: pin('start'),
   finish: pin('finish'),
   measured: pin('measured'),
@@ -155,7 +155,7 @@ const pins = {
 };
 
 /** Refits the view when the drawn points change, e.g. when the repeated repair answers. */
-function FitBounds({ bounds }: { readonly bounds: LatLngBounds }) {
+export function FitBounds({ bounds }: { readonly bounds: LatLngBounds }) {
   const map = useMap();
   useEffect(() => {
     map.fitBounds(bounds, { padding: [24, 24] });
@@ -164,7 +164,7 @@ function FitBounds({ bounds }: { readonly bounds: LatLngBounds }) {
 }
 
 /** Names Leaflet's focusable container: it is a tab stop, and a tab stop needs a name. */
-function Labelled({ label }: { readonly label: string }) {
+export function Labelled({ label }: { readonly label: string }) {
   const map = useMap();
   useEffect(() => {
     const container = map.getContainer();
@@ -366,24 +366,12 @@ export function RouteMap({
       </div>
 
       {choosing && (
-        <div role="group" aria-label={texts.draw.choose} className="mt-2 flex flex-wrap gap-2">
-          {stretches.map((stretch, i) => (
-            <button
-              key={stretch.fromSeconds}
-              type="button"
-              aria-pressed={i === stretchIndex}
-              onClick={() => setChosen(i)}
-              className={`min-h-11 rounded-pill border px-4 py-2 text-sm transition-colors ${
-                i === stretchIndex
-                  ? 'border-text-muted bg-surface-raised text-text'
-                  : 'border-border bg-surface text-text-muted hover:text-text'
-              }`}
-            >
-              {texts.draw.stretch} {i + 1} · {duration(stretch.fromSeconds)}–
-              {duration(stretch.toSeconds)}
-            </button>
-          ))}
-        </div>
+        <StretchChooser
+          texts={texts.draw}
+          stretches={stretches}
+          chosen={stretchIndex}
+          onChoose={setChosen}
+        />
       )}
       {drawable && !drawing && (
         <button
@@ -414,7 +402,7 @@ export function RouteMap({
  * label Enter opens. The popup's close button is Leaflet's English one, so it is off; Escape and
  * a click elsewhere close it.
  */
-function Pin({
+export function Pin({
   position,
   icon,
   label,

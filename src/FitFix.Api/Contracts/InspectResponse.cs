@@ -57,6 +57,10 @@ public static class FileRole
 /// repeats are null, so a map drawn from these shows where the watch spoke and nowhere else.
 /// </param>
 /// <param name="Longitude">The longitude of the same positions, index for index with <paramref name="Latitude"/>.</param>
+/// <param name="SecondsFromStart">
+/// Each record's time in seconds from the first, index for index with the positions (AD-5): the
+/// breaks are stated in these seconds, so this is what says which record a break names.
+/// </param>
 /// <param name="BrokenStretches">
 /// The stretches those positions do not cover, in the order they occur, each from the last
 /// trusted position before it to the first after it or to the end of the activity (AD-28). Empty
@@ -74,6 +78,7 @@ public sealed record OriginalInspectionResponse(
     IReadOnlyList<string> Codes,
     IReadOnlyList<double?> Latitude,
     IReadOnlyList<double?> Longitude,
+    IReadOnlyList<double> SecondsFromStart,
     IReadOnlyList<BrokenStretchResponse> BrokenStretches);
 
 /// <summary>

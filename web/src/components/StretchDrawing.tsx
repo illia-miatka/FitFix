@@ -8,9 +8,11 @@ import {
   redo,
   removeLastPoint,
   undo,
+  type DrawableStretch,
   type History,
   type Point,
 } from '../drawing';
+import { duration } from '../format';
 
 /** `uk.result.map.draw` — every string of the drawing mode (AD-18). */
 export interface DrawTexts {
@@ -220,5 +222,41 @@ function Tool({
     >
       {label}
     </button>
+  );
+}
+
+/**
+ * Which broken stretch to redraw, when there is more than one: a group of toggle buttons, each
+ * named by its number and when it lasted. The same on both maps, so the two cannot drift apart.
+ */
+export function StretchChooser({
+  texts,
+  stretches,
+  chosen,
+  onChoose,
+}: {
+  readonly texts: DrawTexts;
+  readonly stretches: readonly DrawableStretch[];
+  readonly chosen: number;
+  readonly onChoose: (index: number) => void;
+}) {
+  return (
+    <div role="group" aria-label={texts.choose} className="mt-2 flex flex-wrap gap-2">
+      {stretches.map((stretch, i) => (
+        <button
+          key={stretch.fromSeconds}
+          type="button"
+          aria-pressed={i === chosen}
+          onClick={() => onChoose(i)}
+          className={`min-h-11 rounded-pill border px-4 py-2 text-sm transition-colors ${
+            i === chosen
+              ? 'border-text-muted bg-surface-raised text-text'
+              : 'border-border bg-surface text-text-muted hover:text-text'
+          }`}
+        >
+          {texts.stretch} {i + 1} · {duration(stretch.fromSeconds)}–{duration(stretch.toSeconds)}
+        </button>
+      ))}
+    </div>
   );
 }

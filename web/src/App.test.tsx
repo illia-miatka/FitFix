@@ -860,3 +860,121 @@ describe('drawing the missing stretch (Story 5.4)', () => {
     expect(screen.getByText(`${draw.points} 1`)).toBeInTheDocument();
   });
 });
+
+describe('drawing the broken stretch before any repair (Story 6.2)', () => {
+  const draw = uk.result.map.draw;
+  const mapLabel = uk.result.map.label;
+  const withMap = aReport(aRoute());
+
+  /** The service, with the original it describes chosen by the test. */
+  function serviceDescribes(
+    original: typeof anOriginal,
+    repair: (request: RequestInit) => Response | Promise<Response> = () => answers(withMap),
+  ) {
+    const fetched = vi.fn(async (url: string, request: RequestInit) => {
+      if (url === '/api/repair') return repair(request);
+      const role = (request.body as FormData).get('role');
+      return answers(role === 'original' ? original : aTrack);
+    });
+    vi.stubGlobal('fetch', fetched);
+    return fetched;
+  }
+
+  const entryButton = () => screen.queryByRole('button', { name: uk.entry.draw });
+
+  async function withOriginalOnly(
+    original = anOriginal,
+    repair?: Parameters<typeof serviceDescribes>[1],
+  ) {
+    const fetched = serviceDescribes(original, repair);
+    render(<App />);
+    await choose(uk.dropzones.original.pick, fitFile('Run_5k_Chabany.fit'));
+    await screen.findByText(uk.inspection.recordedDistance);
+    return fetched;
+  }
+
+  it('is offered once the original is described, has a stretch to start from, and no track is chosen', async () => {
+    await withOriginalOnly();
+    expect(entryButton()).toBeInTheDocument();
+  });
+
+  it('is not offered before the original is described, nor with a track, nor when nothing broke', async () => {
+    serviceDescribes(anOriginal);
+    render(<App />);
+    expect(entryButton()).toBeNull();
+
+    await choose(uk.dropzones.original.pick, fitFile('Run_5k_Chabany.fit'));
+    await screen.findByText(uk.inspection.recordedDistance);
+    expect(entryButton()).toBeInTheDocument();
+
+    await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
+    await screen.findByText(uk.inspection.length);
+    expect(entryButton()).toBeNull();
+  });
+
+  it('is not offered for an original whose GPS held throughout', async () => {
+    await withOriginalOnly({ ...anOriginal, brokenStretches: [] });
+    expect(entryButton()).toBeNull();
+  });
+
+  it('opens a map with the two ends of the stretch and closes without a trace', async () => {
+    await withOriginalOnly();
+
+    await userEvent.click(entryButton()!);
+    expect(screen.getByRole('region', { name: mapLabel })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: draw.startEnd })).toBeInTheDocument();
+    expect(entryButton()).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: draw.cancel }));
+    expect(screen.queryByRole('region', { name: mapLabel })).toBeNull();
+    expect(entryButton()).toBeInTheDocument();
+  });
+
+  it('repairs with the drawn line as the track and the coverage stated as a fragment', async () => {
+    const fetched = await withOriginalOnly();
+    await userEvent.click(entryButton()!);
+    fireEvent.keyDown(screen.getByRole('region', { name: mapLabel }), { key: 'Enter' });
+
+    await userEvent.click(screen.getByRole('button', { name: draw.confirm }));
+
+    expect(await screen.findByRole('heading', { name: uk.result.title })).toBeInTheDocument();
+    const repairs = fetched.mock.calls.filter(([url]) => url === '/api/repair');
+    expect(repairs).toHaveLength(1);
+    const body = (repairs[0] as [string, RequestInit])[1].body as FormData;
+    expect((body.get('original') as File).name).toBe('Run_5k_Chabany.fit');
+    expect((body.get('track') as File).name).toBe('drawn-stretch.gpx');
+    expect(body.get('trackCoverage')).toBe('fragment');
+
+    // It starts at the last trusted position, record 1299 of the fixture, and the GPS never came
+    // back, so there is no finish end: that position, and the one point drawn.
+    const gpx = await readText(body.get('track') as File);
+    expect(gpx.match(/<trkpt /g)).toHaveLength(2);
+    const first = /<trkpt lat="([^"]+)" lon="([^"]+)"/.exec(gpx);
+    expect(Number(first?.[1])).toBeCloseTo(50.33 + 1299 * 0.00001, 6);
+    expect(Number(first?.[2])).toBeCloseTo(30.38 + 1299 * 0.00001, 6);
+  });
+
+  it('a refusal keeps the map and its points and states the service’s sentence', async () => {
+    await withOriginalOnly(anOriginal, () => answers({ code: 'TRACK_TOO_FEW_POINTS' }, 400));
+    await userEvent.click(entryButton()!);
+    fireEvent.keyDown(screen.getByRole('region', { name: mapLabel }), { key: 'Enter' });
+
+    await userEvent.click(screen.getByRole('button', { name: draw.confirm }));
+
+    expect(await screen.findByText(uk.codes.TRACK_TOO_FEW_POINTS)).toBeInTheDocument();
+    expect(screen.getByText(`${draw.points} 1`)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: uk.result.title })).toBeNull();
+  });
+
+  it('closes when the original is replaced, and the next one starts clean', async () => {
+    await withOriginalOnly();
+    await userEvent.click(entryButton()!);
+    expect(screen.getByRole('region', { name: mapLabel })).toBeInTheDocument();
+
+    await choose(uk.dropzones.original.pick, fitFile('Other.fit'));
+    await screen.findByText(uk.inspection.recordedDistance);
+
+    expect(screen.queryByRole('region', { name: mapLabel })).toBeNull();
+    expect(entryButton()).toBeInTheDocument();
+  });
+});

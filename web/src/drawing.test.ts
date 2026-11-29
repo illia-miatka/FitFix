@@ -11,6 +11,7 @@ import {
   removeLastPoint,
   drawableStretches,
   longestStretch,
+  stretchesOfInspection,
   undo,
   type Point,
 } from './drawing';
@@ -154,5 +155,66 @@ describe('drawnLine and drawnGpx', () => {
       ['50.3', '30.4'],
     ]);
     expect(gpx).not.toMatch(/<time|<ele/);
+  });
+});
+
+describe('stretchesOfInspection', () => {
+  const at = (i: number) => 50 + i * 0.01;
+  const inspection = (
+    positioned: readonly boolean[],
+    brokenStretches: { kind: 'froze' | 'noPositions'; fromSeconds: number; toSeconds: number }[],
+  ) => ({
+    latitude: positioned.map((on, i) => (on ? at(i) : null)),
+    longitude: positioned.map((on, i) => (on ? 30 + i * 0.01 : null)),
+    secondsFromStart: positioned.map((_, i) => i),
+    brokenStretches,
+  });
+
+  it('a tail the GPS never came back from starts at the last trusted position and has no finish', () => {
+    const stretches = stretchesOfInspection(
+      inspection(
+        [true, true, true, false, false, false],
+        [{ kind: 'froze', fromSeconds: 2, toSeconds: 5 }],
+      ),
+    );
+
+    expect(stretches).toEqual([{ fromSeconds: 2, toSeconds: 5, ends: { start: [at(2), 30.02] } }]);
+  });
+
+  it('a break the GPS returned from has both ends, the finish being the first position after it', () => {
+    const stretches = stretchesOfInspection(
+      inspection(
+        [true, true, false, false, true, true],
+        [{ kind: 'noPositions', fromSeconds: 1, toSeconds: 4 }],
+      ),
+    );
+
+    expect(stretches[0]?.ends).toEqual({ start: [at(1), 30.01], finish: [at(4), 30.04] });
+  });
+
+  it('offers nothing for a break with no trusted position before it', () => {
+    expect(
+      stretchesOfInspection(
+        inspection(
+          [false, false, true, true],
+          [{ kind: 'noPositions', fromSeconds: 0, toSeconds: 2 }],
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it('lists several in order and none when nothing broke', () => {
+    const several = stretchesOfInspection(
+      inspection(
+        [true, false, false, true, true, false, false],
+        [
+          { kind: 'noPositions', fromSeconds: 0, toSeconds: 3 },
+          { kind: 'froze', fromSeconds: 4, toSeconds: 6 },
+        ],
+      ),
+    );
+
+    expect(several.map((stretch) => stretch.fromSeconds)).toEqual([0, 4]);
+    expect(stretchesOfInspection(inspection([true, true], []))).toEqual([]);
   });
 });

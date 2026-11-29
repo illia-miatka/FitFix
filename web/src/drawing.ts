@@ -7,6 +7,7 @@
  * no derived value and the UI adds none of its own (AD-14).
  */
 
+import type { OriginalInspection } from './api/inspect';
 import type { TrustZone } from './api/repair';
 
 /** A position as `[latitude, longitude]`, the order Leaflet and the rest of the web use. */
@@ -71,6 +72,56 @@ export function drawableStretches(
     });
   }
 
+  return stretches;
+}
+
+/**
+ * The stretches the original's own inspection says are broken, with the places a drawn line must
+ * meet the watch's own track (Story 6.2). The start end is the last trusted position at or before
+ * the break begins; the finish end is the first trusted position at or after it ends, and a break
+ * the GPS never came back from has none. A break with no trusted position before it has nothing to
+ * start from and is not offered: there is no place to draw from.
+ *
+ * Nothing is derived here beyond finding those records: which stretches are broken, and when, is
+ * the service's answer (AD-14, AD-28).
+ */
+export function stretchesOfInspection(
+  inspection: Pick<
+    OriginalInspection,
+    'latitude' | 'longitude' | 'secondsFromStart' | 'brokenStretches'
+  >,
+): DrawableStretch[] {
+  const { latitude, longitude, secondsFromStart, brokenStretches } = inspection;
+  const positionAt = (i: number): Point | null => {
+    const lat = latitude[i];
+    const lon = longitude[i];
+    return lat === null || lat === undefined || lon === null || lon === undefined
+      ? null
+      : [lat, lon];
+  };
+
+  const stretches: DrawableStretch[] = [];
+  for (const broken of brokenStretches) {
+    let start: Point | null = null;
+    for (let i = 0; i < secondsFromStart.length; i++) {
+      if ((secondsFromStart[i] ?? Infinity) > broken.fromSeconds) break;
+      start = positionAt(i) ?? start;
+    }
+    if (start === null) continue;
+
+    let finish: Point | undefined;
+    for (let i = 0; i < secondsFromStart.length; i++) {
+      if ((secondsFromStart[i] ?? -Infinity) < broken.toSeconds) continue;
+      finish = positionAt(i) ?? undefined;
+      if (finish !== undefined) break;
+    }
+
+    stretches.push({
+      fromSeconds: broken.fromSeconds,
+      toSeconds: broken.toSeconds,
+      ends: finish === undefined ? { start } : { start, finish },
+    });
+  }
   return stretches;
 }
 
