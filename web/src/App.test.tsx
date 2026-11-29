@@ -217,7 +217,8 @@ describe('pressing the button', () => {
     answerRepair(answers(aReport()));
 
     expect(await screen.findByRole('heading', { name: uk.result.title })).toBeInTheDocument();
-    expect(screen.getByText(uk.result.distance)).toBeInTheDocument();
+    // The screen's own code arrives a moment after its heading, which the page owns.
+    expect(await screen.findByText(uk.result.distance)).toBeInTheDocument();
     expect(screen.getByText(uk.result.time)).toBeInTheDocument();
     expect(screen.getByText(uk.result.pace)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: uk.result.download })).toBeInTheDocument();

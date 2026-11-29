@@ -217,6 +217,8 @@ export const uk = {
   result: {
     title: 'Готово. Ось що вийшло.',
     lede: 'Час, пульс і каденс залишилися твої — змінилися маршрут і дистанція.',
+    /** Said while the screen's own code is still arriving, which is a moment after the repair. */
+    loading: 'Готую результат…',
 
     /** The two sides of every metric, named so the arrow is not the only thing saying which. */
     before: 'Було',
