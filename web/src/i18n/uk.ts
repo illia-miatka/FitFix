@@ -203,6 +203,13 @@ export const uk = {
   /** The way in with no route file (Story 6.2): draw the broken stretch on a map instead. */
   entry: {
     draw: 'Немає треку — домалювати зламану ділянку на карті',
+    /** Why the way in with no route file is not there, said under the zones (Story 6.3). */
+    nothingToDraw: {
+      noGps: 'У цьому файлі немає жодної GPS-позиції, тож домалювати нема від чого. Потрібен файл маршруту.',
+      held: 'Сервіс не бачить у цьому файлі, де GPS зламався, тож малювати нічого. Додай файл маршруту.',
+      noStart:
+        'GPS у цьому файлі зламався ще до першої правдивої позиції, тож лінії нема від чого починатися. Додай файл маршруту.',
+    },
   },
 
   repair: {

@@ -51,6 +51,13 @@ export function App() {
     () => originalInspection !== null && stretchesOfInspection(originalInspection).length > 0,
     [originalInspection],
   );
+  // Why there is nothing to draw from, when the original is described and cannot be drawn on
+  // (Story 6.3): said in words, so nobody looks for a button that is not there.
+  const nothingToDraw = useMemo(
+    () =>
+      originalInspection === null || canDrawEntry ? null : whyNothingToDraw(originalInspection),
+    [originalInspection, canDrawEntry],
+  );
 
   // The two answers the athlete has given about this pair (AD-17, AD-27). Nothing is stored, so a
   // later answer is the same request with every earlier one repeated: a ref for the requests,
@@ -285,6 +292,11 @@ export function App() {
           {uk.entry.draw}
         </button>
       )}
+      {nothingToDraw !== null && track === null && (
+        <p className="mt-gutter max-w-[60ch] text-sm text-text-muted">
+          {uk.entry.nothingToDraw[nothingToDraw]}
+        </p>
+      )}
       {entryOpen && originalInspection !== null && track === null && (
         <div className="mt-gutter">
           <EntryMap
@@ -353,6 +365,17 @@ export function App() {
       </div>
     </main>
   );
+}
+
+/**
+ * Why a described original offers nothing to draw from (Story 6.3): the file has no positions at
+ * all, its GPS held throughout so there is no stretch to draw, or it broke with no trusted position
+ * before the break to start the line from. The service's own description decides which; the page
+ * only names it.
+ */
+function whyNothingToDraw(original: OriginalInspection): 'noGps' | 'held' | 'noStart' {
+  if (!original.hasPosition) return 'noGps';
+  return original.brokenStretches.length === 0 ? 'held' : 'noStart';
 }
 
 /**
