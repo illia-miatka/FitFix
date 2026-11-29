@@ -119,4 +119,49 @@ public class DeviceDistanceStallTests
         Assert.Equal(1_200, broken.FromSeconds, 2.0);
         Assert.Equal(1_400, broken.ToSeconds, 2.0);
     }
+
+    [Fact]
+    public void A_file_that_declares_a_speed_sensor_is_not_read_at_all()
+    {
+        // The distance is a footpod's, not the GPS's: when it stands still the sensor stopped, and
+        // the positions can be pointed at.
+        var original = StuckBetween(1_200, 99_999, cadence: null) with { DeclaresSpeedSensor = true };
+
+        Assert.Empty(DeviceDistanceStall.Runs(original, Options));
+        Assert.Empty(GpsFreezes.Find(original, Options));
+    }
+
+    [Fact]
+    public void The_repair_estimates_from_where_the_inspection_says_the_gps_broke()
+    {
+        // One answer to "where did it break" for both (AD-15, AD-28): the distance stops at 1200 s
+        // while the positions go on, and the repair no longer measures what the inspection does
+        // not trust.
+        var run = SyntheticRun.Create(withGpsFailure: false);
+        var original = StuckBetween(1_200, 99_999, cadence: null);
+
+        var broken = Assert.Single(OriginalGps.Read(original, Options).Breaks);
+        var result = RepairService.Repair(original, run.ReferenceTrack);
+
+        Assert.Contains(FitFix.Core.Diagnostics.DiagnosticCodes.GpsStallDetected, result.Report.Warnings);
+        Assert.Equal(1_200, result.Report.GpsStallAtSeconds!.Value, 2.0);
+
+        var tail = result.Report.Zones[^1];
+        Assert.Equal(ZoneKind.Estimated, tail.Kind);
+        Assert.Equal(broken.FromSeconds, tail.FromSeconds, 2.0);
+        Assert.Equal(original.ElapsedSeconds, tail.ToSeconds, 1e-9);
+    }
+
+    [Fact]
+    public void The_freezes_are_listed_in_order_and_cover_a_tail_to_its_last_record()
+    {
+        var original = StuckBetween(1_200, 99_999, cadence: null);
+
+        var span = Assert.Single(GpsFreezes.Find(original, Options));
+
+        Assert.Equal(1_200, span.FromSeconds, 1.0);
+        Assert.True(GpsFreezes.Covers([span], original.ElapsedSeconds, original.ElapsedSeconds));
+        Assert.False(GpsFreezes.Covers([span], 1_100, original.ElapsedSeconds));
+    }
 }
+

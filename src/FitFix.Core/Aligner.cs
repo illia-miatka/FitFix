@@ -59,7 +59,11 @@ public static class Aligner
         if (!original.HasPosition)
             warnings.Add(DiagnosticCodes.NoOriginalGps);
 
-        var stallAt = GpsStallDetector.Detect(asRecorded, options);
+        // Where the measuring froze, by the position or by the device's own distance (GpsFreezes):
+        // a position inside one is no evidence of where the athlete was, so it anchors nothing and
+        // the stretch it covers is estimated.
+        var freezes = GpsFreezes.Find(asRecorded, options);
+        double? stallAt = freezes.Count > 0 ? freezes[0].FromSeconds : null;
         if (stallAt is not null)
             warnings.Add(DiagnosticCodes.GpsStallDetected);
 
@@ -69,7 +73,7 @@ public static class Aligner
         // would be taken, and every true fix behind it refused until the athlete caught up to it.
         var eligible = positioned
             .Select(record => (Seconds: original.SecondsFromStart(record), Position: record.Position!.Value))
-            .Where(p => p.Seconds > 0 && (stallAt is not { } stall || p.Seconds < stall))
+            .Where(p => p.Seconds > 0 && !GpsFreezes.Covers(freezes, p.Seconds, original.ElapsedSeconds))
             .ToArray();
 
         var candidates = new List<Anchor>();
@@ -390,7 +394,8 @@ public static class Aligner
         if (track.Length >= own - margin)
             return null;
 
-        var stallAt = GpsStallDetector.Detect(asRecorded, options);
+        var freezes = GpsFreezes.Find(asRecorded, options);
+        double? stallAt = freezes.Count > 0 ? freezes[0].FromSeconds : null;
 
         // The positions a fragment may attach to: the Original's own, minus the ones the stall
         // detector has already disbelieved (AD-25). A frozen watch must not offer the place its
@@ -398,7 +403,7 @@ public static class Aligner
         var positions = original.Records
             .Where(record => record.Position is not null)
             .Select(record => (Seconds: original.SecondsFromStart(record), record.Position!.Value))
-            .Where(position => stallAt is not { } stall || position.Seconds < stall)
+            .Where(position => !GpsFreezes.Covers(freezes, position.Seconds, original.ElapsedSeconds))
             .ToArray();
 
         var heads = Matches(positions, track.Points[0], options.TrackEndAttachmentMeters);

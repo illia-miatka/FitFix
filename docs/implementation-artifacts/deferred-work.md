@@ -234,3 +234,8 @@ Append-only: add entries, never rewrite existing ones.
 - source_spec: `epic-6-retro-2026-11-29.md`
   summary: The inspection and the repair give two accounts of where the same original's GPS broke.
   evidence: `OriginalGps` condemns positions inside a run where the device's own distance stopped growing and reports one `froze` stretch from 1667 s to the end of the real 5 km file; `RepairService` and `Aligner` use only the position stall detector and report estimated zones at 1698–1903 s and 1930–2009 s with measured seconds between them. The two also repeat the same cleaning sequence by hand. Needs a decision on which one changes, because moving the repair moves the pinned 6324 m.
+
+- source_spec: `spec-repair-reads-freezes.md`
+  summary: Resolved: the inspection/repair disagreement of `epic-6-retro-2026-11-29.md` is closed by `GpsFreezes`, read by both.
+  evidence: The whole-track repair of the real 5 km pair now reports GPS_STALL_DETECTED and estimates from the break to the end; the pinned distance moved from 6324.23 m to 6362.12 m on purpose. A distance that stops mid-run and resumes is treated the same way (its positions anchor nothing); no real file shows that case yet.
+

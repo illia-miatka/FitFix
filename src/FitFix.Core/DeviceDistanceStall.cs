@@ -27,6 +27,11 @@ public static class DeviceDistanceStall
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(options);
 
+        // A distance a footpod measured says nothing about the GPS: when it stands still the
+        // sensor stopped, and the positions can be pointed at (OriginalActivity.DeclaresSpeedSensor).
+        if (original.DeclaresSpeedSensor)
+            return [];
+
         var measured = original.Records
             .Where(record => record.Distance is not null && !original.IsPaused(record.Timestamp))
             .Select(record => (

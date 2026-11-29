@@ -51,16 +51,9 @@ public static class OriginalGps
         var believable = original.WithoutImpossiblePauses();
         var (cleaned, discarded) = GpsCleaner.Clean(believable, options);
 
-        // The detector reads the series as it arrived: blanking a burst first would bridge its
-        // window and invent a stall that never happened (AD-25).
-        var stallAt = GpsStallDetector.Detect(believable, options);
-
-        // Two kinds of evidence that the measuring broke while the positions still look like a run:
-        // the position that stopped changing, and the device's own distance that stopped growing.
-        // Both condemn the positions inside them.
-        var frozen = new List<(double From, double To)>(DeviceDistanceStall.Runs(believable, options));
-        if (stallAt is { } stallStart)
-            frozen.Add((stallStart, cleaned.ElapsedSeconds));
+        // Two kinds of evidence that the measuring broke while the positions still look like a run
+        // (see GpsFreezes): the repair reads the very same spans, so the two cannot disagree.
+        var frozen = GpsFreezes.Find(believable, options);
 
         var trusted = new GeoPoint?[cleaned.Records.Count];
         var trustedTimes = new List<double>();
@@ -71,9 +64,7 @@ public static class OriginalGps
                 continue;
 
             var seconds = cleaned.SecondsFromStart(record);
-            // A span that runs to the end of the activity covers the last record too.
-            if (frozen.Any(span => seconds >= span.From
-                                   && (seconds < span.To || span.To >= cleaned.ElapsedSeconds)))
+            if (GpsFreezes.Covers(frozen, seconds, cleaned.ElapsedSeconds))
                 continue;
 
             trusted[i] = position;
@@ -92,7 +83,7 @@ public static class OriginalGps
     private static List<GpsBreak> FindBreaks(
         OriginalActivity cleaned,
         List<double> trustedTimes,
-        List<(double From, double To)> frozen,
+        IReadOnlyList<FrozenSpan> frozen,
         AlignmentOptions options)
     {
         var breaks = new List<GpsBreak>();
@@ -107,7 +98,7 @@ public static class OriginalGps
             if (MovingGap(from, to) <= options.EstimatedZoneGapSeconds)
                 return;
 
-            var kind = frozen.Any(span => span.From <= to && from <= span.To)
+            var kind = frozen.Any(span => span.FromSeconds <= to && from <= span.ToSeconds)
                 ? GpsBreakKind.Froze
                 : GpsBreakKind.NoPositions;
             breaks.Add(new GpsBreak(kind, from, to));
