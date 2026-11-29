@@ -14,7 +14,8 @@ import {
 } from 'react-leaflet';
 
 import type { RepairSeries, TrustZone } from '../api/repair';
-import { drawnLine, stretchEnds, type Point } from '../drawing';
+import { drawableStretches, drawnLine, longestStretch, type Point } from '../drawing';
+import { duration } from '../format';
 import { zoneRuns } from '../routeZones';
 import {
   DrawingLayer,
@@ -207,6 +208,8 @@ export function RouteMap({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [history, dispatch] = useDrawingHistory();
+  // The stretch the athlete picked, or none yet: the longest is offered until they choose.
+  const [chosen, setChosen] = useState<number | null>(null);
 
   const { repaired, original } = series;
   const route = useMemo<Point[]>(
@@ -225,8 +228,8 @@ export function RouteMap({
     () => zoneRuns(route, series.secondsFromStart, zones),
     [route, series.secondsFromStart, zones],
   );
-  const ends = useMemo(
-    () => stretchEnds(zones, series.secondsFromStart, route),
+  const stretches = useMemo(
+    () => drawableStretches(zones, series.secondsFromStart, route),
     [zones, series.secondsFromStart, route],
   );
   // Fitted to everything the map can draw, so toggling a line never moves the view.
@@ -243,7 +246,11 @@ export function RouteMap({
   const hasEstimated = runs.some((run) => run.kind === 'estimated');
   const cursor = activeIndex === null || activeIndex === undefined ? undefined : route[activeIndex];
   const originalCursor = originalPositionAt(original.latitude, original.longitude, activeIndex);
+  const stretchIndex =
+    chosen !== null && chosen < stretches.length ? chosen : longestStretch(stretches);
+  const ends = stretches[stretchIndex]?.ends ?? null;
   const drawable = onDraw !== undefined && ends !== null;
+  const choosing = drawable && !drawing && stretches.length > 1;
   const line = ends === null ? [] : drawnLine(ends, history.present);
 
   function stopDrawing() {
@@ -343,19 +350,41 @@ export function RouteMap({
             <CircleMarker center={cursor} radius={7} className="route-cursor" interactive={false} />
           )}
 
-          {drawing && ends !== null && (
+          {(drawing || choosing) && ends !== null && (
             <>
               <Pin position={[...ends.start]} icon={pins.end} label={texts.draw.startEnd} />
               {ends.finish !== undefined && (
                 <Pin position={[...ends.finish]} icon={pins.end} label={texts.draw.finishEnd} />
               )}
-              <DrawingLayer line={line} points={history.present} dispatch={dispatch} />
             </>
+          )}
+          {drawing && ends !== null && (
+            <DrawingLayer line={line} points={history.present} dispatch={dispatch} />
           )}
         </MapContainer>
         {drawing && <div aria-hidden="true" className="route-crosshair" />}
       </div>
 
+      {choosing && (
+        <div role="group" aria-label={texts.draw.choose} className="mt-2 flex flex-wrap gap-2">
+          {stretches.map((stretch, i) => (
+            <button
+              key={stretch.fromSeconds}
+              type="button"
+              aria-pressed={i === stretchIndex}
+              onClick={() => setChosen(i)}
+              className={`min-h-11 rounded-pill border px-4 py-2 text-sm transition-colors ${
+                i === stretchIndex
+                  ? 'border-text-muted bg-surface-raised text-text'
+                  : 'border-border bg-surface text-text-muted hover:text-text'
+              }`}
+            >
+              {texts.draw.stretch} {i + 1} · {duration(stretch.fromSeconds)}–
+              {duration(stretch.toSeconds)}
+            </button>
+          ))}
+        </div>
+      )}
       {drawable && !drawing && (
         <button
           type="button"

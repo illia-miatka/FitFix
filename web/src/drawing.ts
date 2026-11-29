@@ -18,22 +18,31 @@ export interface StretchEnds {
   readonly finish?: Point;
 }
 
+/** One estimated stretch the athlete could redraw: when it lasted, and where its ends are. */
+export interface DrawableStretch {
+  readonly fromSeconds: number;
+  readonly toSeconds: number;
+  readonly ends: StretchEnds;
+}
+
 /**
- * Where the first estimated stretch that follows a measured one begins and ends.
+ * Every estimated stretch that follows a measured one, in the order they were run.
  *
  * A record on a zone's `toSeconds` belongs to the zone that ends there (`MeasuredPositions` in the
  * core), so the start end is the last record at or before the measured zone's end, and the finish
  * end is the first record after the estimated zone's end. Both ends are therefore records whose
  * position is the watch's own (AD-26) — which is what the repair anchors the fragment to.
  *
- * Null when there is nothing to attach to: the whole run was measured, or the estimate begins at
- * the first record, which leaves no place the drawn line could start from.
+ * Empty when there is nothing to attach to: the whole run was measured, or the only estimate
+ * begins at the first record, which leaves no place the drawn line could start from.
  */
-export function stretchEnds(
+export function drawableStretches(
   zones: readonly TrustZone[],
   secondsFromStart: readonly number[],
   route: readonly Point[],
-): StretchEnds | null {
+): DrawableStretch[] {
+  const stretches: DrawableStretch[] = [];
+
   for (const estimated of zones) {
     if (estimated.kind !== 'estimated') continue;
     const before = zones.some(
@@ -55,9 +64,31 @@ export function stretchEnds(
     const finishIndex = secondsFromStart.findIndex((seconds) => seconds > estimated.toSeconds);
     const finish = follows && finishIndex >= 0 ? route[finishIndex] : undefined;
 
-    return finish === undefined ? { start } : { start, finish };
+    stretches.push({
+      fromSeconds: estimated.fromSeconds,
+      toSeconds: estimated.toSeconds,
+      ends: finish === undefined ? { start } : { start, finish },
+    });
   }
-  return null;
+
+  return stretches;
+}
+
+/**
+ * Which stretch to offer first: the longest, the first of equals. The break the watch really had is
+ * usually the long one, and a blink of a few seconds is not what anyone opens the drawing for.
+ */
+export function longestStretch(stretches: readonly DrawableStretch[]): number {
+  let longest = 0;
+  stretches.forEach((stretch, i) => {
+    const best = stretches[longest];
+    if (
+      best !== undefined &&
+      stretch.toSeconds - stretch.fromSeconds > best.toSeconds - best.fromSeconds
+    )
+      longest = i;
+  });
+  return longest;
 }
 
 /**
