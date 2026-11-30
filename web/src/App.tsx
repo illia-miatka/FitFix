@@ -10,6 +10,7 @@ import type {
 } from './api/repair';
 import { Dropzone } from './components/Dropzone';
 import { EntryMap } from './components/EntryMap';
+import { HeroRoute } from './components/HeroRoute';
 import { HowItWorks } from './components/HowItWorks';
 import { Logo } from './components/Logo';
 import { SiteFooter } from './components/SiteFooter';
@@ -260,13 +261,13 @@ export function App() {
       <>
         <SolidarityStrip />
         <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-          <header className="mb-section">
+          <header className="mb-section border-b border-border pb-gutter">
             <Logo />
           </header>
-          <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">
+          <h1 className="type-display balance max-w-[20ch] text-3xl text-text md:text-5xl">
             {uk.result.title}
           </h1>
-          <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.result.lede}</p>
+          <p className="mt-gutter max-w-[60ch] text-lg text-text-muted">{uk.result.lede}</p>
 
           <div className="mt-section">
             <Suspense fallback={<p role="status">{uk.result.loading}</p>}>
@@ -297,13 +298,18 @@ export function App() {
     <>
       <SolidarityStrip />
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-        <header className="mb-section">
+        <header className="mb-section border-b border-border pb-gutter">
           <Logo />
         </header>
-        <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">
-          {uk.hero.title}
-        </h1>
-        <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.hero.lede}</p>
+        <div className="grid grid-cols-1 items-center gap-gutter md:grid-cols-[1.4fr_1fr]">
+          <div>
+            <h1 className="type-display balance max-w-[20ch] text-3xl text-text md:text-5xl">
+              {uk.hero.title}
+            </h1>
+            <p className="mt-gutter max-w-[60ch] text-lg text-text-muted">{uk.hero.lede}</p>
+          </div>
+          <HeroRoute className="hidden w-full max-w-sm justify-self-end md:block" />
+        </div>
 
         <div className="mt-section grid grid-cols-1 gap-gutter md:grid-cols-2">
           <Dropzone
@@ -374,7 +380,7 @@ export function App() {
                 aria-busy={working}
                 aria-describedby={bothChosen ? undefined : waitingHintId}
                 onClick={() => void onRepair()}
-                className="type-display rounded-pill bg-accent px-8 py-3 text-accent-ink transition-opacity disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-text-muted"
+                className="type-display min-h-14 rounded-pill bg-accent px-10 py-4 text-lg text-accent-ink transition-[filter] enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-surface-raised disabled:text-text-muted"
               >
                 {working ? uk.repair.working : uk.repair.action}
               </button>

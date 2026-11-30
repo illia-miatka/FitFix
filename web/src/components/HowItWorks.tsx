@@ -23,11 +23,11 @@ export function HowItWorks({ title, steps }: HowItWorksProps) {
       </h2>
       <ol className="mt-gutter grid grid-cols-1 gap-gutter md:grid-cols-3">
         {steps.map((step, index) => (
-          <li
-            key={step.title}
-            className="rounded-lg border border-border bg-surface p-gutter"
-          >
-            <span aria-hidden="true" className="type-metric text-2xl text-accent">
+          <li key={step.title} className="rounded-lg bg-surface p-gutter">
+            <span
+              aria-hidden="true"
+              className="type-metric flex size-9 items-center justify-center rounded-pill bg-surface-raised text-base text-text"
+            >
               {index + 1}
             </span>
             <h3 className="type-display mt-2 text-base text-text">{step.title}</h3>
