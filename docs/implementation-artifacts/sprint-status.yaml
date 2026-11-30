@@ -73,8 +73,8 @@ development_status:
   8-3-design-the-front-door: done
   8-4-one-question-at-a-time: done
   8-5-a-design-pass: done
-  8-6-the-service-remembers-its-totals: backlog
-  8-7-the-running-line-of-numbers: backlog
+  8-6-the-service-remembers-its-totals: backlog  # deferred by Ілля 2026-11-30
+  8-7-the-running-line-of-numbers: backlog  # waits for 8-6
   8-8-the-result-as-a-poster: done
   epic-8-retrospective: optional
 action_items:
