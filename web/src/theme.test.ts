@@ -37,6 +37,9 @@ describe('the design tokens', () => {
       '--color-text: #f2f4f7',
       '--color-text-muted: #8a93a3',
       '--color-accent: #c8f135',
+      // The flag of Ukraine, for the solidarity strip only.
+      '--color-ua-blue: #0057b7',
+      '--color-ua-yellow: #ffd700',
       '--color-accent-ink: #0b0d10',
       '--color-original: #7c8594',
       '--color-estimated: #f5b83d',

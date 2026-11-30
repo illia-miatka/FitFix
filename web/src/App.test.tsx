@@ -81,6 +81,20 @@ describe('the empty state', () => {
     }
   });
 
+  it('carries the solidarity footer and, once there is a result, still does', async () => {
+    serviceDescribesEverything(() => answers(aReport()));
+    render(<App />);
+    expect(screen.getByText(uk.solidarity.slogan)).toBeInTheDocument();
+
+    await choose(uk.dropzones.original.pick, fitFile('Run_4k_Chabany.fit'));
+    await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
+    await screen.findByText(uk.inspection.length);
+    await userEvent.click(screen.getByRole('button', { name: uk.repair.action }));
+    await screen.findByRole('heading', { name: uk.result.title });
+
+    expect(screen.getByText(uk.solidarity.slogan)).toBeInTheDocument();
+  });
+
   it('names what each zone wants, so nobody has to be told which file is which', () => {
     render(<App />);
 

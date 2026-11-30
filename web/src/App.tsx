@@ -12,6 +12,8 @@ import { Dropzone } from './components/Dropzone';
 import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
 import { Logo } from './components/Logo';
+import { SiteFooter } from './components/SiteFooter';
+import { SolidarityStrip } from './components/SolidarityStrip';
 import { Notice } from './components/Notice';
 import { PrivacyNote } from './components/PrivacyNote';
 import { drawnTrackFile, stretchesOfInspection, type Point } from './drawing';
@@ -255,163 +257,173 @@ export function App() {
 
   if (state.status === 'repaired') {
     return (
+      <>
+        <SolidarityStrip />
+        <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
+          <header className="mb-section">
+            <Logo />
+          </header>
+          <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">
+            {uk.result.title}
+          </h1>
+          <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.result.lede}</p>
+
+          <div className="mt-section">
+            <Suspense fallback={<p role="status">{uk.result.loading}</p>}>
+              <Result
+                report={state.report}
+                originalName={state.originalName}
+                texts={uk.result}
+                units={uk.units}
+                codes={uk.codes}
+                onStartAgain={startAgain}
+                onConfirmFragment={confirmFragment}
+                onUseWholeRoute={useWholeRoute}
+                onDrawStretch={drawStretch}
+                lengthDecision={lengthMode}
+                onChooseLength={chooseLength}
+              />
+            </Suspense>
+          </div>
+
+          <PrivacyNote texts={uk.privacy} />
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <SolidarityStrip />
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
         <header className="mb-section">
           <Logo />
         </header>
         <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">
-          {uk.result.title}
+          {uk.hero.title}
         </h1>
-        <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.result.lede}</p>
+        <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.hero.lede}</p>
+
+        <div className="mt-section grid grid-cols-1 gap-gutter md:grid-cols-2">
+          <Dropzone
+            role="original"
+            texts={uk.dropzones.original}
+            inspection={uk.inspection}
+            clearLabel={uk.dropzones.clear}
+            retryLabel={uk.errors.retry}
+            codes={uk.codes}
+            file={original}
+            onFileChange={takeOriginal}
+            onAcceptedChange={setOriginalAccepted}
+            onDescribed={describeOriginal}
+          />
+          <Dropzone
+            role="track"
+            texts={uk.dropzones.track}
+            inspection={uk.inspection}
+            clearLabel={uk.dropzones.clear}
+            retryLabel={uk.errors.retry}
+            codes={uk.codes}
+            file={track}
+            onFileChange={takeTrack}
+            onAcceptedChange={setTrackAccepted}
+          />
+        </div>
+
+        {/* No route file: draw the broken stretch instead (Story 6.2). Offered only while the original
+          has a stretch to start from and no track is chosen, so the two ways never compete. */}
+        {canDrawEntry && track === null && !entryOpen && (
+          <button
+            type="button"
+            onClick={() => setEntryOpen(true)}
+            className="mt-gutter min-h-11 rounded-pill border border-border bg-surface px-4 py-2 text-sm text-text transition-colors hover:bg-surface-raised"
+          >
+            {uk.entry.draw}
+          </button>
+        )}
+        {nothingToDraw !== null && track === null && (
+          <p className="mt-gutter max-w-[60ch] text-sm text-text-muted">
+            {uk.entry.nothingToDraw[nothingToDraw]}
+          </p>
+        )}
+        {entryOpen && originalInspection !== null && track === null && (
+          <div className="mt-gutter">
+            <EntryMap
+              inspection={originalInspection}
+              texts={uk.result.map}
+              onClose={() => setEntryOpen(false)}
+              onDraw={async (lines) => {
+                const answered = await drawStretch(lines);
+                return answered.ok || answered.code === undefined
+                  ? { ok: answered.ok }
+                  : { ok: false, message: codeText(uk.codes, answered.code).text };
+              }}
+            />
+          </div>
+        )}
+
+        <div className="mt-gutter flex flex-col items-start gap-2">
+          {/* While the entry map is open the repair runs from the map, so a disabled button and a hint
+            asking for two files would point the wrong way (Story 6.2). */}
+          {!entryOpen && (
+            <>
+              <button
+                type="button"
+                disabled={!bothChosen || working}
+                aria-busy={working}
+                aria-describedby={bothChosen ? undefined : waitingHintId}
+                onClick={() => void onRepair()}
+                className="type-display rounded-pill bg-accent px-8 py-3 text-accent-ink transition-opacity disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-text-muted"
+              >
+                {working ? uk.repair.working : uk.repair.action}
+              </button>
+              {/* The reason sits under the button, not inside it: a disabled control cannot explain
+                itself, and the hint has to stay readable once the button is no longer the subject. */}
+              {!bothChosen && (
+                <p id={waitingHintId} className="text-sm text-text-muted">
+                  {uk.repair.waitingForFiles}
+                </p>
+              )}
+            </>
+          )}
+          {/* A failed repair leaves the page where the files are: both zones still hold what the
+            service accepted, so neither failure costs a second drop. A live region, because the
+            sentence arrives seconds after the button was pressed. */}
+          <div role="status" className="empty:hidden">
+            {/* A 400 is a verdict on the two files that were sent, so it is not offered again from
+              the same pair: the service would answer with the same code. A repair that broke one
+              of our own invariants leaves as 500 with its code, and that one is worth a press —
+              `SUMMARY_SERIES_MISMATCH` is not the athlete's fault and not their file's. */}
+            {state.status === 'refused' && (
+              <Notice
+                {...codeText(uk.codes, state.code)}
+                retry={
+                  state.worthRepeating
+                    ? { label: uk.errors.retry, onPress: () => void onRepair() }
+                    : undefined
+                }
+              />
+            )}
+            {/* A request that never arrived is worth repeating, and both accepted files are still
+              in their zones — so the whole fix is one press, in the same words a zone uses. */}
+            {state.status === 'unreachable' && (
+              <Notice
+                text={uk.repair.unreachable}
+                retry={{ label: uk.errors.retry, onPress: () => void onRepair() }}
+              />
+            )}
+          </div>
+        </div>
 
         <div className="mt-section">
-          <Suspense fallback={<p role="status">{uk.result.loading}</p>}>
-            <Result
-              report={state.report}
-              originalName={state.originalName}
-              texts={uk.result}
-              units={uk.units}
-              codes={uk.codes}
-              onStartAgain={startAgain}
-              onConfirmFragment={confirmFragment}
-              onUseWholeRoute={useWholeRoute}
-              onDrawStretch={drawStretch}
-              lengthDecision={lengthMode}
-              onChooseLength={chooseLength}
-            />
-          </Suspense>
+          <HowItWorks title={uk.howItWorks.title} steps={uk.howItWorks.steps} />
         </div>
 
         <PrivacyNote texts={uk.privacy} />
       </main>
-    );
-  }
-
-  return (
-    <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-      <header className="mb-section">
-        <Logo />
-      </header>
-      <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">{uk.hero.title}</h1>
-      <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.hero.lede}</p>
-
-      <div className="mt-section grid grid-cols-1 gap-gutter md:grid-cols-2">
-        <Dropzone
-          role="original"
-          texts={uk.dropzones.original}
-          inspection={uk.inspection}
-          clearLabel={uk.dropzones.clear}
-          retryLabel={uk.errors.retry}
-          codes={uk.codes}
-          file={original}
-          onFileChange={takeOriginal}
-          onAcceptedChange={setOriginalAccepted}
-          onDescribed={describeOriginal}
-        />
-        <Dropzone
-          role="track"
-          texts={uk.dropzones.track}
-          inspection={uk.inspection}
-          clearLabel={uk.dropzones.clear}
-          retryLabel={uk.errors.retry}
-          codes={uk.codes}
-          file={track}
-          onFileChange={takeTrack}
-          onAcceptedChange={setTrackAccepted}
-        />
-      </div>
-
-      {/* No route file: draw the broken stretch instead (Story 6.2). Offered only while the original
-          has a stretch to start from and no track is chosen, so the two ways never compete. */}
-      {canDrawEntry && track === null && !entryOpen && (
-        <button
-          type="button"
-          onClick={() => setEntryOpen(true)}
-          className="mt-gutter min-h-11 rounded-pill border border-border bg-surface px-4 py-2 text-sm text-text transition-colors hover:bg-surface-raised"
-        >
-          {uk.entry.draw}
-        </button>
-      )}
-      {nothingToDraw !== null && track === null && (
-        <p className="mt-gutter max-w-[60ch] text-sm text-text-muted">
-          {uk.entry.nothingToDraw[nothingToDraw]}
-        </p>
-      )}
-      {entryOpen && originalInspection !== null && track === null && (
-        <div className="mt-gutter">
-          <EntryMap
-            inspection={originalInspection}
-            texts={uk.result.map}
-            onClose={() => setEntryOpen(false)}
-            onDraw={async (lines) => {
-              const answered = await drawStretch(lines);
-              return answered.ok || answered.code === undefined
-                ? { ok: answered.ok }
-                : { ok: false, message: codeText(uk.codes, answered.code).text };
-            }}
-          />
-        </div>
-      )}
-
-      <div className="mt-gutter flex flex-col items-start gap-2">
-        {/* While the entry map is open the repair runs from the map, so a disabled button and a hint
-            asking for two files would point the wrong way (Story 6.2). */}
-        {!entryOpen && (
-          <>
-            <button
-              type="button"
-              disabled={!bothChosen || working}
-              aria-busy={working}
-              aria-describedby={bothChosen ? undefined : waitingHintId}
-              onClick={() => void onRepair()}
-              className="type-display rounded-pill bg-accent px-8 py-3 text-accent-ink transition-opacity disabled:cursor-not-allowed disabled:bg-surface-raised disabled:text-text-muted"
-            >
-              {working ? uk.repair.working : uk.repair.action}
-            </button>
-            {/* The reason sits under the button, not inside it: a disabled control cannot explain
-                itself, and the hint has to stay readable once the button is no longer the subject. */}
-            {!bothChosen && (
-              <p id={waitingHintId} className="text-sm text-text-muted">
-                {uk.repair.waitingForFiles}
-              </p>
-            )}
-          </>
-        )}
-        {/* A failed repair leaves the page where the files are: both zones still hold what the
-            service accepted, so neither failure costs a second drop. A live region, because the
-            sentence arrives seconds after the button was pressed. */}
-        <div role="status" className="empty:hidden">
-          {/* A 400 is a verdict on the two files that were sent, so it is not offered again from
-              the same pair: the service would answer with the same code. A repair that broke one
-              of our own invariants leaves as 500 with its code, and that one is worth a press —
-              `SUMMARY_SERIES_MISMATCH` is not the athlete's fault and not their file's. */}
-          {state.status === 'refused' && (
-            <Notice
-              {...codeText(uk.codes, state.code)}
-              retry={
-                state.worthRepeating
-                  ? { label: uk.errors.retry, onPress: () => void onRepair() }
-                  : undefined
-              }
-            />
-          )}
-          {/* A request that never arrived is worth repeating, and both accepted files are still
-              in their zones — so the whole fix is one press, in the same words a zone uses. */}
-          {state.status === 'unreachable' && (
-            <Notice
-              text={uk.repair.unreachable}
-              retry={{ label: uk.errors.retry, onPress: () => void onRepair() }}
-            />
-          )}
-        </div>
-      </div>
-
-      <div className="mt-section">
-        <HowItWorks title={uk.howItWorks.title} steps={uk.howItWorks.steps} />
-      </div>
-
-      <PrivacyNote texts={uk.privacy} />
-    </main>
+      <SiteFooter />
+    </>
   );
 }
 
