@@ -1,0 +1,84 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>TrackBack — the top band: variants of the story</title>
+<style>
+/* Tokens of DESIGN.md: black #000, accent #C8F135, accent-ink #0B0D10, text #F2F4F7, muted #8A93A3. */
+*{box-sizing:border-box}body{margin:0;background:#000;color:#F2F4F7;font-family:system-ui,sans-serif;padding:28px 32px 60px}
+h1{font-size:26px;margin:0 0 6px}p.why{color:#8A93A3;max-width:90ch;margin:0 0 26px;line-height:1.5}
+h2{font-size:18px;margin:34px 0 4px}p.d{margin:0 0 10px;color:#c9ced8;max-width:90ch;font-size:14px;line-height:1.45}
+.band{position:relative;height:44px;background:#C8F135;overflow:hidden;width:1200px;max-width:100%}
+.l{position:absolute;top:0;height:44px}
+.solid{top:20px;height:4px;border-radius:99px;background:#0B0D10}
+.thick{top:18px;height:8px;border-radius:99px;background:#0B0D10}
+.dots{top:19px;height:6px;background-image:radial-gradient(circle,#0B0D10 1.7px,transparent 2.3px);background-size:11px 6px;background-repeat:repeat-x}
+.spike,.cross,.ring{top:0;height:44px;display:grid;place-items:center}
+.ring i{width:18px;height:18px;border-radius:50%;border:5px solid #0B0D10;background:#C8F135;display:block}
+.cross{font:900 20px/1 system-ui;color:#0B0D10}
+.wrap{position:absolute;inset:0}
+.state .band{margin-bottom:8px}
+.cap{font-size:12px;color:#8A93A3;margin:0 0 18px}
+
+</style></head><body>
+<h1>Верхня смуга: пунктир → суцільна, і історія «був GPS → зник → ми пофіксили»</h1>
+<p class="why">Концепція: сірий пунктир — це битий GPS, суцільна лінія — повернутий трек (як на social preview). Нижче чотири способи розповісти повну історію однією лінією, плюс п'ятий, де смуга стає індикатором кроків. Усе — у токенах: лайм і чорнило, без нових кольорів. Анімація одна на смугу, 9 с, під reduced-motion — готова картинка.</p>
+
+<h2>A · Пунктир → злам → суцільна</h2>
+<p class="d">Найпростіше й найближче до social preview. Пунктир біжить зліва (GPS уже битий), з'являється злам, і далі суцільна лінія доходить до фінішу з кільцем. Історія «був GPS» не розповідається, лише «було погано → стало добре».</p>
+<div class="band"><div class="wrap">
+ <div data-a="2" data-b="28" class="l dots rev" style="left:2%;width:54%"></div>
+ <div data-a="29" data-b="33" class="l spike pp" style="left:56%;width:34px"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M0 22H8L12 6L20 38L25 14L30 22H34" fill="none" stroke="#0B0D10" stroke-width="4"/></svg></div>
+ <div data-a="33" data-b="58" class="l thick rev" style="left:58.9%;width:38%"></div>
+ <div data-a="58" data-b="62" class="l ring pp" style="left:95.4%;width:30px"><i></i></div>
+</div></div>
+
+<h2>B · Три дії: суцільна → пунктир → суцільна поверх</h2>
+<p class="d">Розповідає всю історію. Тонка суцільна лінія — GPS був. Вона розсипається на крапки — GPS зник. Потім товста суцільна проходить усю смугу зверху й «зашиває» крапки — пофіксили. Читається як «було → зламалось → полагодили».</p>
+<div class="band"><div class="wrap">
+ <div data-a="1" data-b="14" class="l solid rev" style="left:2%;width:28%"></div>
+ <div data-a="15" data-b="18" class="l cross pp" style="left:30%;width:20px">×</div>
+ <div data-a="18" data-b="32" class="l dots rev" style="left:32%;width:30%"></div>
+ <div data-a="42" data-b="66" class="l thick rev" style="left:2%;width:95%"></div>
+ <div data-a="66" data-b="70" class="l ring pp" style="left:95.4%;width:30px"><i></i></div>
+</div></div>
+
+<h2>C · Основа-пунктир, суцільна росте, зупиняється, добудовується</h2>
+<p class="d">Уся лінія спершу пунктиром (маршрут, який мав бути). Суцільна починає рости від старту — GPS працює — і різко зупиняється зі зламом. Пауза. Далі суцільна добудовується до кінця, вже товстіша й впевненіша. Пунктир під нею зникає: ми розрахували те, що втратилось.</p>
+<div class="band"><div class="wrap">
+ <div data-a="0" data-b="12" class="l dots rev" style="left:2%;width:95%"></div>
+ <div data-a="13" data-b="27" class="l solid rev" style="left:2%;width:34%"></div>
+ <div data-a="28" data-b="31" class="l spike pp" style="left:36%;width:34px"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M0 22H8L12 6L20 38L25 14L30 22H34" fill="none" stroke="#0B0D10" stroke-width="4"/></svg></div>
+ <div data-a="44" data-b="66" class="l thick rev" style="left:38.6%;width:58.4%"></div>
+ <div data-a="66" data-b="70" class="l ring pp" style="left:95.4%;width:30px"><i></i></div>
+</div></div>
+
+<h2>D · Розрив і міст</h2>
+<p class="d">Дві суцільні ділянки з порожнім проміжком посередині — GPS зник (на проміжку «×»). Потім проміжок заповнюється крапками (розрахунок), і крапки твердішають у суцільну лінію. Найнаочніше пояснює саме «зникло посередині, а ми з'єднали».</p>
+<div class="band"><div class="wrap">
+ <div data-a="0" data-b="12" class="l solid rev" style="left:2%;width:35%"></div>
+ <div data-a="0" data-b="12" class="l solid rev" style="left:62%;width:35%"></div>
+ <div data-a="13" data-b="16" class="l cross pp" style="left:47%;width:20px">×</div>
+ <div data-a="30" data-b="42" class="l dots rev" style="left:38%;width:24%"></div>
+ <div data-a="52" data-b="68" class="l thick rev" style="left:2%;width:95%"></div>
+ <div data-a="68" data-b="72" class="l ring pp" style="left:95.4%;width:30px"><i></i></div>
+</div></div>
+
+<h2>E · Смуга як індикатор кроків (без циклу)</h2>
+<p class="d">Не анімація, а стан сторінки: смуга показує, де людина в процесі. Це поєднується з «одним питанням за раз»: смуга вже сама каже, що зламалось і що лишилось.</p>
+<div class="state">
+ <div class="band"><div class="l solid" style="left:2%;width:34%"></div><div class="l spike" style="left:36%;width:34px"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M0 22H8L12 6L20 38L25 14L30 22H34" fill="none" stroke="#0B0D10" stroke-width="4"/></svg></div><div class="l dots" style="left:39%;width:58%;opacity:.35"></div></div>
+ <p class="cap">Нічого не вибрано / оригінал читається: початок суцільний, далі приглушений пунктир — маршрут ще невідомий.</p>
+ <div class="band"><div class="l solid" style="left:2%;width:34%"></div><div class="l spike" style="left:36%;width:34px"><svg width="34" height="44" viewBox="0 0 34 44"><path d="M0 22H8L12 6L20 38L25 14L30 22H34" fill="none" stroke="#0B0D10" stroke-width="4"/></svg></div><div class="l dots" style="left:39%;width:58%"></div></div>
+ <p class="cap">Оригінал прийнято, зламану ділянку знайдено: пунктир повністю видно — це те, що треба полагодити.</p>
+ <div class="band"><div class="l thick" style="left:2%;width:95%"></div><div class="l ring" style="left:95.4%;width:30px"><i></i></div></div>
+ <p class="cap">Результат: суцільна лінія від краю до краю з кільцем фінішу — трек повернуто.</p>
+</div>
+<script>
+// One loop of 9 s; every layer is a clip or a pop on the same clock (the real page will use CSS keyframes).
+const T=9000, calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('[data-a]').forEach(el=>{
+  if(calm) return;
+  const a=+el.dataset.a/100, b=+el.dataset.b/100, rev=el.classList.contains('rev');
+  const off=rev?[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 100% 0 0)',offset:a},{clipPath:'inset(0 0 0 0)',offset:b},{clipPath:'inset(0 0 0 0)'}]
+              :[{opacity:0,transform:'scale(.4)'},{opacity:0,transform:'scale(.4)',offset:a},{opacity:1,transform:'scale(1)',offset:b},{opacity:1,transform:'scale(1)'}];
+  el.animate(off,{duration:T,iterations:Infinity,easing:'linear'});
+});
+document.querySelectorAll('.wrap').forEach(w=>{ if(!calm) w.animate([{opacity:1},{opacity:1,offset:.92},{opacity:0,offset:.98},{opacity:0}],{duration:T,iterations:Infinity}); });
+</script></body></html>
