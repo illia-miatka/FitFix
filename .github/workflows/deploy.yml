@@ -1,9 +1,15 @@
 name: Deploy to Cloud Run
 
-# By hand only. CI already builds and smoke-tests the image on every push (ci.yml); deploying
-# on a push as well would only add a way to ship a bad build while nobody is watching. The
-# runbook is docs/implementation-artifacts/cloud-run-runbook.md.
+# After a green CI on main, and by hand. CI builds and smoke-tests the image on every push
+# (ci.yml), so a commit that reaches this workflow has passed that; the deploy then ships exactly
+# that commit. It does nothing until the repository settings of the runbook's section 7 exist:
+# on main the job is skipped, never failed, so merging stays green before the beta is configured.
+# The runbook is docs/implementation-artifacts/cloud-run-runbook.md.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       service:
@@ -29,16 +35,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
+    # By hand always; after CI only when CI passed and deployment has been configured at all. An
+    # unconfigured repository skips the job silently rather than failing every merge to main, and a
+    # by-hand run still fails loudly with the names of what is missing (below).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && vars.GCP_PROJECT_ID != '')
+
     # The settings an operator adds once (see the runbook, §7). Until they exist the
     # authentication step fails and nothing is built, pushed or deployed.
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
       REGION: ${{ vars.GCP_REGION }}
-      SERVICE: ${{ inputs.service }}
+      SERVICE: ${{ inputs.service || 'fitfix' }}
+      # The commit CI passed on, not whatever main has moved to since: after a workflow_run it is the
+      # run's head, by hand it is the commit the run was started on.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Say what is missing before anything else happens
         # Through the environment and not interpolated into the script: a secret's own
@@ -79,8 +97,8 @@ jobs:
           # The commit, never `latest`: a rollback is then naming the previous tag, and a
           # revision can be traced to the code it was built from. The runner is x86-64, so the
           # platform the runbook insists on for a laptop is already what this builds.
-          echo "IMAGE=${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-          docker build --tag "${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${GITHUB_SHA::7}" .
+          echo "IMAGE=${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${SHA::7}" >> "$GITHUB_ENV"
+          docker build --tag "${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${SHA::7}" .
 
       - name: Push it
         run: docker push "${IMAGE}"

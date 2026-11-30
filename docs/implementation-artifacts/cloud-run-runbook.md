@@ -149,10 +149,12 @@ replaced mid-beta loses nothing but the rate-limiting counters.
 
 ## 7. Deploying from CI instead
 
-`.github/workflows/deploy.yml` does the same three steps on a runner, and runs **only when
-started by hand** (`workflow_dispatch`) — nothing deploys on a push to `main`. It needs four
-repository settings, and until they exist the workflow fails on the authentication step and
-changes nothing:
+`.github/workflows/deploy.yml` does the same three steps on a runner. It runs **after every green
+CI on `main`** (a `workflow_run` of the `CI` workflow, deploying the commit CI passed on) and can
+also be **started by hand** (`workflow_dispatch`). It needs four repository settings. Until
+`GCP_PROJECT_ID` exists the automatic run is *skipped*, so merging to `main` stays green before
+the beta is configured; a run started by hand fails on the first step with the names of whatever
+is missing and changes nothing:
 
 | Name | Kind | What |
 |---|---|---|
@@ -169,9 +171,10 @@ condition restricting it to this repository**, because without one any GitHub Ac
 anywhere can assume the identity. Google's own instructions have the exact flags; they change
 often enough that copying them into this file would be worse than linking it.
 
-Leave CI deploys off until the beta is actually running. CI already builds and smoke-tests the
-image on every push; an automatic deploy on top of that only adds a way to ship a bad build while
-nobody is watching.
+Every merge to `main` now ships once CI is green, with `--max-instances 1` and the rate limits as
+the guards on the bill. To pause deploys without touching the workflow, delete the `GCP_PROJECT_ID`
+variable (the automatic run is then skipped) or disable the workflow in the Actions tab. A bad
+build is rolled back by deploying the previous commit tag, as §6 says.
 
 ## 8. If the beta ends
 
