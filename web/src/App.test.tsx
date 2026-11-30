@@ -86,7 +86,7 @@ describe('the empty state', () => {
     }
   });
 
-  it('has no tagline: the green band is a wordless line and the header is the name', () => {
+  it('has no tagline: the green band is a line with no words and the header is the name', () => {
     const { container } = render(<App />);
 
     expect(document.querySelector('header')).toHaveTextContent(/^TrackBack$/);
@@ -95,7 +95,26 @@ describe('the empty state', () => {
     const band = container.querySelector('.bg-accent');
     expect(band).not.toBeNull();
     expect(band).toHaveAttribute('aria-hidden', 'true');
-    expect(band!.textContent).toBe('');
+    // No words: the only glyph in it is the cross where the line breaks.
+    expect(band!.textContent).toMatch(/^×?$/);
+  });
+
+  it("plays the band's story on the first screen and shows it told on the result", async () => {
+    serviceDescribesEverything(() => answers(aReport()));
+    const { container } = render(<App />);
+
+    expect(container.querySelector('.band-play')).not.toBeNull();
+
+    await choose(uk.dropzones.original.pick, fitFile('Run_4k_Chabany.fit'));
+    await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
+    await screen.findByText(uk.inspection.length);
+    await userEvent.click(screen.getByRole('button', { name: uk.repair.action }));
+    await screen.findByRole('heading', { name: uk.result.title });
+
+    // The result is the end of the story: the same drawing, finished and standing still.
+    expect(container.querySelector('.bg-accent')).not.toBeNull();
+    expect(container.querySelector('.band-play')).toBeNull();
+    expect(container.querySelector('.band-fix')).not.toBeNull();
   });
 
   it('carries the solidarity footer and, once there is a result, still does', async () => {

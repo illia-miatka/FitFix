@@ -165,8 +165,10 @@
 }
 
 /*
- * The line in the lime band at the top (TopBand): it draws, crashes, and goes on as dots. The
- * finished drawing is the default, so it is what anybody sees under `prefers-reduced-motion` and
+ * The line in the lime band at the top (TopBand) tells the product in three acts: a thin solid
+ * line (the GPS was there), which breaks into dots (it vanished), and a thick solid line that
+ * sweeps the whole band and stitches the dots (we repaired it). The finished drawing is the
+ * default, so it is what anybody sees under `prefers-reduced-motion`, on the result screen, and
  * before the animation starts; the motion is added only for those who have not asked for less.
  */
 .band-dots {
@@ -175,59 +177,99 @@
   background-repeat: repeat-x;
 }
 
-@keyframes band-solid {
-  0% {
-    transform: scaleX(0);
-  }
-  30%,
-  100% {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes band-crash {
+@keyframes band-ok {
   0%,
-  29% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  31% {
-    opacity: 1;
-    transform: translateX(-3px);
-  }
-  34% {
-    transform: translateX(3px);
-  }
-  37%,
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes band-dots {
-  0%,
-  36% {
+  1% {
     clip-path: inset(0 100% 0 0);
   }
-  62%,
+  14%,
   100% {
     clip-path: inset(0 0 0 0);
   }
 }
 
+@keyframes band-cross {
+  0%,
+  15% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  18%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes band-gap {
+  0%,
+  18% {
+    clip-path: inset(0 100% 0 0);
+  }
+  32%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes band-fix {
+  0%,
+  42% {
+    clip-path: inset(0 100% 0 0);
+  }
+  66%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes band-ring {
+  0%,
+  66% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes band-cycle {
+  0%,
+  92% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .band-solid {
-    transform-origin: left center;
-    animation: band-solid 7s ease-out infinite;
+  .band-play {
+    animation: band-cycle 9s linear infinite;
   }
 
-  .band-crash {
-    animation: band-crash 7s steps(1, end) infinite;
+  .band-play .band-ok {
+    animation: band-ok 9s linear infinite;
   }
 
-  .band-dots {
-    animation: band-dots 7s linear infinite;
+  .band-play .band-cross {
+    animation: band-cross 9s ease-out infinite;
+  }
+
+  .band-play .band-gap {
+    animation: band-gap 9s linear infinite;
+  }
+
+  .band-play .band-fix {
+    animation: band-fix 9s linear infinite;
+  }
+
+  .band-play .band-ring {
+    animation: band-ring 9s ease-out infinite;
   }
 }
 

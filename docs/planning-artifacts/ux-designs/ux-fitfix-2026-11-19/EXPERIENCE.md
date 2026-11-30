@@ -77,7 +77,7 @@ Every state of the first minute (Story 8.3), and what the page says in it. Mocku
 - The hero line and step numbers are decorative (`aria-hidden`); the step label carries the order in words.
 - Slant never touches text people have to read (DESIGN.md, Shapes); scoreboard values stay legible at −8°.
 - Zone colours are doubled by words in a legend; nothing is told by colour alone.
-- The one motion on the page is the line in the top band; it starts only under `prefers-reduced-motion: no-preference`, and a reader who asked for less gets the finished drawing (a solid line, the spike, the dots), standing still. A test pins that every animation sits inside that query.
+- The one motion on the page is the three-act line in the top band (thin solid → × and dots → a thick solid line and a finish ring); it starts only under `prefers-reduced-motion: no-preference`, and a reader who asked for less gets the finished drawing, standing still. The result screen shows the finished drawing too. A test pins that every animation sits inside that query and that the result's band does not play.
 - Map and chart keyboard support as before (arrows pan, zoom buttons, focusable start and finish; the chart has a table view).
 
 ## Responsive & Platform

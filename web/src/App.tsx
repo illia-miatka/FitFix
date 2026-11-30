@@ -273,7 +273,7 @@ export function App() {
   if (state.status === 'repaired') {
     return (
       <>
-        <TopBand />
+        <TopBand settled />
         <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
           <PageHeader />
           {/* The result as a poster (Story 8.8): the tag with the file it is about, the headline. */}

@@ -193,8 +193,7 @@ describe('motion', () => {
       expect(match.index).toBeGreaterThan(start);
       expect(match.index).toBeLessThan(end);
     }
-    expect(gated).toContain('animation: band-solid');
-    expect(gated).toContain('animation: band-crash');
-    expect(gated).toContain('animation: band-dots');
+    for (const name of ['band-cycle', 'band-ok', 'band-cross', 'band-gap', 'band-fix', 'band-ring'])
+      expect(gated).toContain(`animation: ${name}`);
   });
 });
