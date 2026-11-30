@@ -38,9 +38,16 @@ jobs:
     # By hand always; after CI only when CI passed and deployment has been configured at all. An
     # unconfigured repository skips the job silently rather than failing every merge to main, and a
     # by-hand run still fails loudly with the names of what is missing (below).
+    #
+    # After CI the run must be a push to this repository's own main: a fork can have a branch named
+    # main too, and a workflow_run that checks out and builds the head of a fork's run would execute
+    # a stranger's code with the identity that can deploy.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && vars.GCP_PROJECT_ID != '')
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       vars.GCP_PROJECT_ID != '')
 
     # The settings an operator adds once (see the runbook, §7). Until they exist the
     # authentication step fails and nothing is built, pushed or deployed.
@@ -80,13 +87,13 @@ jobs:
           fi
 
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
       - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
 
       - name: Let Docker push to Artifact Registry
         run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
