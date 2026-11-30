@@ -19,11 +19,12 @@ locally, and a Google Cloud project with billing enabled.
 | Region | `europe-central2` (Warsaw) | Closest Cloud Run region to Kyiv. `europe-west3` (Frankfurt) is the alternative. Artifact Registry must be in the same region. |
 | `--port` | `8080` | Cloud Run sends requests to 8080 unless told otherwise, and the image already listens there. The service now also honours `PORT` if the platform names another one. |
 | `--cpu` | `1` | A repair is CPU-bound and runs inside the request (AD-11). |
-| `--memory` | `1Gi` | An upload is held in memory by design and the limit is 20 MB, with the FIT SDK allocating on top. Cloud Run's own filesystem is in-memory too, so memory is the only resource that matters here. |
+| `--memory` | `1Gi` | An upload is held in memory by design and the limit is 8 MB on Cloud Run (20 MB by default), with the FIT SDK allocating on top. Cloud Run's own filesystem is in-memory too, so memory is the only resource that matters here. |
 | `--min-instances` | `0` | Nothing runs when nobody is testing, which is the whole reason this is affordable. Costs a cold start: see §5. |
 | `--max-instances` | `1` | The cap that makes the bill bounded, and the thing that makes the rate limiting exact — see §4. |
 | `--concurrency` | `4` | The service serves 2 `/api` requests at once and queues 4 (`FITFIX_RATE_CONCURRENCY`, `FITFIX_RATE_QUEUE`). Cloud Run's default is multiple concurrency with a much higher number, which would hand one instance more requests than it will accept and turn honest load into 429s. |
 | `--timeout` | `150` | Longer than the service's own repair timeout of 120 s, so **our** 504 arrives with `REQUEST_TIMED_OUT` in it rather than Cloud Run's bare one. Cloud Run's default is 300 s, its maximum 3600 s. |
+| `FITFIX_MAX_UPLOAD_BYTES` | `8388608` (8 MB) | The bound on one request's body, original and track together. The image's default is 20 MB, which is more room than the service needs and more than a stranger needs to tie up an instance: a four-hour FIT file is a couple of megabytes and a GPX of a route a few hundred kilobytes. A request over it is refused with `FILE_TOO_LARGE` (413) before it is read. Raise it only if a real file is refused. |
 | `FITFIX_TRUSTED_PROXIES` | `any` | A Cloud Run instance is reachable only through Cloud Run's own ingress, so the peer is always that ingress. |
 | `FITFIX_FORWARD_HOPS` | `2` | Google's front end appends two entries to `X-Forwarded-For`: the client's address and its own forwarding rule's, in that order, and its documentation says the entries before those two are not verified. Reading two from the right lands on the client whatever a caller put in front of it. One hop would partition the rate limit on the front end instead — one bucket for everybody. |
 
@@ -71,7 +72,7 @@ docker push "$REGION-docker.pkg.dev/$PROJECT_ID/fitfix/fitfix:$IMAGE_TAG"
 ```
 
 ```bash
-gcloud run deploy fitfix --image "$REGION-docker.pkg.dev/$PROJECT_ID/fitfix/fitfix:$IMAGE_TAG" --region "$REGION" --allow-unauthenticated --port 8080 --cpu 1 --memory 1Gi --min-instances 0 --max-instances 1 --concurrency 4 --timeout 150 --set-env-vars FITFIX_TRUSTED_PROXIES=any,FITFIX_FORWARD_HOPS=2
+gcloud run deploy fitfix --image "$REGION-docker.pkg.dev/$PROJECT_ID/fitfix/fitfix:$IMAGE_TAG" --region "$REGION" --allow-unauthenticated --port 8080 --cpu 1 --memory 1Gi --min-instances 0 --max-instances 1 --concurrency 4 --timeout 150 --set-env-vars FITFIX_TRUSTED_PROXIES=any,FITFIX_FORWARD_HOPS=2,FITFIX_MAX_UPLOAD_BYTES=8388608
 ```
 
 `--allow-unauthenticated` is what makes it a public beta: without it every request needs a Google

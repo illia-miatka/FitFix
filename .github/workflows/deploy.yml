@@ -126,7 +126,7 @@ jobs:
             --max-instances 1 \
             --concurrency 4 \
             --timeout 150 \
-            --set-env-vars FITFIX_TRUSTED_PROXIES=any,FITFIX_FORWARD_HOPS=2 \
+            --set-env-vars FITFIX_TRUSTED_PROXIES=any,FITFIX_FORWARD_HOPS=2,FITFIX_MAX_UPLOAD_BYTES=8388608 \
             --quiet
 
       - name: Ask the deployed revision whether it is alive
