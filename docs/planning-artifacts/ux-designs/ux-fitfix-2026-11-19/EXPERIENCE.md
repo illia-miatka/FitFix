@@ -73,7 +73,7 @@ Every state of the first minute (Story 8.3), and what the page says in it. Mocku
 
 - A dropzone is a `button` with an `aria-label`; the answer is a live region.
 - A step that appears is announced: focus moves to its heading, so a screen reader hears «Крок 2 з 2 · Маршрут».
-- The tagline is written once, in the top band; the line beside it is decorative and `aria-hidden`, so a screen reader hears the sentence once and nothing else.
+- The tagline is written once, beside the logo in the header; the top band is a wordless line, decorative and `aria-hidden`.
 - The hero line and step numbers are decorative (`aria-hidden`); the step label carries the order in words.
 - Slant never touches text people have to read (DESIGN.md, Shapes); scoreboard values stay legible at −8°.
 - Zone colours are doubled by words in a legend; nothing is told by colour alone.
@@ -82,7 +82,7 @@ Every state of the first minute (Story 8.3), and what the page says in it. Mocku
 
 ## Responsive & Platform
 
-- **Checked at 375 px on 2026-11-30 (stories 8.4, 8.8).** Below 768 px: the poster headline is 48 px over two lines on the first screen and 40 px on the result; the hero line is not drawn (it would sit under the text); a step's number sits above its zone; the scoreboard is two by two with values at 24 px; slants stay on the button and the values; the top band stacks the tagline over the line. Nothing scrolls sideways.
+- **Checked at 375 px on 2026-11-30 (stories 8.4, 8.8).** Below 768 px: the poster headline is 48 px over two lines on the first screen and 40 px on the result; the hero line is not drawn (it would sit under the text); a step's number sits above its zone; the scoreboard is two by two with values at 24 px; slants stay on the button and the values; the header's tagline drops under the logo; the top band is the same line across the width. Nothing scrolls sideways.
 
 ## Key Flows
 

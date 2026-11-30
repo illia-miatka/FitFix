@@ -109,7 +109,7 @@ Anti-references: Strava orange (we are not Strava), a dashboard of twenty widget
 ## Colors
 
 - The palette is unchanged by the 2026-11-30 update. The poster surfaces (first screen, result) sit on pure black `bg-poster` for maximum contrast; everything else keeps `bg`.
-- `accent` means **repaired**: the restored track, the primary action, a positive delta, and the top band that carries the tagline. Never decoration elsewhere; no more than about a tenth of the screen apart from the ticker.
+- `accent` means **repaired**: the restored track, the primary action, a positive delta, and the top band. Never decoration elsewhere; no more than about a tenth of the screen apart from the ticker.
 - `original` is always dashed on the map and the chart, and is the colour of a struck-through "before" value on the scoreboard. A series never differs by hue alone: the repaired line is solid, the original dashed, each with a direct label.
 - `estimated` is the estimated zone and only it.
 - **Exception (2026-11-30): the flag of Ukraine.** `ua-blue` and `ua-yellow` for the solidarity strip and the small flag beside the footer line, and nothing else: never data, never a state, never the chart or the map.
@@ -143,7 +143,7 @@ No drop shadows. Depth is `surface` → `surface-raised` and a thin `border`; on
 
 ## Components
 
-- **Top band (2026-11-30, Ілля):** a full-width `accent` band at the very top. On the left the tagline in words — «РЕБ ЗБИВАЄ GPS. МИ ПОВЕРТАЄМО ТРЕК.» in `label`; beside it (under it below 640 px) a line in `accent-ink` that **runs, crashes and goes on as dots**: a solid line draws left to right, a small glitch spike appears where it breaks, and the rest is a dotted line that reveals itself, then the loop holds and restarts (7 s). It is the product in one gesture. The tagline is the only place the sentence is written; the line is decoration, `aria-hidden`.
+- **Top band (2026-11-30, Ілля):** a full-width `accent` band at the very top with no words in it — only a line in `accent-ink` that **runs, crashes and goes on as dots**: a solid line draws left to right, a small glitch spike appears where it breaks, and the rest is a dotted line that reveals itself; then the loop holds and restarts (7 s). It is the product in one gesture. Decoration, `aria-hidden`. The tagline «РЕБ збиває GPS. Ми повертаємо трек.» stands beside the logo in the header, in `body`, muted — the one place the sentence is written.
 - **Poster headline:** «ПОВЕРНИ СВІЙ ТРЕК» with the tag «ДЛЯ ТИХ, ХТО ТРЕНУЄТЬСЯ ПІД РЕБ» above; the result uses «ТРЕК ПОВЕРНУТО» with the tag «ГОТОВО · <file name>».
 - **Step:** hairline above, the `label` «КРОК n З 2 · <ROLE>», the number `0n` in `poster` (white while open, `accent` once answered), and the step's content to the right.
 - **Dropzone:** icon tile (lucide `Watch` for the original, `FileUp` for the route), title, formats and role in one line, upload glyph. Dragover outlines it in `accent`; a refusal turns the edge `danger` with the sentence under it.
