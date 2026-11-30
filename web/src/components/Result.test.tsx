@@ -321,7 +321,7 @@ describe('the warnings', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('puts an icon and the severity in words on every callout, and never the code', () => {
+  it('puts an icon and the severity in words on every card, and never the code', () => {
     const { container } = show(
       aReport({
         warnings: [
@@ -331,15 +331,52 @@ describe('the warnings', () => {
       }),
     );
 
-    const items = within(screen.getByRole('list', { name: uk.result.warnings })).getAllByRole(
+    const cards = within(screen.getByRole('list', { name: uk.result.warnings })).getAllByRole(
       'listitem',
     );
-    expect(items).toHaveLength(2);
-    for (const item of items) expect(item.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(items[0]).toHaveTextContent(uk.result.info);
-    expect(items[1]).toHaveTextContent(uk.result.blocking);
+    // The two cards, and — one sentence in each — their own items.
+    const groups = cards.filter((item) => item.querySelector('svg[aria-hidden="true"]'));
+    expect(groups).toHaveLength(2);
+    // What withholds the file comes first, wherever the report put it.
+    expect(groups[0]).toHaveTextContent(uk.result.blocking);
+    expect(groups[1]).toHaveTextContent(uk.result.info);
     expect(container).not.toHaveTextContent('GPS_STALL_DETECTED');
     expect(container).not.toHaveTextContent('TRACK_FAR_FROM_ORIGINAL');
+  });
+
+  it('groups the warnings of one severity under a single heading', () => {
+    show(
+      aReport({
+        warnings: [
+          { code: 'POSITIONS_DISCARDED', severity: 'info' },
+          { code: 'GPS_STALL_DETECTED', severity: 'info' },
+        ],
+      }),
+    );
+
+    // One «До уваги», not one per sentence (2026-11-30), and both sentences under it.
+    expect(screen.getAllByText(uk.result.info)).toHaveLength(1);
+    const card = screen.getByText(uk.result.info).closest('li')!;
+    expect(within(card).getByText(uk.codes.POSITIONS_DISCARDED)).toBeInTheDocument();
+    expect(within(card).getByText(uk.codes.GPS_STALL_DETECTED)).toBeInTheDocument();
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('keeps a code from the future in its own item, and does not mix severities', () => {
+    const { container } = show(
+      aReport({
+        warnings: [
+          { code: 'POSITIONS_DISCARDED', severity: 'info' },
+          { code: 'A_CODE_FROM_THE_FUTURE', severity: 'blocking' },
+        ],
+      }),
+    );
+
+    const blocking = screen.getByText(uk.result.blocking).closest('li')!;
+    expect(blocking).toContainElement(
+      container.querySelector('[data-code="A_CODE_FROM_THE_FUTURE"]'),
+    );
+    expect(blocking).not.toHaveTextContent(uk.codes.POSITIONS_DISCARDED);
   });
 });
 

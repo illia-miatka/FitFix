@@ -189,8 +189,17 @@ export function Result({
         // the difference between a true pace and a flattering one, so it is read first. Of the
         // blocking ones, every one withholds the file until its own question is answered (AD-22).
         <ul aria-label={texts.warnings} className="flex flex-col gap-2">
-          {report.warnings.map((warning) => (
-            <Callout key={warning.code} warning={warning} texts={texts} codes={codes} />
+          {/* One card per severity, with its sentences listed inside: four "До уваги" cards in a
+              row said the same two words four times (2026-11-30). The ones that withhold the file
+              come first. */}
+          {(['blocking', 'info'] as const).map((severity) => (
+            <CalloutGroup
+              key={severity}
+              severity={severity}
+              warnings={report.warnings.filter((warning) => warning.severity === severity)}
+              texts={texts}
+              codes={codes}
+            />
           ))}
         </ul>
       )}
@@ -362,21 +371,26 @@ export function Result({
 }
 
 /**
- * One warning: the dictionary's sentence, and the severity said in words as well as in colour —
- * DESIGN.md forbids a state that differs by hue alone, and "important" is exactly the state a
- * colour-blind reader may not miss.
+ * The warnings of one severity in one card: the severity in words and an icon once, then every
+ * sentence the dictionary has for the codes. A severity with no warning draws nothing. The code
+ * itself is never shown; it travels in `data-code` only where the dictionary lacks a sentence, so a
+ * report with a code from the future still reaches whoever reads it (Story 2.7).
  */
-function Callout({
-  warning,
+function CalloutGroup({
+  severity,
+  warnings,
   texts,
   codes,
 }: {
-  readonly warning: RepairWarning;
+  readonly severity: RepairWarning['severity'];
+  readonly warnings: readonly RepairWarning[];
   readonly texts: ResultTexts;
   readonly codes: Readonly<Record<string, string>>;
 }) {
-  const blocking = warning.severity === 'blocking';
-  const said = codeText(codes, warning.code);
+  if (warnings.length === 0) return null;
+
+  const blocking = severity === 'blocking';
+  const several = warnings.length > 1;
   return (
     <li
       className={`rounded-md border-l-4 bg-surface p-gutter ${
@@ -396,11 +410,18 @@ function Callout({
         )}
         {blocking ? texts.blocking : texts.info}
       </p>
-      {/* The sentence for the code. One the dictionary has no sentence for still reads as a
-          sentence, and the severity above is unchanged by it: the code travels in `data-code`. */}
-      <p data-code={said.code ?? undefined} className="mt-2 text-sm text-text">
-        {said.text}
-      </p>
+      <ul
+        className={`mt-2 flex flex-col gap-2 text-sm text-text ${several ? 'list-disc pl-5' : ''}`}
+      >
+        {warnings.map((warning) => {
+          const said = codeText(codes, warning.code);
+          return (
+            <li key={warning.code} data-code={said.code ?? undefined}>
+              {said.text}
+            </li>
+          );
+        })}
+      </ul>
     </li>
   );
 }

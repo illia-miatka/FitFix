@@ -150,7 +150,8 @@ No drop shadows. Depth is `surface` → `surface-raised` and a thin `border`; on
 - **Summary row:** what an answered step collapses to — a check in `accent`, file name in `display`, the key facts (date · duration · distance · where the GPS broke), and a clear button.
 - **Draw link:** under the route dropzone, an underlined line with an `accent` underline and pencil glyph: «Немає файлу? Домалюй зламану ділянку на карті», followed by the stretch in muted text.
 - **Scoreboard:** four cells between hairlines; `label` on top, the before value struck through in `original`, the after value large, slanted, `accent` when it changed and `text` when it did not.
-- **Metric delta, zone bar, warning callout:** as before — the new value in `accent`; a full-width bar with `accent` for measured and `estimated` for estimated; a left stripe in `estimated`/`danger` with a `label` heading and one sentence.
+- **Metric delta, zone bar:** as before — the new value in `accent`; a full-width bar with `accent` for measured and `estimated` for estimated.
+- **Warning callout (grouped 2026-11-30, Ілля):** one card per severity, never one per warning: a left stripe in `danger` (what withholds the file, «Важливо») or `estimated` («До уваги»), the severity in words with an icon once, then every sentence of that severity as a list (bullets when there are several). The `danger` card comes first.
 
 Mockups (spines win on conflict): [directions](mockups/directions-1.html), [display faces](mockups/directions-2-fonts.html), [first-screen states](mockups/states-2.html), [result](mockups/result-1.html).
 
