@@ -82,7 +82,7 @@ Every state of the first minute (Story 8.3), and what the page says in it. Mocku
 
 ## Responsive & Platform
 
-- **[ASSUMPTION — check at 375 px during the build]** Below 768 px: the poster headline drops to about 44–48 px over two lines; the hero line sits behind the headline at reduced size; a step's number sits above its zone instead of beside it; the scoreboard becomes two by two; slants stay on the button, numbers and step cards; the ticker stays one line and is clipped, never wrapped.
+- **Checked at 375 px on 2026-11-30 (stories 8.4, 8.8).** Below 768 px: the poster headline is 48 px over two lines on the first screen and 40 px on the result; the hero line is not drawn (it would sit under the text); a step's number sits above its zone; the scoreboard is two by two with values at 24 px; slants stay on the button and the values; the ticker is one line, clipped. Nothing scrolls sideways.
 
 ## Key Flows
 

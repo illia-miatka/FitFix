@@ -177,16 +177,25 @@ export function Dropzone({
             : 'border-border hover:border-text-muted'
         }`}
       >
-        {/* Decorative: the title beside it says which file this is. */}
+        {/* Once the zone holds a file it collapses to one line, «choose another»: what the file is
+            stands under it in the service's answer, so the question is not asked twice (8.4). */}
+        {file === null && (
+          <>
+            {/* Decorative: the title beside it says which file this is. */}
+            <span
+              aria-hidden="true"
+              className="mb-2 flex size-12 items-center justify-center rounded-md bg-surface-raised text-text-muted"
+            >
+              {role === 'original' ? <Watch className="size-6" /> : <Route className="size-6" />}
+            </span>
+            <span className="type-display text-lg text-text">{texts.title}</span>
+            <span className="text-sm text-text-muted">{texts.role}</span>
+          </>
+        )}
         <span
-          aria-hidden="true"
-          className="mb-2 flex size-12 items-center justify-center rounded-md bg-surface-raised text-text-muted"
+          id={promptId}
+          className={`flex items-center gap-2 text-sm text-text-muted ${file === null ? 'mt-4' : ''}`}
         >
-          {role === 'original' ? <Watch className="size-6" /> : <Route className="size-6" />}
-        </span>
-        <span className="type-display text-lg text-text">{texts.title}</span>
-        <span className="text-sm text-text-muted">{texts.role}</span>
-        <span id={promptId} className="mt-4 flex items-center gap-2 text-sm text-text-muted">
           <Upload aria-hidden="true" className="size-4 shrink-0" />
           {file === null ? `${texts.prompt} · ${texts.hint}` : inspection.another}
         </span>

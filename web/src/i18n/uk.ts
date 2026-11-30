@@ -138,7 +138,9 @@ const errors = {
 
 export const uk = {
   hero: {
-    title: 'Пробіжка з битим GPS? Полагодимо.',
+    /** The tag above the poster headline (2026-11-30). */
+    tag: 'Для тих, хто тренується під РЕБ',
+    title: 'Поверни свій трек',
     lede:
       'Час, пульс і каденс залишаємо твої, а маршрут і дистанцію беремо з правильного треку. На виході — FIT, який Strava приймає як є.',
   },
@@ -146,7 +148,7 @@ export const uk = {
   dropzones: {
     /** The file whose time and sensors the repair keeps. */
     original: {
-      title: 'Оригінальне тренування',
+      title: 'Кинь сюди тренування з битим GPS',
       hint: 'FIT, GPX або TCX з годинника чи зі Strava',
       role: 'Звідси — час, пульс, каденс',
       prompt: 'Перетягни файл або натисни, щоб обрати',
@@ -154,7 +156,7 @@ export const uk = {
     },
     /** The file whose geometry the repair borrows. */
     track: {
-      title: 'Еталонний трек',
+      title: 'Кинь файл маршруту',
       hint: 'FIT, GPX або TCX з правильним маршрутом',
       role: 'Звідси — маршрут і дистанція',
       prompt: 'Перетягни файл або натисни, щоб обрати',
@@ -245,6 +247,20 @@ export const uk = {
   brand: {
     /** What the service does, in the words of the people it is for: the jamming is named, not hidden. */
     tagline: 'РЕБ збиває GPS. Ми повертаємо трек.',
+    /** The ticker band at the top (2026-11-30): the tagline cut into the pieces it repeats. */
+    ticker: ['РЕБ збиває GPS', 'Ми повертаємо трек', 'Kyiv / Ukraine'],
+  },
+
+  /**
+   * The first screen asks one thing at a time (Story 8.4): the original, then the route. Each step
+   * is labelled in words, so the big number beside it can stay decorative.
+   */
+  steps: {
+    of: 'з',
+    original: 'Оригінал',
+    route: 'Маршрут',
+    /** Read as one phrase by a screen reader: «Крок 1 з 2 · Оригінал». */
+    step: 'Крок',
   },
 
   /**
@@ -268,7 +284,11 @@ export const uk = {
 
   /** The way in with no route file (Story 6.2): draw the broken stretch on a map instead. */
   entry: {
-    draw: 'Немає треку — домалювати зламану ділянку на карті',
+    draw: 'Немає файлу? Домалюй зламану ділянку на карті',
+    /** After the draw link when there are several stretches: «ділянок: 2». */
+    stretches: 'ділянок',
+    /** The end of a stretch that runs to the finish. */
+    toEnd: 'кінець',
     /** Why the way in with no route file is not there, said under the zones (Story 6.3). */
     nothingToDraw: {
       noGps: 'У цьому файлі немає жодної GPS-позиції, тож домалювати нема від чого. Потрібен файл маршруту.',
@@ -281,7 +301,6 @@ export const uk = {
   repair: {
     action: 'Виправити трек',
     /** Why the button is still disabled — said once, under it, not inside it. */
-    waitingForFiles: 'Додай обидва файли, щоб продовжити.',
     /** The button while the request is in flight (EXPERIENCE.md, State Patterns). */
     working: 'Вирівнюю…',
     /** The repair never reached the service. About the service, never about either file. */
@@ -293,7 +312,11 @@ export const uk = {
    * the way back to two empty zones. The map, the chart and the zone bar are Epic 3.
    */
   result: {
-    title: 'Готово. Ось що вийшло.',
+    title: 'Трек повернуто',
+    /** The tag above the result's headline, followed by the original's file name. */
+    tag: 'Готово',
+    /** The two numbered sections under the scoreboard (Story 8.8). */
+    sections: { route: 'Маршрут', pace: 'Темп і пульс', speed: 'Швидкість і пульс' },
     lede: 'Час, пульс і каденс залишилися твої — змінилися маршрут і дистанція.',
     /** Said while the screen's own code is still arriving, which is a moment after the repair. */
     loading: 'Готую результат…',

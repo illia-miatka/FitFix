@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PencilLine } from 'lucide-react';
 
 import type { Inspection, OriginalInspection } from './api/inspect';
 import { repair as askForRepair } from './api/repair';
@@ -10,14 +11,17 @@ import type {
 } from './api/repair';
 import { Dropzone } from './components/Dropzone';
 import { EntryMap } from './components/EntryMap';
-import { HeroRoute } from './components/HeroRoute';
 import { HowItWorks } from './components/HowItWorks';
 import { Logo } from './components/Logo';
 import { SiteFooter } from './components/SiteFooter';
 import { SolidarityStrip } from './components/SolidarityStrip';
 import { Notice } from './components/Notice';
+import { PosterLine } from './components/PosterLine';
+import { Step } from './components/Step';
+import { Ticker } from './components/Ticker';
 import { PrivacyNote } from './components/PrivacyNote';
 import { drawnTrackFile, stretchesOfInspection, type Point } from './drawing';
+import { duration } from './format';
 import { codeText } from './errors';
 import { uk } from './i18n/uk';
 
@@ -48,7 +52,11 @@ export function App() {
   const [track, setTrack] = useState<File | null>(null);
   const [trackAccepted, setTrackAccepted] = useState(false);
   const [state, setState] = useState<RepairState>({ status: 'idle' });
-  const waitingHintId = useId();
+  // The route's heading takes focus when the step appears, so the new question is announced.
+  const routeHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (originalAccepted) routeHeading.current?.focus();
+  }, [originalAccepted]);
 
   // What the service said about the original (Story 6.2): the map before a repair is drawn from it,
   // and offered only while there is a stretch to start drawing from and no track to use instead.
@@ -228,7 +236,9 @@ export function App() {
 
   const startAgain = useCallback(() => {
     setOriginal(null);
+    setOriginalAccepted(false);
     setTrack(null);
+    setTrackAccepted(false);
     setEntryOpen(false);
     forgetAnswers();
     setState({ status: 'idle' });
@@ -239,6 +249,11 @@ export function App() {
   const takeOriginal = useCallback(
     (file: File | null) => {
       setOriginal(file);
+      // The route was chosen for the original that just went, so it goes with it: nothing stale
+      // is left behind for a step that is about to disappear (Story 8.4).
+      setTrack(null);
+      setTrackAccepted(false);
+      setOriginalAccepted(false);
       setEntryOpen(false);
       forgetAnswers();
       setState(withoutFailure);
@@ -260,17 +275,17 @@ export function App() {
     return (
       <>
         <SolidarityStrip />
-        <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-          <header className="mb-section flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
-            <Logo />
-            <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
-              {uk.brand.tagline}
-            </p>
-          </header>
-          <h1 className="type-display balance max-w-[20ch] text-3xl text-text md:text-5xl">
+        <Ticker />
+        <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
+          <PageHeader />
+          {/* The result as a poster (Story 8.8): the tag with the file it is about, the headline. */}
+          <p className="type-label mt-section text-accent">
+            {uk.result.tag} · {state.originalName}
+          </p>
+          <h1 className="type-poster balance mt-3 max-w-[12ch] text-[40px] text-text md:text-[84px]">
             {uk.result.title}
           </h1>
-          <p className="mt-gutter max-w-[60ch] text-lg text-text-muted">{uk.result.lede}</p>
+          <p className="mt-gutter max-w-[52ch] text-lg text-text-muted">{uk.result.lede}</p>
 
           <div className="mt-section">
             <Suspense fallback={<p role="status">{uk.result.loading}</p>}>
@@ -297,107 +312,131 @@ export function App() {
     );
   }
 
+  const compact = originalAccepted;
+
   return (
     <>
       <SolidarityStrip />
-      <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-        <header className="mb-section flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
-          <Logo />
-          <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
-            {uk.brand.tagline}
-          </p>
-        </header>
-        <div className="grid grid-cols-1 items-center gap-gutter md:grid-cols-[1.4fr_1fr]">
-          <div>
-            <h1 className="type-display balance max-w-[20ch] text-3xl text-text md:text-5xl">
-              {uk.hero.title}
-            </h1>
-            <p className="mt-gutter max-w-[60ch] text-lg text-text-muted">{uk.hero.lede}</p>
-          </div>
-          <HeroRoute className="hidden w-full max-w-sm justify-self-end md:block" />
-        </div>
+      <Ticker />
+      <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
+        <PageHeader />
 
-        <div className="mt-section grid grid-cols-1 gap-gutter md:grid-cols-2">
-          <Dropzone
-            role="original"
-            texts={uk.dropzones.original}
-            inspection={uk.inspection}
-            clearLabel={uk.dropzones.clear}
-            retryLabel={uk.errors.retry}
-            codes={uk.codes}
-            file={original}
-            onFileChange={takeOriginal}
-            onAcceptedChange={setOriginalAccepted}
-            onDescribed={describeOriginal}
-          />
-          <Dropzone
-            role="track"
-            texts={uk.dropzones.track}
-            inspection={uk.inspection}
-            clearLabel={uk.dropzones.clear}
-            retryLabel={uk.errors.retry}
-            codes={uk.codes}
-            file={track}
-            onFileChange={takeTrack}
-            onAcceptedChange={setTrackAccepted}
-          />
-        </div>
-
-        {/* No route file: draw the broken stretch instead (Story 6.2). Offered only while the original
-          has a stretch to start from and no track is chosen, so the two ways never compete. */}
-        {canDrawEntry && track === null && !entryOpen && (
-          <button
-            type="button"
-            onClick={() => setEntryOpen(true)}
-            className="mt-gutter min-h-11 rounded-pill border border-border bg-surface px-4 py-2 text-sm text-text transition-colors hover:bg-surface-raised"
+        {/* The poster (DESIGN.md): the tag, the headline and the line. Once the original is answered
+          the headline stays, one compact line, so the steps rise without the name leaving the
+          screen (2026-11-30). */}
+        <div className={`relative ${compact ? 'mt-gutter' : 'mt-section md:min-h-[340px]'}`}>
+          {!compact && (
+            <PosterLine className="pointer-events-none absolute top-[-40px] right-[-40px] hidden w-[60%] max-w-[760px] md:block" />
+          )}
+          <p className="type-label relative text-accent">{uk.hero.tag}</p>
+          <h1
+            className={`type-poster balance relative mt-3 max-w-[12ch] text-text ${
+              compact ? 'text-3xl md:max-w-none md:text-4xl' : 'text-5xl md:text-[104px]'
+            }`}
           >
-            {uk.entry.draw}
-          </button>
-        )}
-        {nothingToDraw !== null && track === null && (
-          <p className="mt-gutter max-w-[60ch] text-sm text-text-muted">
-            {uk.entry.nothingToDraw[nothingToDraw]}
-          </p>
-        )}
-        {entryOpen && originalInspection !== null && track === null && (
-          <div className="mt-gutter">
-            <EntryMap
-              inspection={originalInspection}
-              texts={uk.result.map}
-              onClose={() => setEntryOpen(false)}
-              onDraw={async (lines) => {
-                const answered = await drawStretch(lines);
-                return answered.ok || answered.code === undefined
-                  ? { ok: answered.ok }
-                  : { ok: false, message: codeText(uk.codes, answered.code).text };
-              }}
-            />
-          </div>
-        )}
+            {uk.hero.title}
+          </h1>
+          {!compact && (
+            <p className="relative mt-gutter max-w-[44ch] text-lg text-text-muted">
+              {uk.hero.lede}
+            </p>
+          )}
+        </div>
 
-        <div className="mt-gutter flex flex-col items-start gap-2">
-          {/* While the entry map is open the repair runs from the map, so a disabled button and a hint
-            asking for two files would point the wrong way (Story 6.2). */}
-          {!entryOpen && (
-            <>
-              <button
-                type="button"
-                disabled={!bothChosen || working}
-                aria-busy={working}
-                aria-describedby={bothChosen ? undefined : waitingHintId}
-                onClick={() => void onRepair()}
-                className="type-display min-h-14 rounded-pill bg-accent px-10 py-4 text-lg text-accent-ink transition-[filter] enabled:hover:brightness-110 disabled:cursor-not-allowed disabled:border disabled:border-border disabled:bg-surface-raised disabled:text-text-muted"
-              >
-                {working ? uk.repair.working : uk.repair.action}
-              </button>
-              {/* The reason sits under the button, not inside it: a disabled control cannot explain
-                itself, and the hint has to stay readable once the button is no longer the subject. */}
-              {!bothChosen && (
-                <p id={waitingHintId} className="text-sm text-text-muted">
-                  {uk.repair.waitingForFiles}
+        <div className="mt-section">
+          {/* One question at a time (Story 8.4): the original first, and only it. */}
+          <Step number={1} of={2} label={uk.steps.original} done={originalAccepted}>
+            <Dropzone
+              role="original"
+              texts={uk.dropzones.original}
+              inspection={uk.inspection}
+              clearLabel={uk.dropzones.clear}
+              retryLabel={uk.errors.retry}
+              codes={uk.codes}
+              file={original}
+              onFileChange={takeOriginal}
+              onAcceptedChange={setOriginalAccepted}
+              onDescribed={describeOriginal}
+            />
+          </Step>
+
+          {/* The route is asked for only once there is an original to lay it on; a step that cannot
+            be answered yet is not shown at all, never as an empty box. */}
+          {originalAccepted && (
+            <Step ref={routeHeading} number={2} of={2} label={uk.steps.route} done={trackAccepted}>
+              <Dropzone
+                role="track"
+                texts={uk.dropzones.track}
+                inspection={uk.inspection}
+                clearLabel={uk.dropzones.clear}
+                retryLabel={uk.errors.retry}
+                codes={uk.codes}
+                file={track}
+                onFileChange={takeTrack}
+                onAcceptedChange={setTrackAccepted}
+              />
+
+              {/* No route file: draw the broken stretch instead (Story 6.2). The file is the usual
+                way and drawing the exception, so it is a link under the zone (2026-11-30), offered
+                only while there is a stretch to start from and no file is chosen. */}
+              {canDrawEntry && track === null && !entryOpen && originalInspection !== null && (
+                <button
+                  type="button"
+                  onClick={() => setEntryOpen(true)}
+                  className="mt-4 flex min-h-11 items-center gap-2 text-left text-sm font-extrabold text-text underline decoration-accent decoration-2 underline-offset-4"
+                >
+                  <PencilLine aria-hidden="true" className="size-4 shrink-0 text-accent" />
+                  <span>
+                    {uk.entry.draw}{' '}
+                    <span className="font-medium text-text-muted no-underline">
+                      · {stretchLabel(originalInspection)}
+                    </span>
+                  </span>
+                </button>
+              )}
+              {nothingToDraw !== null && track === null && (
+                <p className="mt-4 max-w-[60ch] text-sm text-text-muted">
+                  {uk.entry.nothingToDraw[nothingToDraw]}
                 </p>
               )}
-            </>
+              {entryOpen && originalInspection !== null && track === null && (
+                <div className="mt-gutter">
+                  <EntryMap
+                    inspection={originalInspection}
+                    texts={uk.result.map}
+                    onClose={() => setEntryOpen(false)}
+                    onDraw={async (lines) => {
+                      const answered = await drawStretch(lines);
+                      return answered.ok || answered.code === undefined
+                        ? { ok: answered.ok }
+                        : { ok: false, message: codeText(uk.codes, answered.code).text };
+                    }}
+                  />
+                </div>
+              )}
+            </Step>
+          )}
+        </div>
+
+        <div className="mt-gutter flex flex-col items-start gap-2">
+          {/* The button appears only once there is a route: a control that cannot be pressed is not
+            shown (Story 8.4). While the entry map is open the repair runs from the map instead. */}
+          {bothChosen && !entryOpen && (
+            <button
+              type="button"
+              disabled={working}
+              aria-busy={working}
+              onClick={() => void onRepair()}
+              className="type-display slant-action min-h-14 rounded-pill bg-accent px-10 py-4 text-lg text-accent-ink transition-[filter] enabled:hover:brightness-110 disabled:cursor-wait"
+            >
+              {working ? (
+                uk.repair.working
+              ) : (
+                <>
+                  {uk.repair.action} <span aria-hidden="true">→</span>
+                </>
+              )}
+            </button>
           )}
           {/* A failed repair leaves the page where the files are: both zones still hold what the
             service accepted, so neither failure costs a second drop. A live region, because the
@@ -437,6 +476,31 @@ export function App() {
       <SiteFooter />
     </>
   );
+}
+
+/** The logo and, once, the tagline in words — the ticker above says it only as decoration. */
+function PageHeader() {
+  return (
+    <header className="flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
+      <Logo />
+      <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
+        {uk.brand.tagline}
+      </p>
+    </header>
+  );
+}
+
+/**
+ * Which stretch the draw link would draw (2026-11-30): «28:17 → кінець» for one, or how many there
+ * are. Seconds from the activity's start, formatted where every duration is (`format.ts`).
+ */
+function stretchLabel(original: OriginalInspection): string {
+  const stretches = stretchesOfInspection(original);
+  if (stretches.length !== 1) return `${uk.entry.stretches}: ${stretches.length}`;
+
+  const [only] = stretches;
+  const toEnd = only!.toSeconds >= original.elapsedSeconds - 1;
+  return `${duration(only!.fromSeconds)} → ${toEnd ? uk.entry.toEnd : duration(only!.toSeconds)}`;
 }
 
 /**

@@ -54,9 +54,10 @@ function metric(label: string): HTMLElement {
 
 /** The value DESIGN.md puts in `accent` — the new one, which is the point of the component. */
 function newValueOf(card: HTMLElement): string {
-  const accented = card.querySelector('.text-accent');
-  expect(accented, 'the new value should be the one in the accent colour').not.toBeNull();
-  return accented!.textContent ?? '';
+  // The new value is the big slanted one (Story 8.8); it is in the accent only where it changed.
+  const after = card.querySelector('.slant-number');
+  expect(after, 'the new value should be the big slanted one').not.toBeNull();
+  return after!.textContent ?? '';
 }
 
 /** A blob's bytes. `FileReader`, because jsdom's `Blob` carries no `arrayBuffer`. */
@@ -617,45 +618,69 @@ describe('starting again', () => {
 });
 
 describe('the map', () => {
-  it('sits above the actions beside the numbers, with the repaired line drawn', () => {
+  it('follows the numbers and the actions, with the repaired line drawn', () => {
     const { container } = show(aReport(aRoute()));
 
+    // The result as a poster (Story 8.8): the file is one press under the numbers, and the map is
+    // the evidence after it.
     const map = screen.getByRole('region', { name: uk.result.map.label });
     const download = screen.getByRole('button', { name: uk.result.download });
-    expect(map.compareDocumentPosition(download) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(download.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(metric(uk.result.distance)).toBeInTheDocument();
     expect(container.querySelectorAll('path.route-repaired')).toHaveLength(1);
   });
 });
 
-describe('the layout of the result (Story 3.6)', () => {
-  /** The grid items by what they hold. jsdom has no layout, so the contract is the classes. */
-  function parts() {
-    const { container } = show(aReport(aRoute()));
-    const map = screen.getByRole('region', { name: uk.result.map.label }).closest('section');
-    const metrics = screen.getByText(uk.result.distance).closest('dl');
+describe('the layout of the result (Stories 3.6, 8.8)', () => {
+  it('reads numbers, the file, then the route and the pace in numbered sections', () => {
+    show(aReport(aRoute()));
+
+    const metrics = screen.getByText(uk.result.distance).closest('dl')!;
+    const download = screen.getByRole('button', { name: uk.result.download });
+    const route = screen.getByRole('heading', { name: uk.result.sections.route });
+    const map = screen.getByRole('region', { name: uk.result.map.label });
+    const pace = screen.getByRole('heading', { name: uk.result.sections.pace });
     const chart = screen.getByRole('region', { name: uk.result.chart.title });
-    return { grid: map?.parentElement, map, metrics, chart, container };
-  }
 
-  it('puts the map 7/12 beside the metrics 5/12 and the chart across both, from 768 px', () => {
-    const { grid, map, metrics, chart } = parts();
-
-    expect(grid).toHaveClass('grid', 'grid-cols-1', 'md:grid-cols-12');
-    expect(map).toHaveClass('md:col-span-7');
-    expect(metrics).toHaveClass('md:col-span-5');
-    expect(chart).toHaveClass('md:col-span-12');
-    expect(metrics?.parentElement).toBe(grid);
-    expect(chart.parentElement).toBe(grid);
+    // One reading order on every width, so nothing is moved by `order` and focus follows the eye.
+    const inOrder = [metrics, download, route, map, pace, chart];
+    for (let i = 1; i < inOrder.length; i++)
+      expect(
+        inOrder[i - 1]!.compareDocumentPosition(inOrder[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    const reordered = [...document.querySelectorAll('*')].filter((element) =>
+      [...element.classList].some((name) => /^(\w+:)?order-/.test(name)),
+    );
+    expect(reordered).toHaveLength(0);
   });
 
-  it('is one column below 768 px with the numbers before the map', () => {
-    const { map, metrics, chart } = parts();
+  it('lays the scoreboard two by two below 768 px and four across from it', () => {
+    show(aReport());
 
-    // `order` only applies inside the grid: no `md:` prefix means it holds on a phone.
-    expect(metrics).toHaveClass('order-1', 'md:order-2');
-    expect(map).toHaveClass('order-2', 'md:order-1');
-    expect(chart).toHaveClass('order-3');
+    expect(screen.getByText(uk.result.distance).closest('dl')).toHaveClass(
+      'grid-cols-2',
+      'md:grid-cols-4',
+    );
+  });
+
+  it('puts a repaired quantity in the accent even when the watch recorded none', () => {
+    show(aReport({ before: { ...aReport().before, recordedDistanceMeters: null } }));
+
+    expect(metric(uk.result.distance).querySelector('.slant-number')).toHaveClass('text-accent');
+    expect(metric(uk.result.pace).querySelector('.slant-number')).toHaveClass('text-accent');
+  });
+
+  it('puts a changed value in the accent and leaves an unchanged one plain', () => {
+    show(aReport());
+
+    expect(metric(uk.result.distance).querySelector('.slant-number')).toHaveClass('text-accent');
+    expect(metric(uk.result.time).querySelector('.slant-number')).not.toHaveClass('text-accent');
+  });
+
+  it('names the second section after speed for a ride', () => {
+    show(aReport({ before: { ...aReport().before, sport: 'cycling' } }));
+
+    expect(screen.getByRole('heading', { name: uk.result.sections.speed })).toBeInTheDocument();
   });
 });
 
