@@ -3,7 +3,7 @@
  * that arrives — what the service does — drawn in the design tokens so it follows the theme; the
  * same drawing, with its colours written out, is `public/favicon.svg`. The name is text, not an
  * outline, so it is read as a word and set in the display face like every other heading. The brand
- * name is not a translatable string (it is `<title>` in `index.html` too).
+ * name is not a translatable string (it is `<title>` in `index.html` too). The repository and the code keep their `FitFix` names; only what a visitor reads says TrackBack.
  */
 export function Logo({ className }: { readonly className?: string }) {
   return (
@@ -42,7 +42,7 @@ export function Logo({ className }: { readonly className?: string }) {
         <circle cx="52" cy="17" r="5.5" className="fill-bg stroke-accent" strokeWidth="3.5" />
       </svg>
       <span className="type-display text-3xl tracking-tight text-text md:text-4xl">
-        Fit<span className="text-accent">Fix</span>
+        Track<span className="text-accent">Back</span>
       </span>
     </span>
   );

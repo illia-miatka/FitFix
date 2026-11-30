@@ -241,6 +241,12 @@ export const uk = {
     ],
   },
 
+  /** The name is not a string (it is `Logo` and `<title>`); what sits beside it is. */
+  brand: {
+    /** What the service does, in the words of the people it is for: the jamming is named, not hidden. */
+    tagline: 'РЕБ збиває GPS. Ми повертаємо трек.',
+  },
+
   /**
    * Why this service exists, said once at the foot of the page. A hook for the people it is for:
    * the athletes who train under alarms and under electronic warfare that makes a GPS lie.

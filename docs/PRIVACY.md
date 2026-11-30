@@ -1,4 +1,4 @@
-# What FitFix does with your files
+# What TrackBack does with your files
 
 Written 2026-11-28, for the public beta. This is the English source of the note the page itself
 shows in Ukrainian (`web/src/i18n/uk.ts`, the `privacy` key). Every sentence below describes the
@@ -41,7 +41,7 @@ analytics and no third-party scripts.
 
 **The map.** The route is drawn in your browser. The map's background tiles come from
 OpenStreetMap, which therefore sees your browser asking for the tiles that cover the area your
-route is in — that is how any map on the web works. FitFix sends OpenStreetMap nothing: not your
+route is in — that is how any map on the web works. TrackBack sends OpenStreetMap nothing: not your
 files, not your activity, not anything about you. If you would rather it saw nothing at all,
 don't open the map.
 

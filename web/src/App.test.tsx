@@ -81,6 +81,13 @@ describe('the empty state', () => {
     }
   });
 
+  it('says what the service does in the words of the people it is for, beside the name', () => {
+    render(<App />);
+
+    expect(screen.getByText(uk.brand.tagline)).toBeInTheDocument();
+    expect(document.querySelector('header')).toHaveTextContent(`TrackBack${uk.brand.tagline}`);
+  });
+
   it('carries the solidarity footer and, once there is a result, still does', async () => {
     serviceDescribesEverything(() => answers(aReport()));
     render(<App />);

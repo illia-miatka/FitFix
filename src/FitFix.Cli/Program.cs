@@ -121,10 +121,10 @@ static int Run(string[] args)
 static void PrintUsage()
 {
     Console.WriteLine("""
-        FitFix — виправляє активності з битим GPS.
+        TrackBack — виправляє активності з битим GPS.
 
         Використання:
-          fitfix repair ОРИГІНАЛ.(fit|gpx|tcx) ТРЕК.(fit|gpx|tcx) [-o РЕЗУЛЬТАТ.fit]
+          trackback repair ОРИГІНАЛ.(fit|gpx|tcx) ТРЕК.(fit|gpx|tcx) [-o РЕЗУЛЬТАТ.fit]
                         [--trust-track] [--trust-fragment]
 
         ОРИГІНАЛ — FIT із годинника: джерело часу й сенсорів.

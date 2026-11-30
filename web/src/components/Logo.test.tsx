@@ -7,8 +7,8 @@ describe('the logo', () => {
   it('says the name as text, so it is read as a word and not as a picture', () => {
     render(<Logo />);
 
-    expect(screen.getByText('Fit', { exact: false })).toBeInTheDocument();
-    expect(document.body.textContent).toBe('FitFix');
+    expect(screen.getByText('Track', { exact: false })).toBeInTheDocument();
+    expect(document.body.textContent).toBe('TrackBack');
   });
 
   it('hides the mark from assistive technology: the name beside it is what says it', () => {
