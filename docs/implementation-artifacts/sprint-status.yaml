@@ -5,7 +5,7 @@
 # bmad-build оновлює цей файл автоматично, коли бере сторі в роботу.
 
 generated: 11-19-2026 23:03
-last_updated: 11-29-2026 16:51
+last_updated: 11-30-2026 19:12
 project: FitFix
 project_key: NOKEY
 tracking_system: file-system
@@ -60,19 +60,19 @@ development_status:
   6-3-say-plainly-when-there-is-nothing-to-draw-from: done
   epic-6-retrospective: done
 
-  epic-7: in-progress
+  epic-7: done
   7-1-the-core-attaches-every-segment-of-a-fragment: done
   7-2-the-service-reports-every-redrawn-stretch: done
   7-3-the-result-names-every-redrawn-stretch: done
-  7-4-draw-every-broken-stretch-before-confirming: review
-  epic-7-retrospective: optional
+  7-4-draw-every-broken-stretch-before-confirming: done
+  epic-7-retrospective: done
 
   epic-8: backlog
   8-1-the-version-quietly-at-the-bottom: backlog
   8-2-an-original-in-gpx-or-tcx: backlog
   8-3-design-the-front-door: backlog
   8-4-one-question-at-a-time: backlog
-  8-5-a-design-pass: backlog
+  8-5-a-design-pass: done
   8-6-the-service-remembers-its-totals: backlog
   8-7-the-running-line-of-numbers: backlog
   epic-8-retrospective: optional
@@ -117,7 +117,7 @@ action_items:
       so inspection and repair cannot disagree, or record that they may, and pin the
       relationship with a private-fixture assertion"
     owner: "Ілля"
-    status: open
+    status: done
     ref: "docs/implementation-artifacts/epic-6-retro-2026-11-29.md"
   - id: "epic-6-retro-item-7-extend-the-manual-browser-pass-to-epic-6"
     epic: 6
@@ -140,3 +140,33 @@ action_items:
     owner: "Claude"
     status: open
     ref: "docs/implementation-artifacts/epic-6-retro-2026-11-29.md"
+  - id: "epic-7-retro-item-10-extend-the-manual-browser-pass-to-epic-7"
+    epic: 7
+    action: "Extend the manual browser pass to Epic 7 and the new design: draw two
+      stretches, switch, confirm once, read the result card, on the real pair and
+      on a phone"
+    owner: "Ілля"
+    status: open
+    ref: "docs/implementation-artifacts/epic-7-retro-2026-11-30.md"
+  - id: "epic-7-retro-item-11-run-a-real-file-with-two-parts-cut-the-c"
+    epic: 7
+    action: "Run a real file with two parts: cut the Chabany route into two segments
+      around its two estimated zones, run them through the service and keep the check
+      as a private-fixture assertion"
+    owner: "Claude"
+    status: open
+    ref: "docs/implementation-artifacts/epic-7-retro-2026-11-30.md"
+  - id: "epic-7-retro-item-12-decide-whether-the-cli-should-carry-seve"
+    epic: 7
+    action: "Decide whether the CLI should carry several segments, and give it a test
+      project"
+    owner: "Ілля"
+    status: open
+    ref: "docs/implementation-artifacts/epic-7-retro-2026-11-30.md"
+  - id: "epic-7-retro-item-13-a-story-skipped-for-review-gets-one-line"
+    epic: 7
+    action: "A story skipped for review gets one line in its spec naming the layer
+      that covered the same screen"
+    owner: "Claude"
+    status: open
+    ref: "docs/implementation-artifacts/epic-7-retro-2026-11-30.md"
