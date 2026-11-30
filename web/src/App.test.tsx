@@ -91,7 +91,7 @@ describe('the empty state', () => {
 
     // The first thing in the page, above the header. What a screen reader gets is the band without
     // its decorative parts: the tagline once, and not the repeats beside it.
-    const band = container.querySelector('p.bg-accent');
+    const band = container.querySelector('.bg-accent');
     expect(band).not.toBeNull();
     // Above the page's own header in the document, so it is the first thing said.
     expect(

@@ -18,7 +18,7 @@ import { SolidarityStrip } from './components/SolidarityStrip';
 import { Notice } from './components/Notice';
 import { PosterLine } from './components/PosterLine';
 import { Step } from './components/Step';
-import { Ticker } from './components/Ticker';
+import { TopBand } from './components/TopBand';
 import { PrivacyNote } from './components/PrivacyNote';
 import { drawnTrackFile, stretchesOfInspection, type Point } from './drawing';
 import { duration } from './format';
@@ -275,7 +275,7 @@ export function App() {
     return (
       <>
         <SolidarityStrip />
-        <Ticker />
+        <TopBand />
         <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
           <PageHeader />
           {/* The result as a poster (Story 8.8): the tag with the file it is about, the headline. */}
@@ -317,7 +317,7 @@ export function App() {
   return (
     <>
       <SolidarityStrip />
-      <Ticker />
+      <TopBand />
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
         <PageHeader />
 

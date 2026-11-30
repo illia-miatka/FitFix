@@ -169,3 +169,32 @@ describe('the hero card glow (Story 3.1)', () => {
     expect(rule).toMatch(/color-mix\(in srgb, var\(--color-accent\) 6%, transparent\)/);
   });
 });
+
+describe('motion', () => {
+  it('starts an animation only for people who have not asked for less', () => {
+    // The line in the top band is the one thing that moves (DESIGN.md). Its finished drawing is the
+    // default, so a reader who asked for reduced motion gets it still: every `animation:` of the
+    // page sits inside the `no-preference` query, and the rule that follows it is not a reset.
+    const start = theme.indexOf('@media (prefers-reduced-motion: no-preference)');
+    expect(start).toBeGreaterThan(-1);
+
+    let depth = 0;
+    let end = start;
+    for (let i = theme.indexOf('{', start); i < theme.length; i++) {
+      if (theme[i] === '{') depth++;
+      if (theme[i] === '}' && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    const gated = theme.slice(start, end);
+
+    for (const match of theme.matchAll(/^\s*animation:/gm)) {
+      expect(match.index).toBeGreaterThan(start);
+      expect(match.index).toBeLessThan(end);
+    }
+    expect(gated).toContain('animation: band-solid');
+    expect(gated).toContain('animation: band-crash');
+    expect(gated).toContain('animation: band-dots');
+  });
+});
