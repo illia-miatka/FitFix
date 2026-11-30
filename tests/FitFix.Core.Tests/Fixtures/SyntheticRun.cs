@@ -224,6 +224,21 @@ public sealed class SyntheticRun
     }
 
     /// <summary>
+    /// A reference track of several parts (Story 7.1): one slice of the course for each pair of
+    /// metres, in the order given, laid end to end by <see cref="ReferenceTrack.FromParts"/>.
+    /// </summary>
+    public ReferenceTrack ReferenceTrackOfParts(params (double FromMeters, double ToMeters)[] parts)
+    {
+        var cumulative = Cumulative([.. TrackPoints.Select(point => point.Position)]);
+
+        return ReferenceTrack.FromParts(
+            parts.Select(part => TrackPoints
+                .Where((_, index) => cumulative[index] >= part.FromMeters && cumulative[index] <= part.ToMeters)
+                .ToArray()),
+            Options);
+    }
+
+    /// <summary>
     /// The same run and the same records with the reference track moved <paramref name="meters"/>
     /// east — a neighbour's route, or last week's loop drawn a street over. Nothing of the track
     /// but its place changes, so what the repair says about the miss is the only difference from

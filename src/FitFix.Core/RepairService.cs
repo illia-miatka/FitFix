@@ -115,7 +115,10 @@ public static class RepairService
         // (AD-27). `Fragment` confirms the answer the service would give and silences the warning
         // below; it does not make a whole track into a stretch, because confirming answers the
         // service's question instead of replacing its answer.
-        var fragment = trackCoverage == TrackCoverageMode.WholeRoute
+        //
+        // A track drawn as several stretches is a fragment by what it is, so the answer does not
+        // apply to it (Story 7.1).
+        var fragment = trackCoverage == TrackCoverageMode.WholeRoute && track.Parts.Count == 1
             ? null
             : Aligner.AttachingFragment(cleaned, believable, track, options);
 
@@ -168,7 +171,7 @@ public static class RepairService
         // And what that geometry is for each of them: the watch's own position, or — for a blind
         // second outside the track's span, where the track holds nothing to draw with — the line
         // between the watch's own fixes on either side of it (AD-26, AD-27).
-        var measuredGeometry = MeasuredGeometry(records, times, movingTimes, measuredPosition, alignment.Reach);
+        var measuredGeometry = MeasuredGeometry(records, times, movingTimes, measuredPosition, alignment.Spans);
 
         // Where each record falls along the reference track. The estimated zones read both their
         // geometry and their increment from this series; a measured zone reads it only where the
@@ -176,7 +179,7 @@ public static class RepairService
         // distance, that the chosen track length bounds — the only metres taken from the track are
         // the ones the estimated zones draw from it (AD-17).
         var trackDistances = InterpolateDistances(movingTimes, anchorMovingTimes, alignment.Anchors);
-        Smooth(trackDistances, times, PauseBlocks(cleaned), measuredPosition, alignment.Reach, options);
+        Smooth(trackDistances, times, PauseBlocks(cleaned), measuredPosition, alignment.Spans, options);
         EnforceMonotonicity(trackDistances, length.Used);
 
         // The repaired distance is a sum rather than a position along the track (AD-26): a measured
@@ -257,9 +260,17 @@ public static class RepairService
             RedrawnSpan = fragment is null
                 ? null
                 : new RedrawnSpan(
-                    fragment.Reach.FromSeconds,
-                    fragment.Reach.ToSeconds,
-                    track.Length),
+                    fragment.Spans[0].FromSeconds,
+                    fragment.Spans[0].ToSeconds,
+                    track.Parts[0].Length),
+            RedrawnSpans = fragment is null
+                ? []
+                : [
+                    .. fragment.Spans.Select((span, k) => new RedrawnSpan(
+                        span.FromSeconds,
+                        span.ToSeconds,
+                        track.Parts[k].Length))
+                ],
             MeasuredFraction = summary.MeasuredFraction,
             OriginalPaceSecondsPerKm = summary.OriginalPaceSecondsPerKilometer,
             RepairedPaceSecondsPerKm = total.PaceSecondsPerKilometer,
@@ -465,6 +476,21 @@ public static class RepairService
     }
 
     /// <summary>
+    /// The span a second lies in. A second outside every span is one the track holds nothing for and
+    /// the smoothing never asks about, so the first span stands in rather than a failure here.
+    /// </summary>
+    private static TrackReach SpanContaining(IReadOnlyList<TrackReach> spans, double seconds)
+    {
+        foreach (var span in spans)
+        {
+            if (seconds >= span.FromSeconds && seconds <= span.ToSeconds)
+                return span;
+        }
+
+        return spans[0];
+    }
+
+    /// <summary>
     /// Which stretch between pause boundaries each record falls in, so a smoothing window can be
     /// clipped at the nearest boundary instead of carrying movement into a pause (AD-21). A
     /// boundary is a pause's own start or end, clipped to the activity: the record that opened a
@@ -512,7 +538,7 @@ public static class RepairService
         double[] times,
         int[] blocks,
         bool[] measuredPosition,
-        TrackReach reach,
+        IReadOnlyList<TrackReach> spans,
         AlignmentOptions options)
     {
         var raw = (double[])distances.Clone();
@@ -523,6 +549,11 @@ public static class RepairService
                 continue;
 
             var halfWidth = options.EstimatedZoneSmoothingSeconds;
+
+            // The span this second lies in: its window stops at that span's own two ends, never
+            // reaching into the watch's own stretch between two spans (Story 7.1). A whole track is
+            // one span covering the activity, so this clips nothing there.
+            var reach = SpanContaining(spans, times[i]);
 
             var low = i;
             while (low > 0
@@ -596,7 +627,7 @@ public static class RepairService
         double[] times,
         double[] movingTimes,
         bool[] measuredPosition,
-        TrackReach reach)
+        IReadOnlyList<TrackReach> spans)
     {
         var geometry = new GeoPoint?[records.Count];
         for (var i = 0; i < records.Count; i++)
@@ -608,7 +639,7 @@ public static class RepairService
             // applies to one — the track is the fallback and nothing here changes.
             if (geometry[i] is not null
                 || !measuredPosition[i]
-                || (times[i] >= reach.FromSeconds && times[i] <= reach.ToSeconds))
+                || spans.Any(reach => times[i] >= reach.FromSeconds && times[i] <= reach.ToSeconds))
             {
                 continue;
             }

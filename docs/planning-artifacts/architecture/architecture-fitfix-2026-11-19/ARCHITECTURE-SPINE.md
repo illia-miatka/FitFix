@@ -174,6 +174,8 @@ graph LR
 - **Rule:** `Aligner.Measure` більше не починає ланцюжок із `(0, 0, 0)`, а `EndingAt` не пришпилює фініш до кінця треку, якщо трек — фрагмент. Поза прольотом фрагмента геометрія й дистанція лишаються власними (AD-26); фрагмент дає приріст лише між своїми Якорями, і тільки цей приріст підпадає під вибір довжини (AD-17).
 - **Rule:** Сервіс **визначає** фрагмент сам — за тим, що Якорі збиваються в одне суцільне вікно, а трек помітно коротший за власну дистанцію активності, — і не використовує його мовчки: це попередження рівня `blocking` з підтвердженням (AD-22), як і задовгий трек. Рішення Іллі 23.11.2026.
 
+> **AD-27, extended (2026-11-30, Story 7.1):** a fragment is one **or more** spans. A reference track may be built from several parts (`ReferenceTrack.FromParts`), one per broken stretch in the order they are run; each part is attached by its own two ends under the rules above, taken in order and each claiming seconds only from where the one before it ended; a part that finds no place is the refusal `TRACK_ATTACHES_NOWHERE` naming it. `Alignment.Spans` lists every span and `Alignment.Reach` is their envelope; the smoothing window and the bridging of a blind second are clipped at the span they are in. A track of one part is exactly what it was.
+
 ### AD-28 — The original's own GPS is read once, and `/api/inspect` carries it
 
 - **Binds:** FR-1, FR-3, AD-5, AD-9, AD-14, AD-15, AD-16, AD-25, AD-27
