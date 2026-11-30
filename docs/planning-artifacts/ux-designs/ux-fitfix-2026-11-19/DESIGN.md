@@ -143,7 +143,7 @@ No drop shadows. Depth is `surface` → `surface-raised` and a thin `border`; on
 
 ## Components
 
-- **Ticker band:** a full-width `accent` band at the very top with the tagline repeated — «РЕБ ЗБИВАЄ GPS · МИ ПОВЕРТАЄМО ТРЕК · KYIV / UKRAINE». Static. Replaces the thin solidarity strip only if it reads as clearly Ukrainian; otherwise the strip stays above it.
+- **Ticker band:** a full-width `accent` band at the very top that says the tagline itself, repeated — «РЕБ ЗБИВАЄ GPS. МИ ПОВЕРТАЄМО ТРЕК. · KYIV / UKRAINE ·». The sentence lives only here (2026-11-30, Ілля): the header beside the logo no longer repeats it. The first copy is real text for assistive technology, the repeats are decorative. Static. Replaces the thin solidarity strip only if it reads as clearly Ukrainian; otherwise the strip stays above it.
 - **Poster headline:** «ПОВЕРНИ СВІЙ ТРЕК» with the tag «ДЛЯ ТИХ, ХТО ТРЕНУЄТЬСЯ ПІД РЕБ» above; the result uses «ТРЕК ПОВЕРНУТО» with the tag «ГОТОВО · <file name>».
 - **Step:** hairline above, the `label` «КРОК n З 2 · <ROLE>», the number `0n` in `poster` (white while open, `accent` once answered), and the step's content to the right.
 - **Dropzone:** icon tile (lucide `Watch` for the original, `FileUp` for the route), title, formats and role in one line, upload glyph. Dragover outlines it in `accent`; a refusal turns the edge `danger` with the sentence under it.

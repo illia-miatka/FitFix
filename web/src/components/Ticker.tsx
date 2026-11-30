@@ -1,28 +1,39 @@
 import { uk } from '../i18n/uk';
 
-/** How many times the pieces repeat: enough to cross a 1920 px screen, clipped beyond it. */
+/** How many times the band repeats: enough to cross a 1920 px screen, clipped beyond it. */
 const repeats = 4;
 
 /**
- * The ticker band at the top of the page (DESIGN.md, Components): the tagline cut into pieces and
- * repeated across an `accent` band. Static — the dynamism of this design is contrast and slant,
- * never motion. Decorative repetition, so it is hidden from assistive technology; the tagline is
- * said once in the header for it.
+ * The band at the top of the page (DESIGN.md, Components): the tagline itself — «РЕБ збиває GPS. Ми
+ * повертаємо трек.» — repeated across an `accent` band, so it is the first thing the page says.
+ * Static: the dynamism of this design is contrast and slant, never motion.
+ *
+ * The first copy is real text, the only place the tagline is written, so a screen reader hears it
+ * once; the repeats are decoration and are hidden from it.
  */
 export function Ticker() {
-  const pieces = Array.from({ length: repeats }, () => uk.brand.ticker).flat();
+  const { tagline, tickerPlace } = uk.brand;
 
   return (
-    <div
-      aria-hidden="true"
-      className="type-label overflow-hidden bg-accent px-gutter py-2 whitespace-nowrap text-accent-ink"
-    >
-      {pieces.map((piece, i) => (
-        <span key={i}>
-          {piece}
-          <span className="mx-3">·</span>
+    <p className="type-label m-0 overflow-hidden bg-accent px-gutter py-2 whitespace-nowrap text-accent-ink">
+      <span>
+        {tagline}
+        <span aria-hidden="true" className="mx-3">
+          ·
         </span>
-      ))}
-    </div>
+      </span>
+      <span aria-hidden="true">
+        {tickerPlace}
+        <span className="mx-3">·</span>
+        {Array.from({ length: repeats - 1 }, (_, i) => (
+          <span key={i}>
+            {tagline}
+            <span className="mx-3">·</span>
+            {tickerPlace}
+            <span className="mx-3">·</span>
+          </span>
+        ))}
+      </span>
+    </p>
   );
 }

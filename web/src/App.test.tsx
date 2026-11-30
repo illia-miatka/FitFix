@@ -86,11 +86,24 @@ describe('the empty state', () => {
     }
   });
 
-  it('says what the service does in the words of the people it is for, beside the name', () => {
-    render(<App />);
+  it('says what the service does in the green band at the very top, once for a screen reader', () => {
+    const { container } = render(<App />);
 
-    expect(screen.getByText(uk.brand.tagline)).toBeInTheDocument();
-    expect(document.querySelector('header')).toHaveTextContent(`TrackBack${uk.brand.tagline}`);
+    // The first thing in the page, above the header. What a screen reader gets is the band without
+    // its decorative parts: the tagline once, and not the repeats beside it.
+    const band = container.querySelector('p.bg-accent');
+    expect(band).not.toBeNull();
+    // Above the page's own header in the document, so it is the first thing said.
+    expect(
+      band!.compareDocumentPosition(document.querySelector('header')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    const readable = band!.cloneNode(true) as HTMLElement;
+    readable.querySelectorAll('[aria-hidden="true"]').forEach((node) => node.remove());
+    expect(readable.textContent).toBe(uk.brand.tagline);
+
+    expect(document.querySelector('header')).not.toHaveTextContent(uk.brand.tagline);
   });
 
   it('carries the solidarity footer and, once there is a result, still does', async () => {

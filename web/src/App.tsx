@@ -478,14 +478,11 @@ export function App() {
   );
 }
 
-/** The logo and, once, the tagline in words — the ticker above says it only as decoration. */
+/** The logo, over a hairline. The tagline is the ticker band above it, once, in words. */
 function PageHeader() {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
+    <header className="border-b border-border pb-gutter">
       <Logo />
-      <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
-        {uk.brand.tagline}
-      </p>
     </header>
   );
 }

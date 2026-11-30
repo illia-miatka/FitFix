@@ -73,7 +73,7 @@ Every state of the first minute (Story 8.3), and what the page says in it. Mocku
 
 - A dropzone is a `button` with an `aria-label`; the answer is a live region.
 - A step that appears is announced: focus moves to its heading, so a screen reader hears «Крок 2 з 2 · Маршрут».
-- The ticker is decorative repetition: it is `aria-hidden`, and the tagline is said once in the header for assistive technology.
+- The tagline is written once, in the first copy in the ticker band; the repeats beside it are decorative and `aria-hidden`, so a screen reader hears it once.
 - The hero line and step numbers are decorative (`aria-hidden`); the step label carries the order in words.
 - Slant never touches text people have to read (DESIGN.md, Shapes); scoreboard values stay legible at −8°.
 - Zone colours are doubled by words in a legend; nothing is told by colour alone.
