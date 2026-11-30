@@ -27,6 +27,8 @@ export interface ResultTexts {
   readonly blocking: string;
   readonly info: string;
   readonly redrawn: string;
+  /** The same label when the repair redrew several stretches (Story 7.3). */
+  readonly redrawnMany: string;
   readonly keptOwn: string;
   readonly withheld: string;
   readonly confirmFragment: string;
@@ -156,10 +158,9 @@ export function Result({
     report.warnings.some((warning) => warning.code === code && warning.severity === 'blocking');
   const fragmentGated = blockedBy(fragmentCode);
 
-  // The stretch the card names. A fragment of several stretches shows the first here until the card
-  // lists them all (Story 7.3); a whole route, and a service a version behind that sends no list at
-  // all, have none.
-  const redrawn = report.redrawnSpans?.[0] ?? null;
+  // Every stretch the card names, in the order they are run. A whole route, and a service a version
+  // behind that sends no list at all, have none.
+  const redrawn = report.redrawnSpans ?? [];
   // An over-long track keeps its warning after the athlete has chosen — trusting the track does not
   // make it plausible (AD-17) — so this gate reads the recorded answer, not the warning's absence.
   const longTrack = blockedBy(longerCode);
@@ -198,7 +199,7 @@ export function Result({
         <FragmentGate
           // `?? null` and not a cast: a service a version ahead of this build may send a warning
           // whose span this contract does not know, and the question still has to be asked.
-          span={redrawn}
+          spans={redrawn}
           texts={texts}
           units={units}
           onConfirm={onConfirmFragment}
@@ -210,9 +211,9 @@ export function Result({
       {/* The same stretch once the question is answered (Story 5.3): the confirmed answer still
           carries `redrawnSpans`, and the screen that offers the file is the one that has to say which
           seconds of the run are a drawn line. */}
-      {!fragmentGated && redrawn !== null && (
+      {!fragmentGated && redrawn.length > 0 && (
         <div className="mt-gutter rounded-md border border-border bg-surface p-gutter">
-          <RedrawnStretch span={redrawn} texts={texts} units={units} />
+          <RedrawnStretch spans={redrawn} texts={texts} units={units} />
           <p className="mt-gutter text-sm text-text-muted">{texts.keptOwn}</p>
         </div>
       )}

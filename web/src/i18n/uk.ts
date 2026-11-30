@@ -260,6 +260,8 @@ export const uk = {
      * the label beside them, never a sentence with a number in it (AD-14).
      */
     redrawn: 'Перемальована ділянка',
+    /** The label when several stretches were redrawn (Story 7.3). */
+    redrawnMany: 'Перемальовані ділянки',
     /**
      * Said beside the stretch once it is confirmed (Story 5.3): what the repair did not touch. A
      * label like `redrawn`, with no number in it (AD-14).

@@ -358,19 +358,38 @@ describe('the fragment gate', () => {
     expect(metric(uk.result.distance)).toBeInTheDocument();
   });
 
-  it('names the first of several redrawn stretches until the card lists them all', () => {
-    show(
-      aReport({
-        ...aFragment,
-        redrawnSpans: [
-          { fromSeconds: 1612, toSeconds: 1976, distanceMeters: 1234 },
-          { fromSeconds: 3000, toSeconds: 3300, distanceMeters: 800 },
-        ],
-      }),
-    );
+  const twoStretches = {
+    ...aFragment,
+    redrawnSpans: [
+      { fromSeconds: 1612, toSeconds: 1976, distanceMeters: 1234 },
+      { fromSeconds: 3000, toSeconds: 3300, distanceMeters: 800 },
+    ],
+  };
 
-    expect(screen.getByText('26:52–32:56')).toBeInTheDocument();
-    expect(screen.queryByText('50:00–55:00')).not.toBeInTheDocument();
+  it('lists every redrawn stretch, in order, under the plural label', () => {
+    show(aReport(twoStretches));
+
+    expect(screen.getByText(uk.result.redrawnMany)).toBeInTheDocument();
+    expect(screen.queryByText(uk.result.redrawn)).not.toBeInTheDocument();
+    const ranges = screen.getAllByText(/^\d+:\d\d–\d+:\d\d$/).map((node) => node.textContent);
+    expect(ranges).toEqual(['26:52–32:56', '50:00–55:00']);
+    expect(screen.getByText(`1,23 ${uk.units.kilometres}`)).toBeInTheDocument();
+    expect(screen.getByText(`0,80 ${uk.units.kilometres}`)).toBeInTheDocument();
+  });
+
+  it('still withholds the file until the athlete answers, whatever the number of stretches', () => {
+    show(aReport(twoStretches));
+
+    expect(screen.getByText(uk.result.withheld)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: uk.result.download })).not.toBeInTheDocument();
+  });
+
+  it('lists every stretch of a confirmed repair too, once the file is there', () => {
+    show(aReport({ ...aConfirmedFragment, redrawnSpans: twoStretches.redrawnSpans }));
+
+    expect(screen.getByText(uk.result.redrawnMany)).toBeInTheDocument();
+    expect(screen.getAllByText(/^\d+:\d\d–\d+:\d\d$/)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: uk.result.download })).toBeEnabled();
   });
 
   it('repeats the repair when the stretch is confirmed', async () => {
