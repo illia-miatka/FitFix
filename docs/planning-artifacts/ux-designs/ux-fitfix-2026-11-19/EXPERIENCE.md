@@ -1,78 +1,105 @@
 ---
-name: FitFix
+name: TrackBack
+formerly: FitFix
 status: final
-updated: 2026-11-19
-amendedBy: ui-ux-pro-max review (доступність карти й графіка, стиль ліній, поріг проріджування)
-agent: UX Designer (Sally) — bmad-ux, fast path
+updated: 2026-11-30
+amendedBy: ui-ux-pro-max review (map and chart accessibility, line styles, thinning); 2026-11-30 coaching update with Ілля (Epic 8, stories 8.3–8.4)
+agent: UX Designer — bmad-ux
 sources:
   - ../../prds/prd-fitfix-2026-11-19/prd.md
+  - ../../epics.md
   - ./DESIGN.md
 ---
 
-# EXPERIENCE — FitFix
+# EXPERIENCE — TrackBack
 
 ## Foundation
 
-- Форм-фактор: адаптивний веб, десктоп пріоритетний (файли з годинника зазвичай на компʼютері), мобайл повноцінно підтримується.
-- UI-система: власні компоненти на Tailwind з токенами з DESIGN.md. Карта — Leaflet з підкладкою OpenStreetMap, затемненою в CSS (CARTO без ключа віддає водяний знак).
-- Мова: українська за замовчуванням. Усі рядки винесено в словник `i18n/uk.ts`.
+- Form factor: responsive web, desktop first (watch files usually live on a computer), mobile fully supported.
+- UI system: own components on Tailwind, tokens from DESIGN.md. Map: Leaflet on OpenStreetMap tiles darkened in CSS.
+- Language: Ukrainian. Every string lives in `i18n/uk.ts`.
+- Audience (2026-11-30): mostly people who already know what a FIT file and Strava are; the page does not explain the formats from scratch.
 
 ## Information Architecture
 
-Одна сторінка, три стани:
+One page, asking **one thing at a time** (Story 8.4).
 
-1. **Upload** — hero «Пробіжка з битим GPS? Полагодимо.», дві Dropzone поруч (на мобайлі одна під одною), CTA «Виправити трек» (неактивна, доки немає обох файлів), блок «Як це працює» з трьох кроків.
-2. **Processing** — CTA перетворюється на прогрес-стан, не довше ~1–3 с.
-3. **Result** — Hero-картка з дельтами (дистанція, час, темп, пульс) + CTA «Завантажити FIT» → карта + блок попереджень → графік темпу/пульсу із Zone bar → «Почати знову». Disabled-кнопка «Залити у Strava — незабаром».
+1. **First screen.** Ticker band, header, the poster block, then:
+   - **Step 1 · Original** — the only thing asked at first.
+   - **Step 2 · Route** — appears only once the original is accepted: a route-file dropzone, and under it the draw link where the original has a stretch to draw. *Reason: Ілля chose one file zone with a secondary link over two equal cards — the file is the usual way, drawing the exception.*
+   - **The repair button** — appears only once there is a route (a file accepted, or a drawing confirmed on the entry map).
+   - Below: «Як це працює», the privacy note and the solidarity footer, as today.
+2. **Entry map (drawing)** — the existing map of Epic 6–7, opened from the draw link.
+3. **Processing** — the button turns into its working state.
+4. **Result** — poster headline, scoreboard, the actions (download, Strava — soon, start again), then `01 Маршрут` (legend, warnings, map) and `02 Темп і пульс` (chart, zone band), then the privacy note and footer.
 
 ## Voice and Tone
 
-- Коротко, на «ти». «GPS завис на 22:10 — далі ми розподілили дистанцію рівномірно».
-- Помилки: що сталося + що зробити. «Це не схоже на FIT-активність. Спробуй експортувати оригінал зі Strava або Garmin Connect».
+- Short, informal «ти». «GPS завис на 28:17 — далі дистанцію розраховано вздовж маршруту».
+- The jamming is named plainly in the tagline and the tag; the page is for people who train under it.
+- Errors: what happened and what to do. «У цьому файлі точки без часу — це схоже на маршрут, а не на тренування.»
 
 ## Component Patterns
 
-- **Dropzone:** клік або drag. Під час dragover підсвічує рамку `{colors.accent}`. Після вибору одразу парсить файл на сервері (`/api/inspect`) і показує мета-дані або помилку.
-- **Map ↔ Chart sync:** hover або фокус із клавіатури на графіку ставить маркер на карті у відповідну точку. Позиція завжди виражена індексом запису Оригіналу, тому проріджування для рендеру її не зсуває.
-- **Layer toggles:** «Оригінал» / «Виправлений» — кнопки з `aria-pressed`, а не декоративні перемикачі.
-- **Chart performance:** серії прорідуються перед рендером до ≤ 1000 точок (Recharts малює SVG, і 7200 вузлів дають помітний лаг). Проріджена точка зберігає оригінальний індекс запису.
+- **Step reveal:** a step that cannot be answered yet is not rendered at all — never a disabled box. When step 1 is answered, its zone collapses to a summary row, its number turns `{colors.accent}`, the poster headline shrinks to one line, and step 2 appears below; focus moves to step 2's heading.
+- **Dropzone:** click or drag; dragover outlines it in `{colors.accent}`; the file is read by `/api/inspect` straight away and the answer replaces the prompt.
+- **Draw link:** a real link-styled button; present only when the inspection reports a stretch that can be drawn; it opens the entry map.
+- **Map ↔ chart sync, layer toggles, chart thinning:** unchanged (hover or keyboard on the chart moves a marker on the map by record index; toggles are `aria-pressed` buttons; series thinned to ≤ 1000 points keeping their indices).
 
 ## State Patterns
 
-| Стан | Що бачить користувач |
-| --- | --- |
-| Порожньо | Dropzone з підказкою формату |
-| Файл парситься | Скелетон у Dropzone |
-| Помилка файлу | Червона рамка + текст помилки + «Обрати інший» |
-| Обробка | Кнопка зі спінером «Вирівнюю…» |
-| Результат з попередженнями | Callout над картою |
-| Помилка сервера | Toast «Щось пішло не так» + «Спробувати ще» |
+Every state of the first minute (Story 8.3), and what the page says in it. Mockup: [first-screen states](mockups/states-2.html).
+
+| State | What is on screen | What it says |
+| --- | --- | --- |
+| Nothing chosen | Poster block; step 1 only, one dropzone | «Кинь сюди тренування з битим GPS» · «FIT, GPX або TCX з годинника чи зі Strava · звідси беремо час, пульс, каденс» |
+| Original reading | Skeleton inside the same zone; no step 2 | «Читаємо файл…» |
+| Original refused | Zone edge `{colors.danger}`, the code's sentence under it; no step 2 | e.g. «У цьому файлі точки без часу — це схоже на маршрут, а не на тренування.» · «Обрати інший файл» |
+| Original accepted, has a broken stretch | Compact headline; step 1 as a summary row (date · duration · distance · where the GPS broke); step 2 with the route dropzone and the draw link | «Кинь файл маршруту» · «Немає файлу? Домалюй зламану ділянку на карті · 28:17 → кінець» |
+| Original accepted, nothing to draw | As above, without the draw link; one sentence why | e.g. «У цьому файлі немає жодної GPS-позиції, тож домалювати нема від чого.» (the Story 6.3 sentences) |
+| Route chosen (file) | Both steps as summary rows; the repair button appears | «Виправити трек →» |
+| Route drawing | The entry map with its toolbar and stretch chooser (Epic 6–7); confirming repairs from the map | the existing draw strings |
+| Original cleared or replaced | Step 2 and the button disappear; nothing stale stays | back to «Nothing chosen» or «Original reading» |
+| Processing | The button in its working state | «Вирівнюю…» |
+| Result with warnings | Warning callout in `01 Маршрут`, above the map | the code's sentence |
+| Server error | Notice under the button with a retry | «Щось пішло не так» · «Спробувати ще» |
 
 ## Interaction Primitives
 
-- Drag-and-drop, клік, клавіатура (Tab/Enter/Space на Dropzone).
-- Hover, tap і клавіатура на графіку — три рівноправні способи рухати позицію.
+- Drag and drop, click, keyboard (Tab / Enter / Space on a dropzone).
+- Hover, tap and keyboard on the chart — three equal ways to move the position.
 
 ## Accessibility Floor
 
-- Dropzone — `button` з `aria-label`, підтримує клавіатуру.
-- Кольори зон дублюються текстом/легендою (не тільки колір).
-- `prefers-reduced-motion` вимикає анімації.
-- **Карта керується з клавіатури:** стрілки панорамують, є кнопки зуму, маркери старту й фінішу фокусуються, Enter відкриває підпис. Перетягування не може бути єдиним способом рухати карту (WCAG 2.1.1, 2.5.7).
-- **Графік керується з клавіатури:** Tab веде на графік, стрілки рухають позицію по точках, фокус показує значення й підсвічує точку на карті так само, як hover. Є перемикач «Таблиця» — той самий ряд даних у вигляді таблиці для тих, кому графік недоступний.
-- **Перемикачі шарів — справжні кнопки** з `aria-pressed`, видимим фокусом і підписом, що збігається з видимим текстом. Жодна дія не доступна лише через hover.
+- A dropzone is a `button` with an `aria-label`; the answer is a live region.
+- A step that appears is announced: focus moves to its heading, so a screen reader hears «Крок 2 з 2 · Маршрут».
+- The ticker is decorative repetition: it is `aria-hidden`, and the tagline is said once in the header for assistive technology.
+- The hero line and step numbers are decorative (`aria-hidden`); the step label carries the order in words.
+- Slant never touches text people have to read (DESIGN.md, Shapes); scoreboard values stay legible at −8°.
+- Zone colours are doubled by words in a legend; nothing is told by colour alone.
+- No motion is used for dynamism; `prefers-reduced-motion` still switches every transition off globally.
+- Map and chart keyboard support as before (arrows pan, zoom buttons, focusable start and finish; the chart has a table view).
+
+## Responsive & Platform
+
+- **[ASSUMPTION — check at 375 px during the build]** Below 768 px: the poster headline drops to about 44–48 px over two lines; the hero line sits behind the headline at reduced size; a step's number sits above its zone instead of beside it; the scoreboard becomes two by two; slants stay on the button, numbers and step cards; the ticker stays one line and is clipped, never wrapped.
 
 ## Key Flows
 
-**KF-1 (= UJ-1). Ілля, вечір після пробіжки, ноутбук на кухні.**
-1. Відкриває FitFix, бачить дві зони.
-2. Тягне `Run_4k_Chabany.fit` → зона показує «19 лис, 36:02, 3,91 км».
-3. Тягне `FFF.fit` → «Трек: 6,54 км, 659 точок».
-4. «Виправити трек».
-5. **Climax:** hero-картка «3,91 → 6,54 км · 9:13 → 5:30 /км», лаймова лінія на карті, жовта смуга на графіку від 28:24 до кінця з підписом «розраховано».
-6. «Завантажити FIT» → файл `Run_4k_Chabany_fixed.fit`.
+**KF-1. Ілля, evening after a run under jamming, laptop in the kitchen.**
+1. Opens TrackBack: a black poster, «ПОВЕРНИ СВІЙ ТРЕК», one zone.
+2. Drops `Run_5k_Chabany.fit` → the zone reads it; step 1 collapses to «19 лис · 34:26 · 4,79 км · GPS зламався на 28:17».
+3. Step 2 appears: he has the route as a file, drops `Route_6_32km_Kyiv.gpx`.
+4. The lime button appears; «Виправити трек →».
+5. **Climax:** «ТРЕК ПОВЕРНУТО», the scoreboard with ~~4,79~~ **6,36 км** and ~~7:11~~ **5:25 /км** leaning in lime, the lime line on the map with the estimated stretch in amber.
+6. «Завантажити FIT ↓».
+
+**KF-2 [ASSUMPTION — protagonist not narrated by Ілля]. A club runner with no route file.**
+1–2. As above, her original accepted with a broken stretch.
+3. Under the route zone: «Немає файлу? Домалюй зламану ділянку на карті · 41:05 → кінець» — they follow it.
+4. **Climax:** on the entry map they draw the stretch and confirms; the result screen opens straight away.
 
 ## Inspiration & Anti-patterns
 
-- Inspiration: спортивні прилади, екран результату гонки, мінімалізм Linear.
-- Anti-patterns: модалки-візарди на кожен крок, реєстрація перед користю.
+- Inspiration: the poster language of 01cycling.club (structure only), race-result screens, sports instruments.
+- Anti-patterns: wizard modals for each step, sign-up before value, two empty boxes on arrival, animation as a substitute for hierarchy.
