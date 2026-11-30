@@ -128,6 +128,30 @@ public class RepairTests : IDisposable
         AssertAfterSummary(body.GetProperty("after"), expected);
     }
 
+    [Theory]
+    [InlineData("gpx")]
+    [InlineData("tcx")]
+    public async Task An_original_in_gpx_or_tcx_is_repaired_like_the_same_run_in_fit(string format)
+    {
+        var run = SyntheticRun.Create();
+        var (_, track) = Files(run);
+        var text = format == "gpx" ? ActivityExport.ToGpx(run.Original) : ActivityExport.ToTcx(run.Original);
+        var original = Encoding.UTF8.GetBytes(text);
+
+        // The core's own answer for the same bytes: the response quotes it (AD-16).
+        var expected = Repair(original, track);
+
+        using var response = await RepairAsync(original, track);
+        var body = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            expected.Report.RepairedDistanceMeters,
+            body.GetProperty("after").GetProperty("distanceMeters").GetDouble(),
+            1.0);
+        Assert.Equal("running", body.GetProperty("before").GetProperty("sport").GetString());
+    }
+
     [Fact]
     public async Task A_paused_run_states_the_moving_time_the_file_states()
     {

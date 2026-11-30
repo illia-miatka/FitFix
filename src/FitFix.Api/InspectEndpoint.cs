@@ -1,7 +1,7 @@
 using FitFix.Api.Contracts;
 using FitFix.Core;
 using FitFix.Core.Diagnostics;
-using FitFix.Core.Fit;
+using FitFix.Core.Activities;
 using FitFix.Core.Tracks;
 
 namespace FitFix.Api;
@@ -88,7 +88,7 @@ public static class InspectEndpoint
     /// </summary>
     private static Func<Stream, ILogger, object> DescriberFor(string role) => role switch
     {
-        FileRole.Original => static (content, logger) => Describe(FitActivityReader.Read(content), logger),
+        FileRole.Original => static (content, logger) => Describe(ActivityReader.Read(content), logger),
         FileRole.Track => DescribeTrack,
         _ => throw new MalformedArgumentException(
             DiagnosticCodes.InspectRoleInvalid,

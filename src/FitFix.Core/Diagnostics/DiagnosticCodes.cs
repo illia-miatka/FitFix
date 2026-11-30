@@ -72,6 +72,21 @@ public static class DiagnosticCodes
     /// <summary>The FIT file is well-formed but carries no record messages, so it is not an activity.</summary>
     public const string FitHasNoRecords = "FIT_HAS_NO_RECORDS";
 
+    /// <summary>
+    /// The bytes offered as the original are none of the three formats an activity can come in: FIT,
+    /// GPX or TCX (Story 8.2). Also raised over a GPX or TCX that is not well-formed XML.
+    /// </summary>
+    public const string ActivityFormatUnknown = "ACTIVITY_FORMAT_UNKNOWN";
+
+    /// <summary>
+    /// A GPX or TCX offered as the original carries no timestamp on any point, so it has no time to
+    /// keep (Story 8.2) — a route, not an activity. The time is what the original is for.
+    /// </summary>
+    public const string ActivityHasNoTime = "ACTIVITY_HAS_NO_TIME";
+
+    /// <summary>A GPX or TCX offered as the original carries no points at all (Story 8.2).</summary>
+    public const string ActivityHasNoRecords = "ACTIVITY_HAS_NO_RECORDS";
+
     /// <summary>The track file holds fewer than two positioned points, so it has no geometry.</summary>
     public const string TrackTooFewPoints = "TRACK_TOO_FEW_POINTS";
 
@@ -261,6 +276,9 @@ public static class DiagnosticCodes
         [NotAFitFile] = DiagnosticSeverity.Blocking,
         [FitIntegrityFailed] = DiagnosticSeverity.Blocking,
         [FitHasNoRecords] = DiagnosticSeverity.Blocking,
+        [ActivityFormatUnknown] = DiagnosticSeverity.Blocking,
+        [ActivityHasNoTime] = DiagnosticSeverity.Blocking,
+        [ActivityHasNoRecords] = DiagnosticSeverity.Blocking,
         [TrackTooFewPoints] = DiagnosticSeverity.Blocking,
         [TrackWithoutDistinctPoints] = DiagnosticSeverity.Blocking,
         [TrackFormatUnknown] = DiagnosticSeverity.Blocking,

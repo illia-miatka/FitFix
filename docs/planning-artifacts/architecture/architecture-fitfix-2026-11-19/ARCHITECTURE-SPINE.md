@@ -124,6 +124,8 @@ graph LR
 - **Prevents:** перевірка розміру розмазується між оболонкою і ядром; або, навпаки, оболонка відкидає валідний GPX через `Content-Type: application/octet-stream`
 - **Rule:** оболонка перевіряє **лише розмір** (`FITFIX_MAX_UPLOAD_BYTES`, типово 20 МБ) і кількість частин запиту. `Content-Type` і розширення файлу не впливають на рішення нічого не приймати — формат визначає ядро за вмістом. Семантику перевіряє ядро й кидає доменні винятки з кодом (AD-18).
 
+> **AD-13, extended (2026-11-30, Story 8.2):** the original may be a FIT, a GPX or a TCX, decided from the bytes by `FileFormat.Detect` — the one detector the reference track uses too — and read through `ActivityReader`, the one composition every caller (inspection, repair, CLI) goes through (AD-15). An original in no known format is `ACTIVITY_FORMAT_UNKNOWN`; a GPX or TCX whose points carry no time is `ACTIVITY_HAS_NO_TIME` (a route, not an activity); one with no points is `ACTIVITY_HAS_NO_RECORDS`. A GPX or TCX has no timer events, so a pause is where the exporter started a new `trkseg` / a new `Track` inside one `Lap`, and no threshold stands behind it (AD-10). A GPX carries no device distance; a TCX does, and is read like a FIT's.
+
 ### AD-14 — Контракт API пишеться руками
 
 - **Binds:** FR-7…FR-11, `FitFix.Api`, `web/`

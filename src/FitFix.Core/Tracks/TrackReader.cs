@@ -3,7 +3,7 @@ using FitFix.Core.Fit;
 
 namespace FitFix.Core.Tracks;
 
-/// <summary>Формат Еталонного треку, визначений за вмістом файлу.</summary>
+/// <summary>The format of a track or an activity file, decided from its own bytes (AD-13).</summary>
 public enum TrackFormat
 {
     Fit,
@@ -95,25 +95,10 @@ public static class TrackReader
         return ReadReferenceTrack(stream, options);
     }
 
-    private static TrackFormat DetectFormat(Stream stream)
-    {
-        stream.Position = 0;
-        var header = new byte[512];
-        var read = stream.Read(header, 0, header.Length);
-
-        // FIT: байти 8..11 заголовка — ".FIT".
-        if (read >= 12 && header[8] == '.' && header[9] == 'F' && header[10] == 'I' && header[11] == 'T')
-            return TrackFormat.Fit;
-
-        var text = System.Text.Encoding.UTF8.GetString(header, 0, read);
-        if (text.Contains("<gpx", StringComparison.OrdinalIgnoreCase))
-            return TrackFormat.Gpx;
-        if (text.Contains("TrainingCenterDatabase", StringComparison.OrdinalIgnoreCase))
-            return TrackFormat.Tcx;
-
-        throw new InvalidTrackFileException(
+    private static TrackFormat DetectFormat(Stream stream) =>
+        FileFormat.Detect(stream)
+        ?? throw new InvalidTrackFileException(
             DiagnosticCodes.TrackFormatUnknown, "The track format was not recognised; expected FIT, GPX or TCX.");
-    }
 
     private static Stream EnsureSeekable(Stream stream)
     {

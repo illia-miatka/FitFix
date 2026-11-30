@@ -188,15 +188,50 @@ public class InspectTests : IDisposable
         Assert.Equal("running", (await ReadJsonAsync(fit)).GetProperty("sport").GetString());
     }
 
-    [Fact]
-    public async Task A_track_offered_as_the_original_refuses_with_the_cores_own_code()
+    [Theory]
+    [InlineData("gpx")]
+    [InlineData("tcx")]
+    public async Task A_gpx_or_tcx_activity_offered_as_the_original_is_described_like_a_fit(string format)
     {
+        var run = SyntheticRun.Create();
+        var text = format == "gpx" ? ActivityExport.ToGpx(run.Original) : ActivityExport.ToTcx(run.Original);
+        var expected = ActivityExport.AsExported(run.Original, withDistance: format == "tcx");
+
+        using var response = await InspectAsync(Encoding.UTF8.GetBytes(text), FileRole.Original);
+        var body = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("original", body.GetProperty("role").GetString());
+        Assert.Equal("running", body.GetProperty("sport").GetString());
+        Assert.Equal(expected.Records.Count, body.GetProperty("recordCount").GetInt32());
+        Assert.Equal(expected.ElapsedSeconds, body.GetProperty("elapsedSeconds").GetDouble(), 1.0);
+        Assert.True(body.GetProperty("hasPosition").GetBoolean());
+        // A GPX has no device distance, and the answer says so rather than saying zero.
+        Assert.Equal(
+            format == "gpx" ? JsonValueKind.Null : JsonValueKind.Number,
+            body.GetProperty("recordedDistanceMeters").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_route_with_no_time_offered_as_the_original_says_it_has_no_time_to_keep()
+    {
+        // Since Story 8.2 a GPX is a possible original, so what is wrong with a route is what a
+        // route lacks: the time the original is for.
         var gpx = TrackBytes(SyntheticRun.Create(), "gpx", withAltitude: true);
 
         using var response = await InspectAsync(gpx, FileRole.Original);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(DiagnosticCodes.NotAFitFile, await ReadCodeAsync(response));
+        Assert.Equal(DiagnosticCodes.ActivityHasNoTime, await ReadCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task A_file_that_is_no_activity_format_at_all_refuses_with_the_cores_own_code()
+    {
+        using var response = await InspectAsync(Encoding.UTF8.GetBytes("not an activity"), FileRole.Original);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(DiagnosticCodes.ActivityFormatUnknown, await ReadCodeAsync(response));
     }
 
     [Fact]
