@@ -14,7 +14,6 @@ import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
 import { Logo } from './components/Logo';
 import { SiteFooter } from './components/SiteFooter';
-import { SolidarityStrip } from './components/SolidarityStrip';
 import { Notice } from './components/Notice';
 import { PosterLine } from './components/PosterLine';
 import { Step } from './components/Step';
@@ -274,7 +273,6 @@ export function App() {
   if (state.status === 'repaired') {
     return (
       <>
-        <SolidarityStrip />
         <TopBand />
         <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
           <PageHeader />
@@ -316,7 +314,6 @@ export function App() {
 
   return (
     <>
-      <SolidarityStrip />
       <TopBand />
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
         <PageHeader />

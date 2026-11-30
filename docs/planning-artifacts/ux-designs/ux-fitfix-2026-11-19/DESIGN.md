@@ -112,7 +112,7 @@ Anti-references: Strava orange (we are not Strava), a dashboard of twenty widget
 - `accent` means **repaired**: the restored track, the primary action, a positive delta, and the top band. Never decoration elsewhere; no more than about a tenth of the screen apart from the ticker.
 - `original` is always dashed on the map and the chart, and is the colour of a struck-through "before" value on the scoreboard. A series never differs by hue alone: the repaired line is solid, the original dashed, each with a direct label.
 - `estimated` is the estimated zone and only it.
-- **Exception (2026-11-30): the flag of Ukraine.** `ua-blue` and `ua-yellow` for the solidarity strip and the small flag beside the footer line, and nothing else: never data, never a state, never the chart or the map.
+- **Exception (2026-11-30): the flag of Ukraine.** `ua-blue` and `ua-yellow` for the small flag beside the footer line, and nothing else (the thin strip across the top of the page was removed on 2026-11-30, at Ілля's request): never data, never a state, never the chart or the map.
 - Text contrast ≥ 4.5:1 on its surface; `original` on `bg-poster` is about 5.3:1.
 
 ## Typography

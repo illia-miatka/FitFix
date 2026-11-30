@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { SiteFooter } from './SiteFooter';
-import { SolidarityStrip } from './SolidarityStrip';
 import { uk } from '../i18n/uk';
 
 describe('the solidarity footer', () => {
@@ -75,16 +74,5 @@ describe('the build line', () => {
     // Let the refusal be read and acted on before looking: a line that appeared late would pass.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(document.body.textContent).not.toContain(uk.build.label);
-  });
-});
-
-describe('the solidarity strip', () => {
-  it('is decoration: hidden from assistive technology, in the two flag tokens and no colour of its own', () => {
-    const { container } = render(<SolidarityStrip />);
-
-    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelector('.bg-ua-blue')).not.toBeNull();
-    expect(container.querySelector('.bg-ua-yellow')).not.toBeNull();
-    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,8}\b/i);
   });
 });
