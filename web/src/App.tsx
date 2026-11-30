@@ -11,6 +11,7 @@ import type {
 import { Dropzone } from './components/Dropzone';
 import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
+import { Logo } from './components/Logo';
 import { Notice } from './components/Notice';
 import { PrivacyNote } from './components/PrivacyNote';
 import { drawnTrackFile, stretchesOfInspection, type Point } from './drawing';
@@ -255,6 +256,9 @@ export function App() {
   if (state.status === 'repaired') {
     return (
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
+        <header className="mb-section">
+          <Logo />
+        </header>
         <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">
           {uk.result.title}
         </h1>
@@ -285,6 +289,9 @@ export function App() {
 
   return (
     <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
+      <header className="mb-section">
+        <Logo />
+      </header>
       <h1 className="type-display max-w-[20ch] text-3xl text-text md:text-5xl">{uk.hero.title}</h1>
       <p className="mt-gutter max-w-[60ch] text-text-muted">{uk.hero.lede}</p>
 

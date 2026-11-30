@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FitFix">
+  <rect x="1.5" y="1.5" width="61" height="61" rx="16" fill="#14171c" stroke="#262b33" stroke-width="3"/>
+  <path d="M11 47 C16 47 17.5 38 23 34.5" fill="none" stroke="#7c8594" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 8.5"/>
+  <path d="M23 34.5 C33 28 35 43 43.5 34 C47.5 29.5 49 24 52 19" fill="none" stroke="#c8f135" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="52" cy="17" r="5.5" fill="#0b0d10" stroke="#c8f135" stroke-width="3.5"/>
+</svg>
