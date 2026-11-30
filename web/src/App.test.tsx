@@ -86,11 +86,10 @@ describe('the empty state', () => {
     }
   });
 
-  it('says what the service does beside the name, and leaves the green band to its line', () => {
+  it('has no tagline: the green band is a wordless line and the header is the name', () => {
     const { container } = render(<App />);
 
-    expect(screen.getByText(uk.brand.tagline)).toBeInTheDocument();
-    expect(document.querySelector('header')).toHaveTextContent(`TrackBack${uk.brand.tagline}`);
+    expect(document.querySelector('header')).toHaveTextContent(/^TrackBack$/);
 
     // The band at the top is decoration only: no words in it, and hidden from a screen reader.
     const band = container.querySelector('.bg-accent');

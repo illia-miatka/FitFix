@@ -96,7 +96,7 @@ components:
 
 ## Brand & Style
 
-TrackBack repairs workouts whose GPS was jammed. The tagline names the jamming: «РЕБ збиває GPS. Ми повертаємо трек.»
+TrackBack repairs workouts whose GPS was jammed. The page carries no tagline (Ілля, 2026-11-30): the headline «Поверни свій трек» and the tag «Для тих, хто тренується під РЕБ» say it.
 
 **Register (2026-11-30): a poster, not a dashboard.** The first screen and the result read like a sports poster — huge uppercase headlines, a top band, big numbers with tiny labels, hairline dividers, hard black-and-white contrast. The inspiration is the poster language of the Kyiv club site 01cycling.club, taken for its structure only: its colours are not used and nothing is copied. *Reason: Ілля found the earlier page flat — "everything blends, there are no accents" — and wanted dynamism.*
 
@@ -143,7 +143,7 @@ No drop shadows. Depth is `surface` → `surface-raised` and a thin `border`; on
 
 ## Components
 
-- **Top band (2026-11-30, Ілля):** a full-width `accent` band at the very top with no words in it — only a line in `accent-ink` that **runs, crashes and goes on as dots**: a solid line draws left to right, a small glitch spike appears where it breaks, and the rest is a dotted line that reveals itself; then the loop holds and restarts (7 s). It is the product in one gesture. Decoration, `aria-hidden`. The tagline «РЕБ збиває GPS. Ми повертаємо трек.» stands beside the logo in the header, in `body`, muted — the one place the sentence is written.
+- **Top band (2026-11-30, Ілля):** a full-width `accent` band at the very top with no words in it — only a line in `accent-ink` that **runs, crashes and goes on as dots**: a solid line draws left to right, a small glitch spike appears where it breaks, and the rest is a dotted line that reveals itself; then the loop holds and restarts (7 s). It is the product in one gesture. Decoration, `aria-hidden`.
 - **Poster headline:** «ПОВЕРНИ СВІЙ ТРЕК» with the tag «ДЛЯ ТИХ, ХТО ТРЕНУЄТЬСЯ ПІД РЕБ» above; the result uses «ТРЕК ПОВЕРНУТО» with the tag «ГОТОВО · <file name>».
 - **Step:** hairline above, the `label` «КРОК n З 2 · <ROLE>», the number `0n` in `poster` (white while open, `accent` once answered), and the step's content to the right.
 - **Dropzone:** icon tile (lucide `Watch` for the original, `FileUp` for the route), title, formats and role in one line, upload glyph. Dragover outlines it in `accent`; a refusal turns the edge `danger` with the sentence under it.

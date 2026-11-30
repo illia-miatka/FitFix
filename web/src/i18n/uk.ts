@@ -243,12 +243,6 @@ export const uk = {
     ],
   },
 
-  /** The name is not a string (it is `Logo` and `<title>`); what sits beside it is. */
-  brand: {
-    /** What the service does, in the words of the people it is for: the jamming is named, not hidden. */
-    tagline: 'РЕБ збиває GPS. Ми повертаємо трек.',
-  },
-
   /**
    * The first screen asks one thing at a time (Story 8.4): the original, then the route. Each step
    * is labelled in words, so the big number beside it can stay decorative.

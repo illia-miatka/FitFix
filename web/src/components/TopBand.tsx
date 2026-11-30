@@ -1,7 +1,7 @@
 /**
  * The lime band at the top of the page (DESIGN.md, Components): a line that runs, crashes and goes
- * on as dots — the product in one gesture, a track that breaks and is picked up again. No words:
- * the tagline stands beside the logo. This is the one thing on the page that moves, by Ілля's
+ * on as dots — the product in one gesture, a track that breaks and is picked up again. No words.
+ * This is the one thing on the page that moves, by Ілля's
  * choice (2026-11-30); everything else gets its energy from contrast and slant.
  *
  * Decoration only, so it is hidden from assistive technology; under `prefers-reduced-motion` it is
