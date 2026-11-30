@@ -63,6 +63,7 @@ Anti-references: помаранчевий Strava-брендинг (ми не Str
 
 ## Colors
 
+- **Exception (2026-11-30): the flag of Ukraine.** Two tokens, `ua-blue` `#0057B7` and `ua-yellow` `#FFD700`, for the solidarity strip at the top of the page and the small flag beside the footer line, and nothing else: never data, never a state, never the chart or the map. The service is for people who train under alarms and under electronic warfare, and the page says so.
 - `accent` використовується тільки для Відновленого треку, головної CTA і позитивних дельт. Не більше 10 % площі екрана.
 - `original` — завжди пунктиром, щоб битий трек читався як «чернетка». Це стосується і карти, і графіка: серії **ніколи** не відрізняються лише відтінком — виправлена лінія суцільна, оригінальна пунктирна, і кожна має прямий підпис.
 - `estimated` — тільки для Розрахованої зони (смуга на графіку, сегмент на карті, бейдж).

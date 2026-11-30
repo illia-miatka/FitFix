@@ -35,6 +35,10 @@
   --color-heart: #ff5c7a;
   --color-danger: #ff5c5c;
   --color-info: #5cc8ff;
+  /* The colours of the flag of Ukraine: the solidarity strip and the flag beside the footer line,
+     and nothing else. Never data, never a state, never part of the chart or the map (DESIGN.md). */
+  --color-ua-blue: #0057b7;
+  --color-ua-yellow: #ffd700;
 
   /* --- Radii: large on cards and dropzones, pill on buttons and badges. --- */
   --radius-sm: 8px;

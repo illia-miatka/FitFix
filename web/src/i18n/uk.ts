@@ -235,6 +235,18 @@ export const uk = {
     ],
   },
 
+  /**
+   * Why this service exists, said once at the foot of the page. A hook for the people it is for:
+   * the athletes who train under alarms and under electronic warfare that makes a GPS lie.
+   */
+  solidarity: {
+    line: 'Зроблено в Україні — для тих, хто тренується попри тривоги, обстріли й РЕБ, через які GPS бреше.',
+    slogan: 'Слава Україні!',
+    support: 'Підтримати Україну',
+    /** The name of the place `support` leads to: the state's own fundraising platform. */
+    supportTarget: 'United24',
+  },
+
   /** The way in with no route file (Story 6.2): draw the broken stretch on a map instead. */
   entry: {
     draw: 'Немає треку — домалювати зламану ділянку на карті',
