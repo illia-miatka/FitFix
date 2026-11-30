@@ -7,6 +7,7 @@ import { Dropzone } from './components/Dropzone';
 import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
 import { Notice } from './components/Notice';
+import { PrivacyNote } from './components/PrivacyNote';
 import { drawnTrackFile, stretchesOfInspection, type Point } from './drawing';
 import { codeText } from './errors';
 import { uk } from './i18n/uk';
@@ -246,6 +247,8 @@ export function App() {
             />
           </Suspense>
         </div>
+
+        <PrivacyNote texts={uk.privacy} />
       </main>
     );
   }
@@ -369,6 +372,8 @@ export function App() {
       <div className="mt-section">
         <HowItWorks title={uk.howItWorks.title} steps={uk.howItWorks.steps} />
       </div>
+
+      <PrivacyNote texts={uk.privacy} />
     </main>
   );
 }
