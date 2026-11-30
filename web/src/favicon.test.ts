@@ -38,6 +38,6 @@ describe('the favicon', () => {
 
   it('names itself, as an image with a label', () => {
     expect(favicon).toContain('role="img"');
-    expect(favicon).toContain('aria-label="FitFix"');
+    expect(favicon).toContain('aria-label="TrackBack"');
   });
 });

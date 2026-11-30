@@ -1,4 +1,6 @@
-# FitFix
+# TrackBack
+
+> Раніше FitFix. Репозиторій, проєкти й простори імен у коді лишаються `FitFix.*`: змінилось те, що бачить відвідувач.
 
 Виправляє тренування з битим GPS: час і сенсори з оригіналу (FIT, GPX або TCX) + геометрія з правильного треку (FIT/GPX/TCX) → коректний FIT для Strava.
 
@@ -51,7 +53,7 @@ GPS завис на:      21:36
 | Шлях | Що це |
 |---|---|
 | `src/FitFix.Core` | Ядро: геометрія, вирівнювання, читання/запис FIT, читачі оригіналу й треку в GPX і TCX |
-| `src/FitFix.Cli` | CLI `fitfix repair` |
+| `src/FitFix.Cli` | CLI `trackback repair` |
 | `src/FitFix.Api` | Minimal API: `/api/inspect`, `/api/repair`, контракт відмов, зібраний фронт із `wwwroot` |
 | `web/` | Фронтенд: React 19 + Vite + Tailwind 4, словник `src/i18n/uk.ts` |
 | `Dockerfile`, `compose.yaml` | Один образ: фронт збирається в Node, API публікується в SDK, працює на `aspnet:10.0-alpine` без root і з read-only ФС |

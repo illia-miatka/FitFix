@@ -217,7 +217,7 @@ export const uk = {
     ],
     contact: 'Щось не так або є питання —',
     contactLabel: 'напиши в issues',
-    contactHref: 'https://github.com/illia-miatka/FitFix/issues',
+    contactHref: 'https://github.com/illia-miatka/TrackBack/issues',
     mapIssue: 'Помилка на самій карті — стежка не та, назва неправильна —',
     mapIssueLabel: 'повідом OpenStreetMap',
     mapIssueHref: 'https://www.openstreetmap.org/fixthemap',
@@ -239,6 +239,12 @@ export const uk = {
         body: 'Заливаєш у Strava — дистанція й темп нарешті правдиві. Файли ніде не зберігаються.',
       },
     ],
+  },
+
+  /** The name is not a string (it is `Logo` and `<title>`); what sits beside it is. */
+  brand: {
+    /** What the service does, in the words of the people it is for: the jamming is named, not hidden. */
+    tagline: 'РЕБ збиває GPS. Ми повертаємо трек.',
   },
 
   /**

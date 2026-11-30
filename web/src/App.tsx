@@ -261,8 +261,11 @@ export function App() {
       <>
         <SolidarityStrip />
         <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-          <header className="mb-section border-b border-border pb-gutter">
+          <header className="mb-section flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
             <Logo />
+            <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
+              {uk.brand.tagline}
+            </p>
           </header>
           <h1 className="type-display balance max-w-[20ch] text-3xl text-text md:text-5xl">
             {uk.result.title}
@@ -298,8 +301,11 @@ export function App() {
     <>
       <SolidarityStrip />
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-section">
-        <header className="mb-section border-b border-border pb-gutter">
+        <header className="mb-section flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
           <Logo />
+          <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
+            {uk.brand.tagline}
+          </p>
         </header>
         <div className="grid grid-cols-1 items-center gap-gutter md:grid-cols-[1.4fr_1fr]">
           <div>
