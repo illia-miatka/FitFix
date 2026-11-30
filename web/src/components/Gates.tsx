@@ -60,14 +60,14 @@ function Failure({ message }: { readonly message: string | null }) {
  * two seconds, and two readings of one repair are two numbers free to disagree (AD-16).
  */
 export function FragmentGate({
-  span,
+  spans,
   texts,
   units,
   onConfirm,
   onUseWholeRoute,
   codes,
 }: {
-  readonly span: RedrawnSpan | null;
+  readonly spans: readonly RedrawnSpan[];
   readonly texts: ResultTexts;
   readonly units: UnitTexts;
   readonly onConfirm: () => Promise<CoverageAnswer>;
@@ -81,9 +81,9 @@ export function FragmentGate({
 
   return (
     <div className="mt-gutter rounded-md border border-border bg-surface p-gutter">
-      {/* Null only if an answer carried the warning without the span, which the core does not
+      {/* Empty only if an answer carried the warning without a span, which the core does not
           produce: the question is still asked, with the words of the warning above. */}
-      {span !== null && <RedrawnStretch span={span} texts={texts} units={units} />}
+      {spans.length > 0 && <RedrawnStretch spans={spans} texts={texts} units={units} />}
 
       <p className="mt-gutter text-sm text-text-muted">{texts.withheld}</p>
 
@@ -239,29 +239,33 @@ export function FarTrackGate({
 }
 
 /**
- * The stretch a fragment redrew: its first and last second, and the metres the fragment drew
- * there (AD-27). One place states it, so the question that asks about the stretch and the result
+ * Every stretch a fragment redrew, in the order they are run: each one's first and last second, and
+ * the metres the fragment drew there (AD-27). One place states them, so the question that asks about the stretch and the result
  * that answers for it cannot word the same span two ways. The label is the dictionary's; the
  * numbers come from the answer and are never part of a sentence (AD-14).
  */
 export function RedrawnStretch({
-  span,
+  spans,
   texts,
   units,
 }: {
-  readonly span: RedrawnSpan;
+  readonly spans: readonly RedrawnSpan[];
   readonly texts: ResultTexts;
   readonly units: UnitTexts;
 }) {
   return (
     <dl>
-      <dt className="text-sm text-text-muted">{texts.redrawn}</dt>
-      <dd className="mt-2 flex flex-wrap items-baseline gap-2">
-        <span className="type-metric text-estimated">
-          {`${duration(span.fromSeconds)}–${duration(span.toSeconds)}`}
-        </span>
-        <span className="text-text-muted">{kilometres(span.distanceMeters, units)}</span>
-      </dd>
+      <dt className="text-sm text-text-muted">
+        {spans.length > 1 ? texts.redrawnMany : texts.redrawn}
+      </dt>
+      {spans.map((span) => (
+        <dd key={span.fromSeconds} className="mt-2 flex flex-wrap items-baseline gap-2">
+          <span className="type-metric text-estimated">
+            {`${duration(span.fromSeconds)}–${duration(span.toSeconds)}`}
+          </span>
+          <span className="text-text-muted">{kilometres(span.distanceMeters, units)}</span>
+        </dd>
+      ))}
     </dl>
   );
 }
