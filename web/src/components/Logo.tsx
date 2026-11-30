@@ -7,8 +7,13 @@
  */
 export function Logo({ className }: { readonly className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-3 ${className ?? ''}`}>
-      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" className="size-10 shrink-0">
+    <span className={`inline-flex items-center gap-3 md:gap-4 ${className ?? ''}`}>
+      <svg
+        viewBox="0 0 64 64"
+        aria-hidden="true"
+        focusable="false"
+        className="size-12 shrink-0 md:size-14"
+      >
         <rect
           x="1.5"
           y="1.5"
@@ -36,7 +41,7 @@ export function Logo({ className }: { readonly className?: string }) {
         />
         <circle cx="52" cy="17" r="5.5" className="fill-bg stroke-accent" strokeWidth="3.5" />
       </svg>
-      <span className="type-display text-2xl tracking-tight text-text">
+      <span className="type-display text-3xl tracking-tight text-text md:text-4xl">
         Fit<span className="text-accent">Fix</span>
       </span>
     </span>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
+import { Route, Upload, Watch } from 'lucide-react';
 
 import type {
   InspectOutcome,
@@ -176,9 +177,17 @@ export function Dropzone({
             : 'border-border hover:border-text-muted'
         }`}
       >
-        <span className="type-display text-base text-text">{texts.title}</span>
+        {/* Decorative: the title beside it says which file this is. */}
+        <span
+          aria-hidden="true"
+          className="mb-2 flex size-12 items-center justify-center rounded-md bg-surface-raised text-text-muted"
+        >
+          {role === 'original' ? <Watch className="size-6" /> : <Route className="size-6" />}
+        </span>
+        <span className="type-display text-lg text-text">{texts.title}</span>
         <span className="text-sm text-text-muted">{texts.role}</span>
-        <span id={promptId} className="mt-4 text-sm text-text-muted">
+        <span id={promptId} className="mt-4 flex items-center gap-2 text-sm text-text-muted">
+          <Upload aria-hidden="true" className="size-4 shrink-0" />
           {file === null ? `${texts.prompt} · ${texts.hint}` : inspection.another}
         </span>
       </button>

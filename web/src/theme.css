@@ -100,6 +100,15 @@
     font-size: 15px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+    /* The page's one piece of depth: a soft light from the top corner, made of the raised surface
+       colour so it stays neutral. Never the accent — the accent means "repaired". Drawn on the
+       body, so it fades out on its own instead of ending at the edge of the content column. */
+    background-image: radial-gradient(
+      ellipse 60% 40% at 85% 0%,
+      var(--color-surface-raised),
+      transparent 70%
+    );
+    background-repeat: no-repeat;
   }
 
   /* Depth comes from surface → surface-raised and a thin border, never from a drop shadow,
@@ -125,6 +134,11 @@
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Headings break into even lines instead of leaving one word alone on the last. */
+.balance {
+  text-wrap: balance;
 }
 
 /*

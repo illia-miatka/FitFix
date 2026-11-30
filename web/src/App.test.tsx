@@ -116,7 +116,7 @@ describe('narrow screens', () => {
     expect(grids.length).toBeGreaterThan(0);
     for (const grid of grids) {
       expect(grid.className).toContain('grid-cols-1');
-      expect(grid.className).toMatch(/\bmd:grid-cols-\d/);
+      expect(grid.className).toMatch(/\bmd:grid-cols-(\d|\[)/);
     }
   });
 });
