@@ -47,6 +47,14 @@ WORKDIR /app
 
 COPY --from=api /publish/ ./
 
+# Which build this is (Story 8.1): the short commit and the day, from build arguments the deploy
+# workflow gives and a plain `docker build` does not. Empty is how a local image says nothing;
+# the service then states no build instead of a made-up one, and the footer says "local build".
+ARG APP_VERSION=
+ARG BUILD_DATE=
+ENV FITFIX_VERSION=$APP_VERSION \
+    FITFIX_BUILT_ON=$BUILD_DATE
+
 # wwwroot is the web root by convention (Microsoft.NET.Sdk.Web) and the only place the service
 # looks for a page. Without it every path answers ROUTE_NOT_FOUND, which is exactly what a
 # checkout nobody built the frontend in does.

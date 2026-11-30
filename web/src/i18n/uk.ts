@@ -247,6 +247,13 @@ export const uk = {
     supportTarget: 'United24',
   },
 
+  /** Which build the page is served by (Story 8.1), at the foot, in a bug report's words. */
+  build: {
+    label: 'Версія',
+    /** A run that was not built as the image: no commit is known, and none is invented. */
+    local: 'локальна збірка',
+  },
+
   /** The way in with no route file (Story 6.2): draw the broken stretch on a map instead. */
   entry: {
     draw: 'Немає треку — домалювати зламану ділянку на карті',

@@ -64,8 +64,13 @@ build an arm64 image, push it happily, and the deployment would fail with an arc
 that says nothing about your laptop.
 
 ```bash
-docker build --platform linux/amd64 --tag "$REGION-docker.pkg.dev/$PROJECT_ID/fitfix/fitfix:$IMAGE_TAG" .
+docker build --platform linux/amd64 --build-arg "APP_VERSION=$IMAGE_TAG" --build-arg "BUILD_DATE=$(date -u +%F)" --tag "$REGION-docker.pkg.dev/$PROJECT_ID/fitfix/fitfix:$IMAGE_TAG" .
 ```
+
+The two build arguments are what the page's footer shows ("Версія: 44e3ef3 · 2026-11-30") and what
+`/health` states as `version` and `builtOn`. The deploy workflow passes the short commit and the
+day itself; without them an image says nothing, and the footer reads "local build". Use the short
+commit as `IMAGE_TAG`, so the tag, `/health` and a bug report all name the same thing.
 
 ```bash
 docker push "$REGION-docker.pkg.dev/$PROJECT_ID/fitfix/fitfix:$IMAGE_TAG"

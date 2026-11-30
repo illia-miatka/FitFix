@@ -294,7 +294,8 @@ public static class FitFixApi
         // bodiless 504, which the handler above turns into REQUEST_TIMED_OUT.
         app.UseRequestTimeouts();
 
-        app.MapGet("/health", () => Results.Ok(new HealthResponse("ok")));
+        var build = BuildInfo.From(app.Configuration);
+        app.MapGet("/health", () => Results.Ok(new HealthResponse("ok", build.Version, build.BuiltOn)));
 
         // Story 2.2. Its own refusals travel through the handler above like every other, so the
         // endpoint states what is wrong with a code and never writes a status of its own.
