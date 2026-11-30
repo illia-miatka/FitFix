@@ -239,3 +239,10 @@ Append-only: add entries, never rewrite existing ones.
   summary: Resolved: the inspection/repair disagreement of `epic-6-retro-2026-11-29.md` is closed by `GpsFreezes`, read by both.
   evidence: The whole-track repair of the real 5 km pair now reports GPS_STALL_DETECTED and estimates from the break to the end; the pinned distance moved from 6324.23 m to 6362.12 m on purpose. A distance that stops mid-run and resumes is treated the same way (its positions anchor nothing); no real file shows that case yet.
 
+
+## Infrastructure as code (raised 2026-11-30, not decided)
+
+- **summary:** Describe the Google Cloud setup in code (OpenTofu or Terraform) instead of by hand.
+- **evidence:** The platform is set up by commands from the runbook; renaming the repository broke the Workload Identity condition and the fix was a manual `gcloud` session. The budget alert was never created. A Firestore counter (story 8.6, deferred) would add one more hand-made resource.
+- **sketch:** an `infra/` folder with the API enablement, Artifact Registry, the deploying service account and its roles, the Workload Identity pool and provider with the repository condition, the budget alert and the Cloud Run service shell (the image stays the workflow's job). State in a hand-made Cloud Storage bucket; existing resources imported once; `apply` run by Ілля, never by CI. OpenTofu preferred for its licence; the files are the same for Terraform. Nothing is created in the cloud by Claude.
+- **decision needed:** whether to do it, and whether before or after anything that adds infrastructure.

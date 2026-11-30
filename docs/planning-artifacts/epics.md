@@ -1230,6 +1230,8 @@ So that I trust it with my run.
 
 ### Story 8.6: The service remembers its totals
 
+*Deferred by Ілля on 2026-11-30; stays in the backlog, not scheduled. What was on the table when it was set aside: the only decision it needs is an amendment of AD-3 ("no file or data about a person is stored; one aggregate counter is allowed"). Cheapest honest option: a single Firestore document with an atomic `+1` per successful repair — about 5 % of the free daily write quota at 1000 repairs a day, effectively free (Google's own pages, to be confirmed for europe-central2). A logs-based Cloud Monitoring metric was the alternative. If it is picked up again, define the Firestore database and its access in infrastructure code from the start (see the infrastructure-as-code idea below).*
+
 As the person running the service,
 I want it to keep a few honest totals between requests,
 So that the page can say what it has done.
