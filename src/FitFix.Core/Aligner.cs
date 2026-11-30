@@ -374,7 +374,23 @@ public static class Aligner
         // Nothing to attach to. An original without a position of its own has only its time, and
         // laying the whole track over that time is what the whole-track mechanism already does.
         if (!original.HasPosition || original.ElapsedSeconds <= 0)
-            return null;
+        {
+            // Several drawn stretches are a fragment by what they are, so there is no whole-track
+            // mechanism to fall back on, and laying them end to end over the activity's time would
+            // be nonsense dressed as a result (Story 7.1).
+            return track.Parts.Count > 1
+                ? throw new MalformedArgumentException(
+                    DiagnosticCodes.TrackAttachesNowhere,
+                    $"The activity holds no position of its own, so none of the {track.Parts.Count} "
+                        + $"drawn stretches of the track has a place to attach to ('{nameof(track)}').")
+                : null;
+        }
+
+        // A track drawn as several stretches is a fragment by what it is, not by how long it is: the
+        // athlete drew each of them for a stretch of the run they could not otherwise account for
+        // (Story 7.1). Each part attaches by its own two ends, in the order they are run.
+        if (track.Parts.Count > 1)
+            return AttachingParts(original, asRecorded, track, options);
 
         // A track is a fragment when it is materially shorter than the distance the activity
         // measured for itself (AD-27). The device's own figure first — it is the activity's own
@@ -397,19 +413,12 @@ public static class Aligner
         var freezes = GpsFreezes.Find(asRecorded, options);
         double? stallAt = freezes.Count > 0 ? freezes[0].FromSeconds : null;
 
-        // The positions a fragment may attach to: the Original's own, minus the ones the stall
-        // detector has already disbelieved (AD-25). A frozen watch must not offer the place its
-        // freezing invented as the end of a fragment.
-        var positions = original.Records
-            .Where(record => record.Position is not null)
-            .Select(record => (Seconds: original.SecondsFromStart(record), record.Position!.Value))
-            .Where(position => !GpsFreezes.Covers(freezes, position.Seconds, original.ElapsedSeconds))
-            .ToArray();
+        var positions = AttachablePositions(original, freezes);
 
         var heads = Matches(positions, track.Points[0], options.TrackEndAttachmentMeters);
         var tails = Matches(positions, track.Points[^1], options.TrackEndAttachmentMeters);
 
-        var span = Choose(heads, tails, original, track, options)
+        var span = Choose(heads, tails, original, track.Length, 0, options)
             ?? throw new MalformedArgumentException(
                 DiagnosticCodes.TrackAttachesNowhere,
                 $"The {track.Length:F0} m track is shorter than the {own:F0} m this activity "
@@ -424,34 +433,116 @@ public static class Aligner
         if (outside < options.EstimatedZoneGapSeconds)
             return null;
 
-        var anchors = new List<Anchor>
-        {
-            new(span.FromSeconds, 0, span.FromDeviationMeters),
-            new(span.ToSeconds, track.Length, span.ToDeviationMeters)
-        };
+        return FragmentAlignment([(span, track.Parts[0])], track, original, stallAt);
+    }
 
-        // The tiling AD-27 asks for, and the one thing that makes a fragment a fragment: estimated
-        // between the two attach times, measured on either side of them, whatever the anchors'
-        // spacing. The gap rule of the whole-track tiling has nothing to say here — two anchors a
-        // minute apart bound the failure rather than describing a measured minute.
+    /// <summary>
+    /// The positions a fragment may attach to: the Original's own, minus the ones the stall
+    /// detector has already disbelieved (AD-25). A frozen watch must not offer the place its
+    /// freezing invented as the end of a fragment.
+    /// </summary>
+    private static (double Seconds, GeoPoint Position)[] AttachablePositions(
+        OriginalActivity original,
+        IReadOnlyList<FrozenSpan> freezes) =>
+        original.Records
+            .Where(record => record.Position is not null)
+            .Select(record => (Seconds: original.SecondsFromStart(record), record.Position!.Value))
+            .Where(position => !GpsFreezes.Covers(freezes, position.Seconds, original.ElapsedSeconds))
+            .ToArray();
+
+    /// <summary>
+    /// A fragment drawn as several stretches (Story 7.1): each part is attached by
+    /// <see cref="AttachingFragment"/>'s own rules, one after the other in the order they are run,
+    /// and each may only claim seconds from where the one before it ended. A part that finds no
+    /// place after that is a refusal naming it, never a guess: the parts cannot overlap and cannot
+    /// come out of the order they were drawn in. The choice is greedy — a part takes the pair that
+    /// accounts best for itself — which is the right answer for stretches the activity itself shows
+    /// as separate failures.
+    /// </summary>
+    private static Alignment AttachingParts(
+        OriginalActivity original,
+        OriginalActivity asRecorded,
+        ReferenceTrack track,
+        AlignmentOptions options)
+    {
+        var freezes = GpsFreezes.Find(asRecorded, options);
+        double? stallAt = freezes.Count > 0 ? freezes[0].FromSeconds : null;
+        var positions = AttachablePositions(original, freezes);
+
+        var attached = new List<(FragmentSpan Span, TrackPart Part)>();
+        var notBefore = 0.0;
+
+        for (var k = 0; k < track.Parts.Count; k++)
+        {
+            var part = track.Parts[k];
+            var available = positions.Where(position => position.Seconds >= notBefore).ToArray();
+            var heads = Matches(available, track.Points[part.FirstPointIndex], options.TrackEndAttachmentMeters);
+            var tails = Matches(available, track.Points[part.LastPointIndex], options.TrackEndAttachmentMeters);
+
+            var span = Choose(heads, tails, original, part.Length, notBefore, options)
+                ?? throw new MalformedArgumentException(
+                    DiagnosticCodes.TrackAttachesNowhere,
+                    $"Part {k + 1} of {track.Parts.Count} of the track, {part.Length:F0} m long, matches no "
+                        + $"place on the activity after second {notBefore:F0}, where the part before it "
+                        + $"ended, within {options.TrackEndAttachmentMeters:F0} m of both its ends in the "
+                        + $"order they would have to be run ('{nameof(track)}').");
+
+            attached.Add((span, part));
+            notBefore = span.ToSeconds;
+        }
+
+        return FragmentAlignment(attached, track, original, stallAt);
+    }
+
+    /// <summary>
+    /// The complete alignment of the attached spans, one anchor pair each and the tiling AD-27 asks
+    /// for: estimated across each span, measured everywhere between and outside them, whatever the
+    /// anchors' spacing. The gap rule of the whole-track tiling has nothing to say here — two anchors
+    /// a minute apart bound the failure rather than describing a measured minute.
+    /// </summary>
+    private static Alignment FragmentAlignment(
+        IReadOnlyList<(FragmentSpan Span, TrackPart Part)> attached,
+        ReferenceTrack track,
+        OriginalActivity original,
+        double? stallAt)
+    {
+        var anchors = new List<Anchor>();
         var zones = new List<TrustZone>();
-        Append(zones, ZoneKind.Measured, 0, span.FromSeconds);
-        Append(zones, ZoneKind.Estimated, span.FromSeconds, span.ToSeconds);
-        Append(zones, ZoneKind.Measured, span.ToSeconds, original.ElapsedSeconds);
+        var spans = new List<TrackReach>();
+        var seconds = 0.0;
+
+        foreach (var (span, part) in attached)
+        {
+            anchors.Add(new Anchor(span.FromSeconds, part.StartDistance, span.FromDeviationMeters));
+            anchors.Add(new Anchor(span.ToSeconds, part.EndDistance, span.ToDeviationMeters));
+
+            Append(zones, ZoneKind.Measured, seconds, span.FromSeconds);
+            Append(zones, ZoneKind.Estimated, span.FromSeconds, span.ToSeconds);
+            seconds = span.ToSeconds;
+
+            spans.Add(new TrackReach(
+                OpensAtTrackStart: span.FromSeconds <= 0,
+                ClosesAtTrackEnd: span.ToSeconds >= original.ElapsedSeconds,
+                span.FromSeconds,
+                span.ToSeconds));
+        }
+
+        Append(zones, ZoneKind.Measured, seconds, original.ElapsedSeconds);
 
         return new Alignment
         {
             Anchors = anchors,
             Reach = new TrackReach(
-                OpensAtTrackStart: span.FromSeconds <= 0,
-                ClosesAtTrackEnd: span.ToSeconds >= original.ElapsedSeconds,
-                span.FromSeconds,
-                span.ToSeconds),
+                spans[0].OpensAtTrackStart,
+                spans[^1].ClosesAtTrackEnd,
+                spans[0].FromSeconds,
+                spans[^1].ToSeconds),
+            Spans = spans,
             Zones = zones,
-            MeasuredUntilSeconds = span.ToSeconds,
+            MeasuredUntilSeconds = spans[^1].ToSeconds,
             MeasuredDistanceMeters = track.Length,
             GpsStallAtSeconds = stallAt,
-            // No FEW_ANCHORS: two anchors are all a fragment has by design, and most of this
+            // No FEW_ANCHORS: two anchors a stretch are all a fragment has by design, and most of this
             // activity's distance is measured rather than estimated — the warning would be false.
             Warnings = stallAt is null ? [] : [DiagnosticCodes.GpsStallDetected]
         };
@@ -533,7 +624,8 @@ public static class Aligner
         List<EndpointMatch> heads,
         List<EndpointMatch> tails,
         OriginalActivity original,
-        ReferenceTrack track,
+        double fragmentLength,
+        double notBefore,
         AlignmentOptions options)
     {
         var candidates = new List<FragmentSpan>();
@@ -557,11 +649,11 @@ public static class Aligner
             foreach (var head in heads)
                 candidates.Add(new FragmentSpan(head.Seconds, elapsed, head.DeviationMeters, 0));
             foreach (var tail in tails)
-                candidates.Add(new FragmentSpan(0, tail.Seconds, 0, tail.DeviationMeters));
+                candidates.Add(new FragmentSpan(notBefore, tail.Seconds, 0, tail.DeviationMeters));
         }
 
         return candidates
-            .Where(span => Reachable(span, original, track, options))
+            .Where(span => Reachable(span, original, fragmentLength, options))
             .OrderByDescending(span => Unaccounted(span, original))
             .ThenBy(span => span.FromDeviationMeters + span.ToDeviationMeters)
             .ThenBy(span => span.FromSeconds)
@@ -585,7 +677,7 @@ public static class Aligner
     private static bool Reachable(
         FragmentSpan span,
         OriginalActivity original,
-        ReferenceTrack track,
+        double fragmentLength,
         AlignmentOptions options)
     {
         var moving = original.MovingSecondsFromStart(span.ToSeconds)
@@ -593,11 +685,11 @@ public static class Aligner
 
         if (moving <= 0)
             return false;
-        if (track.Length > options.MaxSpeedMetersPerSecond * moving + options.SpeedToleranceMeters)
+        if (fragmentLength > options.MaxSpeedMetersPerSecond * moving + options.SpeedToleranceMeters)
             return false;
 
         return moving < options.LongGapSeconds
-            || track.Length / moving >= options.LongGapMinSpeedMetersPerSecond;
+            || fragmentLength / moving >= options.LongGapMinSpeedMetersPerSecond;
     }
 
     /// <summary>

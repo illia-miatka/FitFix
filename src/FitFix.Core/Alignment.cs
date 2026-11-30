@@ -77,6 +77,21 @@ public sealed class Alignment
     /// </summary>
     public required TrackReach Reach { get; init; }
 
+    private readonly IReadOnlyList<TrackReach>? _spans;
+
+    /// <summary>
+    /// Every span the track reached into the activity, in the order they are run (Story 7.1): one
+    /// for a whole track and for a fragment of one stretch, several for a fragment drawn as several.
+    /// <see cref="Reach"/> is their envelope — from the first one's start to the last one's end — and
+    /// says where the track begins and ends; this is what says where it holds nothing in between, which
+    /// the smoothing and the geometry of a blind second have to know.
+    /// </summary>
+    public IReadOnlyList<TrackReach> Spans
+    {
+        get => _spans ?? [Reach];
+        init => _spans = value;
+    }
+
     /// <summary>
     /// Which stretches of the activity the position was measured over and which were interpolated,
     /// in time order, tiling the alignment's own span exactly once — no gap, no overlap, and no two

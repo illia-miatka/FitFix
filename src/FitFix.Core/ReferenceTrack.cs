@@ -2,6 +2,21 @@ using FitFix.Core.Diagnostics;
 
 namespace FitFix.Core;
 
+/// <summary>
+/// One part of a reference track built from several (Story 7.1): where its first and last points
+/// sit in the track's own point list, and the cumulative distance at each. A track of one part has
+/// one of these covering all of it.
+/// </summary>
+public readonly record struct TrackPart(
+    int FirstPointIndex,
+    int LastPointIndex,
+    double StartDistance,
+    double EndDistance)
+{
+    /// <summary>The part's own length, m.</summary>
+    public double Length => EndDistance - StartDistance;
+}
+
 /// <summary>Позиція вздовж Еталонного треку на заданій кумулятивній дистанції.</summary>
 public readonly record struct TrackPosition(GeoPoint Position, double? Altitude);
 
@@ -14,6 +29,7 @@ public sealed class ReferenceTrack
     private readonly GeoPoint[] _points;
     private readonly double?[] _altitudes;
     private readonly double[] _cumulative;
+    private readonly TrackPart[] _parts;
 
     // The box of each segment, so a scan over the whole track can rule a segment out without the
     // trigonometry of projecting on it. A point outside a segment's box is at least as far from the
@@ -23,11 +39,12 @@ public sealed class ReferenceTrack
     private readonly double[] _minLongitude;
     private readonly double[] _maxLongitude;
 
-    private ReferenceTrack(GeoPoint[] points, double?[] altitudes, double[] cumulative)
+    private ReferenceTrack(GeoPoint[] points, double?[] altitudes, double[] cumulative, TrackPart[] parts)
     {
         _points = points;
         _altitudes = altitudes;
         _cumulative = cumulative;
+        _parts = parts;
         HasAltitude = altitudes.Any(altitude => altitude is not null);
 
         var segments = points.Length - 1;
@@ -52,6 +69,13 @@ public sealed class ReferenceTrack
     /// </summary>
     public bool HasAltitude { get; }
 
+    /// <summary>
+    /// The parts the track was built from, in the order they are run. One for every track that is a
+    /// single line, which is every track a file holds; several only for a fragment drawn as several
+    /// stretches, each attached to the activity by its own two ends (Story 7.1, AD-27).
+    /// </summary>
+    public IReadOnlyList<TrackPart> Parts => _parts;
+
     public IReadOnlyList<GeoPoint> Points => _points;
     public IReadOnlyList<double> Cumulative => _cumulative;
 
@@ -73,16 +97,7 @@ public sealed class ReferenceTrack
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(options);
 
-        var points = new List<GeoPoint>();
-        var altitudes = new List<double?>();
-
-        foreach (var point in source)
-        {
-            if (points.Count > 0 && Geo.Distance(point.Position, points[^1]) <= options.TrackMinSpacingMeters)
-                continue;
-            points.Add(point.Position);
-            altitudes.Add(point.Altitude);
-        }
+        var (points, altitudes) = Deduplicated(source, options);
 
         // User data, so it carries a code rather than surfacing as an argument error (AD-18).
         // Its own code: the points existed and collapsed into one place, which is not the
@@ -96,7 +111,77 @@ public sealed class ReferenceTrack
         for (var i = 1; i < points.Count; i++)
             cumulative[i] = cumulative[i - 1] + Geo.Distance(points[i - 1], points[i]);
 
-        return new ReferenceTrack([.. points], [.. altitudes], cumulative);
+        return new ReferenceTrack(
+            [.. points],
+            [.. altitudes],
+            cumulative,
+            [new TrackPart(0, points.Count - 1, 0, cumulative[^1])]);
+    }
+
+    /// <summary>
+    /// A fragment drawn as several stretches (Story 7.1): one part per stretch, in the order they are
+    /// run, each de-duplicated on its own. The parts are laid end to end with nothing between them —
+    /// the connecting edge is no metres at all — so the track's cumulative distance counts what each
+    /// part holds and never the gap between two of them, which belongs to the watch.
+    /// </summary>
+    /// <exception cref="MalformedArgumentException">
+    /// A part holds fewer than two distinct points (<see cref="DiagnosticCodes.TrackWithoutDistinctPoints"/>).
+    /// </exception>
+    public static ReferenceTrack FromParts(IEnumerable<IEnumerable<TrackPoint>> sources, AlignmentOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var points = new List<GeoPoint>();
+        var altitudes = new List<double?>();
+        var cumulative = new List<double>();
+        var parts = new List<TrackPart>();
+
+        foreach (var source in sources)
+        {
+            var (partPoints, partAltitudes) = Deduplicated(source, options);
+            if (partPoints.Count < 2)
+                throw new MalformedArgumentException(
+                    DiagnosticCodes.TrackWithoutDistinctPoints,
+                    $"Part {parts.Count + 1} of the reference track holds no 2 points more than {options.TrackMinSpacingMeters} m apart ('{nameof(sources)}').");
+
+            var first = points.Count;
+            var start = cumulative.Count == 0 ? 0 : cumulative[^1];
+            for (var i = 0; i < partPoints.Count; i++)
+            {
+                // The edge into a part's first point is nothing: the parts only touch in the list.
+                cumulative.Add(i == 0 ? start : cumulative[^1] + Geo.Distance(partPoints[i - 1], partPoints[i]));
+                points.Add(partPoints[i]);
+                altitudes.Add(partAltitudes[i]);
+            }
+
+            parts.Add(new TrackPart(first, points.Count - 1, start, cumulative[^1]));
+        }
+
+        if (parts.Count == 0)
+            throw new MalformedArgumentException(
+                DiagnosticCodes.TrackWithoutDistinctPoints,
+                $"The reference track holds no parts ('{nameof(sources)}').");
+
+        return new ReferenceTrack([.. points], [.. altitudes], [.. cumulative], [.. parts]);
+    }
+
+    private static (List<GeoPoint> Points, List<double?> Altitudes) Deduplicated(
+        IEnumerable<TrackPoint> source,
+        AlignmentOptions options)
+    {
+        var points = new List<GeoPoint>();
+        var altitudes = new List<double?>();
+
+        foreach (var point in source)
+        {
+            if (points.Count > 0 && Geo.Distance(point.Position, points[^1]) <= options.TrackMinSpacingMeters)
+                continue;
+            points.Add(point.Position);
+            altitudes.Add(point.Altitude);
+        }
+
+        return (points, altitudes);
     }
 
     /// <summary>Позиція на треку за кумулятивною дистанцією (лінійна інтерполяція вздовж сегмента).</summary>

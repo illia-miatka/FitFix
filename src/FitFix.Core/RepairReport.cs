@@ -101,6 +101,13 @@ public sealed record RepairReport
     public required RedrawnSpan? RedrawnSpan { get; init; }
 
     /// <summary>
+    /// Every stretch a fragment redrew, in the order they are run (Story 7.1): one for a fragment of
+    /// one stretch, several for one drawn as several, none for a whole track. <see cref="RedrawnSpan"/>
+    /// is the first of them and goes when the contract reads this list (Story 7.2).
+    /// </summary>
+    public IReadOnlyList<RedrawnSpan> RedrawnSpans { get; init; } = [];
+
+    /// <summary>
     /// The share of the activity whose position was measured by anchors — the measured
     /// <see cref="Zones"/> summed over the elapsed time, not a prefix of it. Settled when the
     /// report is built, like every other value here: a computed property is a second owner of the
