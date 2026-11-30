@@ -14,7 +14,6 @@ import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
 import { Logo } from './components/Logo';
 import { SiteFooter } from './components/SiteFooter';
-import { SolidarityStrip } from './components/SolidarityStrip';
 import { Notice } from './components/Notice';
 import { PosterLine } from './components/PosterLine';
 import { Step } from './components/Step';
@@ -274,7 +273,6 @@ export function App() {
   if (state.status === 'repaired') {
     return (
       <>
-        <SolidarityStrip />
         <TopBand />
         <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
           <PageHeader />
@@ -316,7 +314,6 @@ export function App() {
 
   return (
     <>
-      <SolidarityStrip />
       <TopBand />
       <main className="mx-auto w-full max-w-[1200px] px-gutter py-gutter">
         <PageHeader />
@@ -478,14 +475,11 @@ export function App() {
   );
 }
 
-/** The logo and, once, the tagline in words — the band above it is a line and says nothing. */
+/** The logo, over a hairline. The page carries no tagline: the poster headline says it. */
 function PageHeader() {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-gutter gap-y-3 border-b border-border pb-gutter">
+    <header className="border-b border-border pb-gutter">
       <Logo />
-      <p className="type-body balance max-w-[34ch] text-text-muted md:text-right">
-        {uk.brand.tagline}
-      </p>
     </header>
   );
 }

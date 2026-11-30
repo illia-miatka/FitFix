@@ -243,12 +243,6 @@ export const uk = {
     ],
   },
 
-  /** The name is not a string (it is `Logo` and `<title>`); what sits beside it is. */
-  brand: {
-    /** What the service does, in the words of the people it is for: the jamming is named, not hidden. */
-    tagline: 'РЕБ збиває GPS. Ми повертаємо трек.',
-  },
-
   /**
    * The first screen asks one thing at a time (Story 8.4): the original, then the route. Each step
    * is labelled in words, so the big number beside it can stay decorative.
@@ -263,10 +257,10 @@ export const uk = {
 
   /**
    * Why this service exists, said once at the foot of the page. A hook for the people it is for:
-   * the athletes who train under alarms and under electronic warfare that makes a GPS lie.
+   * the athletes who train under alarms and shelling that make a GPS lie.
    */
   solidarity: {
-    line: 'Зроблено в Україні — для тих, хто тренується попри тривоги, обстріли й РЕБ, через які GPS бреше.',
+    line: 'Зроблено в Україні — для тих, хто тренується попри тривоги й обстріли, через які GPS бреше.',
     slogan: 'Слава Україні!',
     support: 'Підтримати Україну',
     /** The name of the place `support` leads to: the state's own fundraising platform. */
