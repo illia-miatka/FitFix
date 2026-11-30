@@ -257,10 +257,10 @@ export const uk = {
 
   /**
    * Why this service exists, said once at the foot of the page. A hook for the people it is for:
-   * the athletes who train under alarms and under electronic warfare that makes a GPS lie.
+   * the athletes who train under alarms and shelling that make a GPS lie.
    */
   solidarity: {
-    line: 'Зроблено в Україні — для тих, хто тренується попри тривоги, обстріли й РЕБ, через які GPS бреше.',
+    line: 'Зроблено в Україні — для тих, хто тренується попри тривоги й обстріли, через які GPS бреше.',
     slogan: 'Слава Україні!',
     support: 'Підтримати Україну',
     /** The name of the place `support` leads to: the state's own fundraising platform. */
