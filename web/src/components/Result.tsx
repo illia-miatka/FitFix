@@ -14,6 +14,8 @@ import { TrustChart, type ChartTexts } from './TrustChart';
 
 /** `uk.result` — every string of this screen. No component here holds a literal (AD-18). */
 export interface ResultTexts {
+  /** The titles of the numbered sections under the scoreboard (Story 8.8). */
+  readonly sections: { readonly route: string; readonly pace: string; readonly speed: string };
   readonly before: string;
   readonly after: string;
   readonly distance: string;
@@ -239,33 +241,12 @@ export function Result({
         />
       )}
 
-      {/* The result's grid (Story 3.6): the map 7/12 beside the metrics 5/12 from 768 px, the chart
-          under both; on a phone one column with the numbers first, so a 320 px map does not push
-          them off the screen. The DOM order is the desktop reading order, and the metrics hold
-          nothing focusable, so the phone's `order` moves no focus. */}
-      <div className="mt-gutter grid grid-cols-1 gap-gutter md:grid-cols-12">
-        {/* The athlete checks that the line is their own route before taking the file (Story 3.2). */}
-        <RouteMap
-          className="order-2 min-w-0 md:order-1 md:col-span-7"
-          series={report.series}
-          zones={report.zones}
-          texts={texts.map}
-          activeIndex={activeIndex}
-          onDraw={
-            onDrawStretch === undefined
-              ? undefined
-              : async (lines) => {
-                  const answered = await onDrawStretch(lines);
-                  // A refusal in the service's own words, like the fragment question; no code is a
-                  // request that never arrived, and the map has a sentence of its own for that.
-                  return answered.ok || answered.code === undefined
-                    ? { ok: answered.ok }
-                    : { ok: false, message: codeText(codes, answered.code).text };
-                }
-          }
-        />
-
-        <dl className="hero-card order-1 flex min-w-0 flex-col content-start gap-4 rounded-lg border border-border bg-surface p-gutter md:order-2 md:col-span-5">
+      {/* The result as a poster (Story 8.8): the scoreboard of before and after between hairlines,
+          the one primary action under it, then the evidence in numbered sections — the route, and
+          the pace against the heart rate. The numbers come first on every width, so the order in
+          the DOM is the reading order and nothing is moved by `order`. */}
+      <div className="mt-section">
+        <dl className="hero-card grid min-w-0 grid-cols-2 border-y border-border md:grid-cols-4">
           <Delta
             label={texts.distance}
             texts={texts}
@@ -274,6 +255,7 @@ export function Result({
             before={recorded === null ? texts.noDistance : kilometres(recorded, units)}
             after={kilometres(after.distanceMeters, units)}
             changed={recorded !== null}
+            repaired
           />
           <Delta
             label={texts.time}
@@ -290,6 +272,7 @@ export function Result({
               }
               after={averageSpeed(after.distanceMeters, seconds, units) ?? texts.noPace}
               changed={recorded !== null}
+              repaired
             />
           ) : (
             <Delta
@@ -298,6 +281,7 @@ export function Result({
               before={(recorded === null ? null : pace(recorded, seconds, units)) ?? texts.noPace}
               after={pace(after.distanceMeters, seconds, units) ?? texts.noPace}
               changed={recorded !== null}
+              repaired
             />
           )}
           {/* No strap, no row: a zero or a dash would read as a measurement. The repair keeps the
@@ -311,21 +295,9 @@ export function Result({
             />
           )}
         </dl>
-
-        {/* Under the map, over the actions: where the position was measured and where it was
-          calculated, against the pace and the heart rate (Story 3.3). */}
-        <TrustChart
-          className="order-3 min-w-0 md:col-span-12"
-          series={report.series}
-          zones={report.zones}
-          sport={before.sport}
-          texts={texts.chart}
-          units={units}
-          onActiveIndex={setActiveIndex}
-        />
       </div>
 
-      <div className="mt-section flex flex-col items-start gap-gutter md:flex-row md:items-center">
+      <div className="mt-gutter flex flex-col items-start gap-4 md:flex-row md:items-center">
         {/* Withheld rather than disabled: a download button that cannot be pressed invites the
             press, and the thing to press is the confirmation above (AD-22). */}
         {!gated && (
@@ -353,6 +325,38 @@ export function Result({
           {texts.strava}
         </button>
       </div>
+
+      <SectionHeading number={1} title={texts.sections.route} />
+      <RouteMap
+        className="mt-gutter min-w-0"
+        series={report.series}
+        zones={report.zones}
+        texts={texts.map}
+        activeIndex={activeIndex}
+        onDraw={
+          onDrawStretch === undefined
+            ? undefined
+            : async (lines) => {
+                const answered = await onDrawStretch(lines);
+                // A refusal in the service's own words, like the fragment question; no code is a
+                // request that never arrived, and the map has a sentence of its own for that.
+                return answered.ok || answered.code === undefined
+                  ? { ok: answered.ok }
+                  : { ok: false, message: codeText(codes, answered.code).text };
+              }
+        }
+      />
+
+      <SectionHeading number={2} title={cycling ? texts.sections.speed : texts.sections.pace} />
+      <TrustChart
+        className="mt-gutter min-w-0"
+        series={report.series}
+        zones={report.zones}
+        sport={before.sport}
+        texts={texts.chart}
+        units={units}
+        onActiveIndex={setActiveIndex}
+      />
     </div>
   );
 }
@@ -402,6 +406,21 @@ function Callout({
 }
 
 /**
+ * A numbered section of the result (Story 8.8): a hairline, the number in the poster face and the
+ * title. The number is decoration; the heading's words are what a screen reader needs.
+ */
+function SectionHeading({ number, title }: { readonly number: number; readonly title: string }) {
+  return (
+    <h2 className="mt-section flex items-baseline gap-4 border-t border-border pt-gutter">
+      <span aria-hidden="true" className="type-poster text-4xl text-text">
+        {String(number).padStart(2, '0')}
+      </span>
+      <span className="type-poster text-2xl text-text">{title}</span>
+    </h2>
+  );
+}
+
+/**
  * The metric delta of DESIGN.md: «3,91 км → **6,54 км**», the new value in `accent`. Both sides
  * are labelled for a screen reader, because an arrow is a glyph it may or may not read out — and
  * "was 3.91, is 6.54" is the whole sentence this component exists to say.
@@ -412,6 +431,7 @@ function Delta({
   before,
   after,
   changed = false,
+  repaired = false,
 }: {
   readonly label: string;
   readonly texts: ResultTexts;
@@ -423,20 +443,26 @@ function Delta({
    * false where the old side is a sentence ("the watch recorded none"), which is not a value.
    */
   readonly changed?: boolean;
+  /**
+   * A quantity the repair produces (distance, pace, speed): its new value is the accent, the colour
+   * of "repaired", even where the watch recorded nothing to strike through (Story 8.8).
+   */
+  readonly repaired?: boolean;
 }) {
   const struck = changed && before !== after;
   return (
-    <div className="border-t border-border pt-4 first:border-t-0 first:pt-0">
-      <dt className="text-sm text-text-muted">{label}</dt>
-      <dd className="mt-2 flex flex-wrap items-baseline gap-2">
-        <span className={`type-metric text-text-muted ${struck ? 'line-through' : ''}`}>
+    <div className="border-border p-4 max-md:nth-[n+3]:border-t max-md:even:border-l md:not-first:border-l">
+      <dt className="type-label text-text-muted">{label}</dt>
+      <dd className="mt-3 flex flex-col items-start gap-1">
+        <span
+          className={`type-display text-lg tabular-nums ${struck ? 'text-original line-through decoration-2' : 'text-text-muted'}`}
+        >
           <span className="sr-only">{`${texts.before}: `}</span>
           {before}
         </span>
-        <span aria-hidden="true" className="text-text-muted">
-          →
-        </span>
-        <span className="type-display text-2xl text-accent tabular-nums">
+        <span
+          className={`type-display slant-number inline-block text-2xl whitespace-nowrap tabular-nums sm:text-3xl md:text-5xl ${struck || repaired ? 'text-accent' : 'text-text'}`}
+        >
           <span className="sr-only">{`${texts.after}: `}</span>
           {after}
         </span>
@@ -477,7 +503,7 @@ function Download({
     <button
       type="button"
       onClick={save}
-      className="type-display rounded-pill bg-accent px-8 py-3 text-accent-ink"
+      className="type-display slant-action min-h-14 rounded-pill bg-accent px-10 py-4 text-lg text-accent-ink"
     >
       {label}
     </button>

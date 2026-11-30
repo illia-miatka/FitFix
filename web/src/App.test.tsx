@@ -55,7 +55,9 @@ afterEach(() => {
  * picker, which jsdom cannot show, so the test does what the picker would do.
  */
 async function choose(zoneLabel: string, file: File) {
-  const zone = screen.getByRole('button', { name: zoneLabel }).parentElement;
+  // The route's zone appears only once the original is accepted (Story 8.4), so a zone is waited for
+  // rather than expected to be there already.
+  const zone = (await screen.findByRole('button', { name: zoneLabel })).parentElement;
   expect(zone).not.toBeNull();
   const input = zone!.querySelector('input[type="file"]');
   expect(input).not.toBeNull();
@@ -63,12 +65,15 @@ async function choose(zoneLabel: string, file: File) {
 }
 
 describe('the empty state', () => {
-  it('shows the heading, both zones and the three steps', () => {
+  it('asks for the original only, and shows the heading and the three steps', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(uk.hero.title);
+    expect(screen.getByText(uk.hero.tag)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: uk.dropzones.original.pick })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: uk.dropzones.track.pick })).toBeInTheDocument();
+    // One question at a time (Story 8.4): no route zone and no button before there is an original.
+    expect(screen.queryByRole('button', { name: uk.dropzones.track.pick })).toBeNull();
+    expect(screen.queryByRole('button', { name: uk.repair.action })).toBeNull();
 
     const steps = screen.getByRole('heading', { name: uk.howItWorks.title }).closest('section');
     expect(steps).not.toBeNull();
@@ -102,12 +107,14 @@ describe('the empty state', () => {
     expect(screen.getByText(uk.solidarity.slogan)).toBeInTheDocument();
   });
 
-  it('names what each zone wants, so nobody has to be told which file is which', () => {
+  it('names what each zone wants, so nobody has to be told which file is which', async () => {
+    serviceDescribesEverything();
     render(<App />);
 
     expect(screen.getByText(uk.dropzones.original.title)).toBeInTheDocument();
     expect(screen.getByText(uk.dropzones.original.role)).toBeInTheDocument();
-    expect(screen.getByText(uk.dropzones.track.title)).toBeInTheDocument();
+    await choose(uk.dropzones.original.pick, fitFile('Run_4k.fit'));
+    expect(await screen.findByText(uk.dropzones.track.title)).toBeInTheDocument();
     expect(screen.getByText(uk.dropzones.track.role)).toBeInTheDocument();
   });
 });
@@ -129,38 +136,51 @@ describe('narrow screens', () => {
 });
 
 describe('the repair button', () => {
-  const repair = () => screen.getByRole('button', { name: uk.repair.action });
+  const repair = () => screen.queryByRole('button', { name: uk.repair.action });
 
-  it('waits for both files to be described, not merely chosen', async () => {
+  it('appears only once both files are described, not merely chosen', async () => {
     serviceDescribesEverything();
     render(<App />);
 
-    expect(repair()).toBeDisabled();
-    expect(screen.getByText(uk.repair.waitingForFiles)).toBeInTheDocument();
+    expect(repair()).toBeNull();
 
     await choose(uk.dropzones.original.pick, fitFile('Run_4k.fit'));
     await screen.findByText(uk.inspection.recordedDistance);
-    expect(repair()).toBeDisabled();
+    expect(repair()).toBeNull();
 
     await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
     await screen.findByText(uk.inspection.length);
     expect(repair()).toBeEnabled();
-    expect(screen.queryByText(uk.repair.waitingForFiles)).not.toBeInTheDocument();
   });
 
-  it('stays disabled while a zone is still being described', async () => {
-    // The original's answer never comes: a zone that cannot say what it holds is not chosen.
+  it('asks for no route while the original is still being described', async () => {
+    // The original's answer never comes: a zone that cannot say what it holds is not chosen, and
+    // the route is not asked for before there is an original to lay it on (Story 8.4).
     vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise<Response>(() => {})));
     render(<App />);
 
     await choose(uk.dropzones.original.pick, fitFile('Run_4k.fit'));
-    await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
 
-    expect(screen.getAllByText(uk.inspection.reading)).toHaveLength(2);
-    expect(repair()).toBeDisabled();
+    expect(screen.getByText(uk.inspection.reading)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: uk.dropzones.track.pick })).toBeNull();
+    expect(repair()).toBeNull();
   });
 
-  it('counts a refused file as no file at all', async () => {
+  it('asks for no route after a refused original', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => answers({ code: 'ACTIVITY_HAS_NO_TIME' }, 400)),
+    );
+    render(<App />);
+
+    await choose(uk.dropzones.original.pick, fitFile('route.gpx'));
+
+    await screen.findByText(uk.codes.ACTIVITY_HAS_NO_TIME);
+    expect(screen.queryByRole('button', { name: uk.dropzones.track.pick })).toBeNull();
+    expect(repair()).toBeNull();
+  });
+
+  it('counts a refused route as no route at all', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (_url: string, request: RequestInit) => {
@@ -176,11 +196,10 @@ describe('the repair button', () => {
     await choose(uk.dropzones.track.pick, fitFile('notes.txt'));
 
     await screen.findByText(uk.codes.TRACK_FORMAT_UNKNOWN);
-    expect(repair()).toBeDisabled();
-    expect(screen.getByText(uk.repair.waitingForFiles)).toBeInTheDocument();
+    expect(repair()).toBeNull();
   });
 
-  it('goes back to waiting when a zone is emptied', async () => {
+  it('goes away when the route is emptied', async () => {
     serviceDescribesEverything();
     render(<App />);
     await choose(uk.dropzones.original.pick, fitFile('Run_4k.fit'));
@@ -188,10 +207,39 @@ describe('the repair button', () => {
     await screen.findByText(uk.inspection.length);
     expect(repair()).toBeEnabled();
 
-    const [clear] = screen.getAllByRole('button', { name: uk.dropzones.clear });
-    await userEvent.click(clear as HTMLElement);
+    const clears = screen.getAllByRole('button', { name: uk.dropzones.clear });
+    await userEvent.click(clears[1] as HTMLElement);
 
-    expect(repair()).toBeDisabled();
+    expect(repair()).toBeNull();
+  });
+
+  it('takes the route step away with the original, and leaves nothing of it behind', async () => {
+    serviceDescribesEverything();
+    render(<App />);
+    await choose(uk.dropzones.original.pick, fitFile('Run_4k.fit'));
+    await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
+    await screen.findByText(uk.inspection.length);
+
+    const [clearOriginal] = screen.getAllByRole('button', { name: uk.dropzones.clear });
+    await userEvent.click(clearOriginal as HTMLElement);
+
+    expect(screen.queryByRole('button', { name: uk.dropzones.track.pick })).toBeNull();
+    expect(screen.queryByText('route.gpx')).toBeNull();
+    expect(repair()).toBeNull();
+
+    // The next original starts the route step empty, not with the route chosen for the last one.
+    await choose(uk.dropzones.original.pick, fitFile('Run_5k.fit'));
+    await screen.findByRole('button', { name: uk.dropzones.track.pick });
+    expect(screen.queryByText('route.gpx')).toBeNull();
+  });
+
+  it('announces the route step by moving focus to its heading when it appears', async () => {
+    serviceDescribesEverything();
+    render(<App />);
+    await choose(uk.dropzones.original.pick, fitFile('Run_4k.fit'));
+    await screen.findByRole('button', { name: uk.dropzones.track.pick });
+
+    expect(document.activeElement).toHaveTextContent(uk.steps.route);
   });
 
   it('shows the chosen file in its own zone and nowhere else', async () => {
@@ -284,7 +332,7 @@ describe('pressing the button', () => {
     // Both files are still there, and the button can be pressed again — the answer to a refusal
     // is one more press, not two more drops.
     expect(screen.queryByRole('heading', { name: uk.result.title })).not.toBeInTheDocument();
-    expect(screen.getByText(uk.dropzones.original.title)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: uk.dropzones.clear })).toHaveLength(2);
     expect(repair()).toBeEnabled();
   });
 
@@ -761,7 +809,7 @@ describe('deciding about a long track (Story 3.5)', () => {
 });
 
 describe('starting again', () => {
-  it('returns to two empty zones with no result and the button disabled', async () => {
+  it('returns to the first question with no result, no route step and no button', async () => {
     const fetched = serviceDescribesEverything(() => answers(aReport()));
     render(<App />);
     await choose(uk.dropzones.original.pick, fitFile('Run_4k_Chabany.fit'));
@@ -774,9 +822,9 @@ describe('starting again', () => {
 
     // The same page, not a reload: the empty state, with nothing left of either file.
     expect(screen.getByRole('heading', { name: uk.hero.title })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: uk.repair.action })).toBeDisabled();
-    expect(screen.getByText(uk.repair.waitingForFiles)).toBeInTheDocument();
-    expect(screen.getAllByText(/Перетягни файл/)).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: uk.repair.action })).toBeNull();
+    expect(screen.queryByRole('button', { name: uk.dropzones.track.pick })).toBeNull();
+    expect(screen.getAllByText(/Перетягни файл/)).toHaveLength(1);
     expect(screen.queryByRole('button', { name: uk.dropzones.clear })).not.toBeInTheDocument();
     expect(screen.queryByText('Run_4k_Chabany.fit')).not.toBeInTheDocument();
 
@@ -963,7 +1011,9 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     return fetched;
   }
 
-  const entryButton = () => screen.queryByRole('button', { name: uk.entry.draw });
+  // The link's name is the sentence and the stretch it would draw («… · 28:17 → кінець»).
+  const entryName = new RegExp(`^${uk.entry.draw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+  const entryButton = () => screen.queryByRole('button', { name: entryName });
 
   async function withOriginalOnly(
     original = anOriginal,
@@ -1013,17 +1063,22 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     expect(entryButton()).toBeInTheDocument();
   });
 
-  it('takes the disabled repair button and its hint away while the map is open, and gives them back', async () => {
+  it('shows no repair button while there is no route, with the map open or closed', async () => {
     await withOriginalOnly();
-    expect(screen.getByRole('button', { name: uk.repair.action })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: uk.repair.action })).toBeNull();
 
     await userEvent.click(entryButton()!);
     expect(screen.queryByRole('button', { name: uk.repair.action })).toBeNull();
-    expect(screen.queryByText(uk.repair.waitingForFiles)).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: draw.cancel }));
-    expect(screen.getByRole('button', { name: uk.repair.action })).toBeDisabled();
-    expect(screen.getByText(uk.repair.waitingForFiles)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: uk.repair.action })).toBeNull();
+  });
+
+  it('names the stretch the link would draw', async () => {
+    await withOriginalOnly();
+
+    // The fixture's one stretch runs from 1299 s to the activity's last second.
+    expect(entryButton()).toHaveTextContent(`· 21:39 → ${uk.entry.toEnd}`);
   });
 
   it('repairs with the drawn line as the track and the coverage stated as a fragment', async () => {

@@ -19,6 +19,9 @@
 @theme {
   /* --- Colours: the thirteen of DESIGN.md, spelled as it spells them. --- */
   --color-bg: #0b0d10;
+  /* The poster surfaces (2026-11-30, DESIGN.md): the first screen and the result sit on pure black
+     for the hardest contrast the page has. */
+  --color-bg-poster: #000000;
   --color-surface: #14171c;
   --color-surface-raised: #1b1f26;
   --color-border: #262b33;
@@ -77,6 +80,35 @@
   line-height: 1.5;
 }
 
+/* The poster headline (2026-11-30): the same face at its heaviest, uppercase and tight. Its energy
+   is its scale, so it is never slanted. */
+@utility type-poster {
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+/* The small uppercase tag above a heading, a step's label and a scoreboard's label. */
+@utility type-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The three slants of DESIGN.md, Shapes — the only things on the page that lean. Text people have
+   to read never does. */
+@utility slant-action {
+  transform: skewX(-6deg);
+}
+
+@utility slant-number {
+  transform: skewX(-8deg);
+}
+
 /* Tabular figures, so a changing number does not shift the ones beside it. */
 @utility type-metric {
   font-family: var(--font-body);
@@ -87,28 +119,19 @@
 
 @layer base {
   html {
-    background-color: var(--color-bg);
+    background-color: var(--color-bg-poster);
     color-scheme: dark;
   }
 
   body {
     margin: 0;
-    background-color: var(--color-bg);
+    background-color: var(--color-bg-poster);
     color: var(--color-text);
     font-family: var(--font-body);
     font-weight: 500;
     font-size: 15px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    /* The page's one piece of depth: a soft light from the top corner, made of the raised surface
-       colour so it stays neutral. Never the accent — the accent means "repaired". Drawn on the
-       body, so it fades out on its own instead of ending at the edge of the content column. */
-    background-image: radial-gradient(
-      ellipse 60% 40% at 85% 0%,
-      var(--color-surface-raised),
-      transparent 70%
-    );
-    background-repeat: no-repeat;
   }
 
   /* Depth comes from surface → surface-raised and a thin border, never from a drop shadow,
