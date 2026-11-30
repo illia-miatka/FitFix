@@ -49,6 +49,23 @@ public sealed class InvalidFitFileException : FitFixException
     }
 }
 
+/// <summary>
+/// The file offered as the original is a GPX or TCX that is not a usable activity (Story 8.2). A FIT
+/// that is not usable stays <see cref="InvalidFitFileException"/>.
+/// </summary>
+public sealed class InvalidActivityFileException : FitFixException
+{
+    public InvalidActivityFileException(string code, string message)
+        : base(code, message)
+    {
+    }
+
+    public InvalidActivityFileException(string code, string message, Exception innerException)
+        : base(code, message, innerException)
+    {
+    }
+}
+
 /// <summary>The file offered as the reference track is not a usable track.</summary>
 public sealed class InvalidTrackFileException : FitFixException
 {

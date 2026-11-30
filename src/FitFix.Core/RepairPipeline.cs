@@ -1,4 +1,4 @@
-using FitFix.Core.Fit;
+using FitFix.Core.Activities;
 using FitFix.Core.Tracks;
 
 namespace FitFix.Core;
@@ -21,7 +21,7 @@ public static class RepairPipeline
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(track);
 
-        var activity = FitActivityReader.Read(original);
+        var activity = ActivityReader.Read(original);
         return Finish(
             activity,
             track,
@@ -45,7 +45,7 @@ public static class RepairPipeline
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(track);
 
-        var activity = FitActivityReader.Read(original);
+        var activity = ActivityReader.Read(original);
         return Finish(
             activity,
             track,
@@ -62,7 +62,7 @@ public static class RepairPipeline
         ArgumentNullException.ThrowIfNull(options);
 
         return Finish(
-            FitActivityReader.Read(original),
+            ActivityReader.Read(original),
             track,
             options,
             TrackLengthMode.Plausible,
@@ -81,7 +81,7 @@ public static class RepairPipeline
         ArgumentNullException.ThrowIfNull(track);
         ArgumentNullException.ThrowIfNull(options);
 
-        return Finish(FitActivityReader.Read(original), track, options, trackLengthMode, trackCoverage);
+        return Finish(ActivityReader.Read(original), track, options, trackLengthMode, trackCoverage);
     }
 
     /// <inheritdoc cref="Repair(Stream, Stream)"/>
@@ -154,7 +154,7 @@ public static class RepairPipeline
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(track);
 
-        var activity = FitActivityReader.Read(original);
+        var activity = ActivityReader.Read(original);
         return Finish(
             activity,
             track,

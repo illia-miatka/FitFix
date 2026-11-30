@@ -1,5 +1,6 @@
 using FitFix.Core;
 using FitFix.Core.Fit;
+using FitFix.Core.Tests.Fixtures;
 using FitFix.Core.Tracks;
 
 namespace FitFix.Core.Tests;
@@ -73,6 +74,48 @@ public class PrivateFixtureTests
         using var stream = new MemoryStream(bytes);
         var reread = FitActivityReader.Read(stream);
         Assert.Equal(result.Records.Count, reread.Records.Count);
+    }
+
+    /// <summary>
+    /// Story 8.2: the real 5 km original handed over as a GPX and as a TCX — written the way an
+    /// exporter writes them, with no record inside a pause — repairs to the same route as the FIT.
+    /// <para>
+    /// Measured first (30.11.2026), against the FIT's 6362.12 m and four zones: the TCX gives
+    /// 6362.13 m and the same four zones, because it keeps the device's own distance, which is what
+    /// shows where this watch's GPS broke (its positions keep coming after it does). The GPX has no
+    /// distance, so the positions alone are all the evidence there is: 6324.24 m (0.6 % under) and
+    /// seven zones. That is the format's limit and not the reader's, so the GPX row states a window
+    /// and no zone count, and the TCX row states the match.
+    /// </para>
+    /// </summary>
+    [Theory]
+    [InlineData("tcx", 1.0, true)]
+    [InlineData("gpx", 64.0, false)]
+    public void The_real_original_in_another_format_repairs_to_the_same_route(
+        string format,
+        double distanceToleranceMeters,
+        bool sameZones)
+    {
+        var directory = FindPrivateFixtures();
+        var originalPath = Path.Combine(directory, "Run_5k_Chabany.fit");
+        var trackPath = Path.Combine(directory, "Route_6_32km_Kyiv.gpx");
+        if (!File.Exists(originalPath) || !File.Exists(trackPath))
+            return;
+
+        var fit = FitActivityReader.ReadFile(originalPath);
+        var track = TrackReader.ReadReferenceTrackFile(trackPath, AlignmentOptions.ForSport(fit.Sport));
+        var asFit = RepairService.Repair(fit, track);
+
+        var text = format == "gpx" ? ActivityExport.ToGpx(fit) : ActivityExport.ToTcx(fit);
+        var other = FitFix.Core.Activities.ActivityReader.Read(
+            new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)));
+        var asOther = RepairService.Repair(other, track);
+
+        Assert.Equal(
+            asFit.Report.RepairedDistanceMeters, asOther.Report.RepairedDistanceMeters, distanceToleranceMeters);
+        Assert.Equal(asFit.Report.ElapsedSeconds, asOther.Report.ElapsedSeconds, 1.0);
+        if (sameZones)
+            Assert.Equal(asFit.Report.Zones.Count, asOther.Report.Zones.Count);
     }
 
     /// <summary>

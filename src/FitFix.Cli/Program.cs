@@ -124,7 +124,7 @@ static void PrintUsage()
         FitFix — виправляє активності з битим GPS.
 
         Використання:
-          fitfix repair ОРИГІНАЛ.fit ТРЕК.(fit|gpx|tcx) [-o РЕЗУЛЬТАТ.fit]
+          fitfix repair ОРИГІНАЛ.(fit|gpx|tcx) ТРЕК.(fit|gpx|tcx) [-o РЕЗУЛЬТАТ.fit]
                         [--trust-track] [--trust-fragment]
 
         ОРИГІНАЛ — FIT із годинника: джерело часу й сенсорів.
