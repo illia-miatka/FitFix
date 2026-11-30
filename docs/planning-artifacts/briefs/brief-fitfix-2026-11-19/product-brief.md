@@ -1,62 +1,64 @@
 ---
-title: FitFix — Product Brief
+title: TrackBack — Product Brief (written as FitFix)
 created: 2026-11-19
 status: final
 agent: Analyst (Mary) — bmad-product-brief, fast path
 ---
 
-# Product Brief: FitFix
+# Product Brief: TrackBack
+
+> The product was called FitFix when this brief was written (2026-11-19); the name changed to TrackBack on 2026-11-30. The text below uses the new name.
 
 ## Executive Summary
 
-FitFix — сервіс, який «лікує» тренування з битим GPS. Користувач завантажує оригінальний FIT-файл із годинника (правильний час, пульс, потужність, каденс) і файл із правильним маршрутом (FIT/GPX/TCX — намальований у редакторі, експортований з іншого пристрою чи сервісу). FitFix зшиває їх: маршрут береться з другого файлу, а час і сенсори — з оригіналу. Точка за точкою трек «прив'язується» до реального часу. На виході виходить чистий FIT, який коректно імпортується у Strava, Garmin Connect та інші платформи.
+TrackBack is a service that "heals" workouts with broken GPS. The user uploads the original FIT file from the watch (correct time, heart rate, power, cadence) and a file with the correct route (FIT, GPX or TCX: drawn in an editor, exported from another device or service). TrackBack stitches them together: the route comes from the second file, the time and the sensors from the original. The track is attached to real time point by point. The output is a clean FIT that imports correctly into Strava, Garmin Connect and other platforms.
 
-Проблема реальна й болюча. Годинник губить супутники посеред пробіжки, і дистанція «замерзає» на 3,9 км, хоча людина пробігла 6,5. Наявні редактори (наприклад, ті, що генерують FFF-файли) малюють правильну лінію, але розкладають її по часу наївно. Вони стискають увесь маршрут у «moving time» оригіналу і ставлять останню точку на фініш. У Strava виходить темп 3:20/км і 14-хвилинна дірка, а не реальні 5:30/км.
+The problem is real and painful. A watch loses its satellites in the middle of a run and the distance "freezes" at 3.9 km although the person ran 6.5. Existing editors (for example, those that generate FFF files) draw the correct line but lay it over time naively. They squeeze the whole route into the original's "moving time" and put the last point on the finish. Strava then shows a 3:20/km pace and a 14-minute hole instead of the real 5:30/km.
 
 ## The Problem
 
-- **Хто:** бігуни й велосипедисти-аматори, для яких Strava — щоденник, мотивація й соціальна мережа.
-- **Біль:** битий GPS псує дистанцію, темп, сплити, сегменти, ачівки та річну статистику. «Пробіжка не зарахувалась» — емоційно неприємно.
-- **Як справляються зараз:** видаляють активність, вручну правлять дистанцію (втрачаючи карту), або шукають онлайн-редактори. Ті часто дають новий трек із неправильним часом — саме кейс, з якого народився цей проєкт (файли `Run_4k_Chabany.fit` + `FFF.fit`, 19.11.2026).
-- **Ціна статус-кво:** втрачені рекорди й сегменти, викривлена статистика тренувань (темп/навантаження), години на ручні маніпуляції.
+- **Who:** amateur runners and cyclists for whom Strava is a diary, a motivation and a social network.
+- **Pain:** broken GPS spoils the distance, pace, splits, segments, achievements and yearly statistics. "My run did not count" is emotionally unpleasant.
+- **How they cope now:** they delete the activity, fix the distance by hand (losing the map), or look for online editors. Those often produce a new track with the wrong time, which is exactly the case this project was born from (files `Run_4k_Chabany.fit` + `FFF.fit`, 2026-11-19).
+- **Cost of the status quo:** lost records and segments, distorted training statistics (pace, load), hours of manual fiddling.
 
 ## The Solution
 
-Веб-застосунок із трьома кроками: **Завантаж → Перевір → Забери**.
+A web application with three steps: **Upload → Check → Take**.
 
-1. Два drop-зони: «Оригінальне тренування» і «Правильний трек».
-2. Порівняння «до/після»: карта з обома треками, графік темпу й пульсу в часі. Видно, де GPS був надійний, а де дистанцію розподілено розрахунково.
-3. Завантаження виправленого FIT. Пізніше — одна кнопка «Залити у Strava».
+1. Two drop zones: "Original workout" and "Correct track".
+2. A before/after comparison: a map with both tracks, a pace and heart-rate chart over time. It shows where the GPS was reliable and where the distance was distributed by calculation.
+3. Download of the repaired FIT. Later, a single "Upload to Strava" button.
 
-Ключовий механізм — **часове вирівнювання (time alignment)**. Там, де оригінальний GPS ще збігається з правильним треком, ми беремо реальне положення спортсмена в часі. Де GPS битий — розподіляємо дистанцію плавно між надійними якорями.
+The key mechanism is **time alignment**. Where the original GPS still matches the correct track, we take the athlete's real position in time. Where the GPS is broken, we spread the distance smoothly between reliable anchors.
 
 ## What Makes This Different
 
-- **Чесний час.** Не просто «підміна лінії», а відновлення реального темпу з використанням усіх надійних даних оригіналу.
-- **Нічого не губиться.** Пульс, потужність, каденс, кола, паузи переносяться з оригіналу.
-- **Прозорість.** Користувач бачить, яка частина треку «виміряна», а яка «розрахована», ще до завантаження.
-- Чесно: технологічного рову немає. Перевага — фокус на одному болючому кейсі і якісний UX.
+- **Honest time.** Not just "swapping the line" but restoring the real pace using all the reliable data of the original.
+- **Nothing is lost.** Heart rate, power, cadence, laps and pauses are carried over from the original.
+- **Transparency.** The user sees which part of the track is "measured" and which is "calculated" before downloading.
+- To be honest: there is no technological moat. The advantage is focus on one painful case and good UX.
 
 ## Who This Serves
 
-- **Основний:** Ілля, бігун-аматор із Києва, бігає 3–4 рази на тиждень, усе пише у Strava. Хоче, щоб тренування з глюком GPS виглядало так, як він його реально пробіг, за 1 хвилину і без ручного шаманства.
-- **Вторинний:** велосипедисти, тріатлоністи, тренери, що чистять дані підопічних.
+- **Primary:** Ілля, an amateur runner from Kyiv who runs 3–4 times a week and logs everything in Strava. He wants a workout with a GPS glitch to look the way he really ran it, within 1 minute and without manual wizardry.
+- **Secondary:** cyclists, triathletes, and coaches who clean their athletes' data.
 
 ## Success Criteria
 
-- Виправлений файл імпортується у Strava без помилок, з правильною дистанцією і загальним часом (±1 с від оригіналу).
-- Темп по відрізках у «надійній» зоні відрізняється від оригіналу ≤ 5 %.
-- Від відкриття сторінки до завантаження файлу — < 60 с для нового користувача.
-- Ілля використовує сервіс щоразу, коли GPS глючить, а не видаляє активність.
+- The repaired file imports into Strava without errors, with the right distance and total time (±1 s of the original).
+- Pace on segments in the "reliable" zone differs from the original by ≤ 5 %.
+- From opening the page to downloading the file takes < 60 s for a new user.
+- Ілля uses the service every time the GPS glitches, instead of deleting the activity.
 
 ## Scope
 
-**v1 (MVP):** веб-UI + API, вхід FIT (оригінал) + FIT/GPX/TCX (трек), прев'ю «до/після», завантаження FIT, Docker-деплой, CLI для розробників.
+**v1 (MVP):** web UI + API, input FIT (original) + FIT/GPX/TCX (track), a before/after preview, FIT download, Docker deployment, a command-line tool for developers.
 
-**Пізніше:** інтеграція зі Strava (OAuth, імпорт активності, заливка виправленої), малювання маршруту на карті з прилипанням до доріг, пакетна обробка, акаунти.
+**Later:** Strava integration (OAuth, importing an activity, uploading the repaired one), drawing a route on a map with snapping to roads, batch processing, accounts.
 
-**Поза межами:** редагування сенсорних даних (пульс/потужність), «підкручування» результатів, генерація фейкових активностей.
+**Out of scope:** editing sensor data (heart rate, power), "tweaking" results, generating fake activities.
 
 ## Vision
 
-Через 2–3 роки FitFix — «ремонтна майстерня» для спортивних даних: підключив Strava/Garmin, сервіс сам помічає підозрілі активності («GPS завис на 22-й хвилині — виправити?») і пропонує фікс одним тапом.
+In 2–3 years TrackBack is a "repair shop" for sports data: you connect Strava or Garmin, the service notices suspicious activities itself ("GPS froze at minute 22 — fix it?") and offers a fix in one tap.

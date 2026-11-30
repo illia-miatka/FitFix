@@ -1,77 +1,79 @@
 ---
-title: Спайк — .NET 10 + офіційний Garmin FIT SDK
+title: Spike — .NET 10 + the official Garmin FIT SDK
 created: 2026-11-19
 status: done
 ---
 
-# Спайк: чи витримує .NET ядро FitFix
+# Spike: does a .NET core hold up for TrackBack
 
-## Питання, на які відповідав спайк
+> Written as FitFix on 2026-11-19; the product is TrackBack since 2026-11-30. Code names (`FitFix.*`) are unchanged.
 
-1. Чи читає й пише офіційний Garmin FIT SDK усе, що нам потрібно (позиція, висота, дистанція, пульс, потужність, каденс, температура)?
-2. Чи переноситься алгоритм із `prototype/` на C# без втрати результату?
-3. Чи можна прибрати жорсткі хаки прототипу (`t > 1720`, поріг 1300 с) на дані-залежні правила?
+## Questions the spike answered
 
-## Відповіді
+1. Does the official Garmin FIT SDK read and write everything we need (position, altitude, distance, heart rate, power, cadence, temperature)?
+2. Does the algorithm from `prototype/` port to C# without losing the result?
+3. Can the prototype's hard-coded hacks (`t > 1720`, the 1300 s threshold) be replaced with data-driven rules?
 
-**1. SDK — так.** `Garmin.FIT.Sdk` 21.222.0 (NuGet, офіційний пакет Garmin, `Dynastream.Fit`).
-Читання — `Decode` + `MesgBroadcaster`, запис — `Encode`. Усі потрібні поля є як
-`Get*/Set*` на `RecordMesg`, включно з `EnhancedAltitude` і `EnhancedSpeed`.
-Написаний нами FIT читається назад і містить структуру, якої чекає Strava:
+## Answers
+
+**1. The SDK: yes.** `Garmin.FIT.Sdk` 21.222.0 (NuGet, Garmin's official package, `Dynastream.Fit`).
+Reading is `Decode` + `MesgBroadcaster`, writing is `Encode`. Every field we need exists as
+`Get*/Set*` on `RecordMesg`, including `EnhancedAltitude` and `EnhancedSpeed`.
+The FIT we write reads back and has the structure Strava expects:
 `file_id → event(timer start) → record × N → event(timer stop_all) → lap → session → activity`.
 
-**2. Алгоритм — так.** Порт дає ті самі числа, що й Python-прототип.
-На синтетичній фікстурі (пробіжка 3,0 м/с, 36 хв, GPS завис на 1300 с):
+**2. The algorithm: yes.** The port gives the same numbers as the Python prototype.
+On a synthetic fixture (a run at 3.0 m/s, 36 min, GPS froze at 1300 s):
 
-| Метрика | Значення |
+| Metric | Value |
 |---|---|
-| Дистанція пристрою (до) | 3,90 км |
-| Відновлена дистанція | 6,50 км (= довжина треку) |
-| Загальний час | 36:00 (збігається з Оригіналом) |
-| Темп | 9:13/км → 5:32/км |
-| Надійна зона | до 21:35 (60 % активності), 1129 якорів |
-| Максимальне відхилення якоря | 3,00 м |
-| Висота на старті | 182,8 м (трек був зсунутий на −400,8 м) |
+| Device distance (before) | 3.90 km |
+| Recovered distance | 6.50 km (= the track's length) |
+| Total time | 36:00 (equals the Original) |
+| Pace | 9:13/km → 5:32/km |
+| Reliable zone | up to 21:35 (60 % of the activity), 1129 anchors |
+| Maximum anchor deviation | 3.00 m |
+| Altitude at the start | 182.8 m (the track was shifted by −400.8 m) |
 
-**3. Хаки — прибрані два з трьох.**
-- `t > 1720` → `GpsStallDetector`: шукає вікно, де позиція не виходить за 15 м
-  протягом ≥ 90 с, при цьому каденс не нульовий (тобто це збій GPS, а не пауза).
-  На фікстурі знаходить збій на 1296 с замість зашитих 1720.
-- Поріг «1300 с» для нульової потужності → локальне правило: нульову потужність
-  відкидаємо лише там, де власна дистанція пристрою не зросла за останні 10 с.
-- Пороги швидкості за видом спорту → `AlignmentOptions.ForSport` (біг 7, вело 25, інше 15 м/с).
+**3. Hacks: two of three removed.**
+- `t > 1720` → `GpsStallDetector`: looks for a window in which the position does not leave 15 m
+  for ≥ 90 s while cadence is non-zero (so it is a GPS failure, not a pause).
+  On the fixture it finds the failure at 1296 s instead of the hard-coded 1720.
+- The "1300 s" threshold for zero power → a local rule: zero power is discarded only
+  where the device's own distance did not grow over the last 10 s.
+- Speed thresholds by sport → `AlignmentOptions.ForSport` (running 7, cycling 25, other 15 m/s).
 
-## Що з'явилось у репозиторії
+## What appeared in the repository
 
-- `src/FitFix.Core` — чисте ядро: `Geo`, `ReferenceTrack`, `Aligner`, `GpsStallDetector`,
-  `RepairService`, читачі/записувач FIT (`Fit/`), читачі GPX і TCX (`Tracks/`)
-  з визначенням формату за вмістом файлу.
-- `src/FitFix.Cli` — `fitfix repair ОРИГІНАЛ ТРЕК -o РЕЗУЛЬТАТ` (PRD FR-12).
-- `tests/FitFix.Core.Tests` — 25 тестів: синтетична фікстура з битим GPS,
-  round-trip FIT, читачі треків, і тест на реальній парі файлів
-  (тихо виходить, якщо приватних фікстур немає).
+- `src/FitFix.Core` — the pure core: `Geo`, `ReferenceTrack`, `Aligner`, `GpsStallDetector`,
+  `RepairService`, FIT readers and writer (`Fit/`), GPX and TCX readers (`Tracks/`)
+  with the format detected from the file's content.
+- `src/FitFix.Cli` — `fitfix repair ORIGINAL TRACK -o RESULT` (PRD FR-12).
+- `tests/FitFix.Core.Tests` — 25 tests: a synthetic fixture with broken GPS,
+  a FIT round trip, track readers, and a test on a real pair of files
+  (it quietly exits if the private fixtures are missing).
 
-## Що лишилось відкритим (у беклог архітектури й сторі)
+## What was left open (for the architecture backlog and the stories)
 
-- **Паузи (timer stop/start).** Не обробляються: під час пауз дистанція не має зростати (FR-5).
-  Потрібно читати `event`-повідомлення Оригіналу й виключати паузи з інтерполяції.
-- **Кола (laps).** Записуємо одне коло на всю активність; кола Оригіналу треба переносити
-  за часом із перерахованими дистанціями (FR-6).
-- **Вибір ланцюжка якорів.** Зараз жадібний набір; у PRD закладено «найдовший правдоподібний
-  ланцюжок» (DP / LIS з обмеженням швидкості). Жадібний варіант на фікстурі й реальному
-  кейсі працює, але на треку-петлі з повторним проходом може збитись.
-- **Детектор зависання проти довгої паузи.** Якщо каденсу в Оригіналі немає, детектор
-  вважає нерухомість збоєм GPS. Для вело (без каденсу) це може бути помилково.
-- **Перевірка на реальних файлах.** `tests/fixtures/private/` порожня —
-  `Run_4k_Chabany.fit` і `FFF.fit` треба покласти туди, тоді `PrivateFixtureTests` оживе.
-- **`.gitignore` виправлено:** правило `!tests/fixtures/**/*.fit` стояло після заборони
-  і повертало приватні GPS-файли в індекс. Тепер приватна тека виключається останньою.
+- **Pauses (timer stop/start).** Not handled: distance must not grow during pauses (FR-5).
+  The Original's `event` messages must be read and the pauses excluded from interpolation.
+- **Laps.** One lap is written for the whole activity; the Original's laps must be carried over
+  by time with recomputed distances (FR-6).
+- **Choosing the anchor chain.** Currently a greedy set; the PRD calls for "the longest plausible
+  chain" (DP / LIS with a speed limit). The greedy version works on the fixture and on the real
+  case, but may go wrong on a loop track with a repeated pass.
+- **Freeze detector versus a long pause.** If the Original has no cadence, the detector
+  treats standing still as a GPS failure. For cycling (no cadence) this may be wrong.
+- **Checking on real files.** `tests/fixtures/private/` is empty —
+  `Run_4k_Chabany.fit` and `FFF.fit` must be put there, then `PrivateFixtureTests` comes alive.
+- **`.gitignore` fixed:** the rule `!tests/fixtures/**/*.fit` stood after the ban
+  and brought private GPS files back into the index. The private folder is now excluded last.
 
-## Зафіксований стек
+## The stack as fixed
 
-- Backend: .NET 10 (LTS, локально 10.0.302), ASP.NET Core Minimal API (ще не створено),
-  `Garmin.FIT.Sdk` 21.222.0, GPX/TCX через `System.Xml.Linq`.
-- Frontend: React 19 + Vite + Tailwind 4, react-leaflet 5, Recharts 3 (Node локально
-  ще не встановлений).
-- Один Docker-образ: збірка фронту → статика роздається ASP.NET Core.
-- Stateless, без акаунтів, локальний `docker compose up` як цільовий спосіб запуску.
+- Backend: .NET 10 (LTS, locally 10.0.302), ASP.NET Core Minimal API (not created yet),
+  `Garmin.FIT.Sdk` 21.222.0, GPX/TCX through `System.Xml.Linq`.
+- Frontend: React 19 + Vite + Tailwind 4, react-leaflet 5, Recharts 3 (Node was not
+  installed locally yet).
+- One Docker image: the front end is built, then served as static files by ASP.NET Core.
+- Stateless, no accounts, a local `docker compose up` as the target way to run.

@@ -9,926 +9,930 @@ inputDocuments:
   - ux-designs/ux-fitfix-2026-11-19/EXPERIENCE.md
   - briefs/brief-fitfix-2026-11-19/product-brief.md
   - ../spikes/spike-dotnet-fit-sdk-2026-11-19.md
-  - "код: src/FitFix.Core, src/FitFix.Cli, tests/FitFix.Core.Tests"
+  - "code: src/FitFix.Core, src/FitFix.Cli, tests/FitFix.Core.Tests"
 ---
 
-# FitFix - Epic Breakdown
+# TrackBack - Epic Breakdown
+
+> Written as FitFix; the product is TrackBack since 2026-11-30. Code names (`FitFix.*`) are unchanged. Epics 1–3 were written in Ukrainian on 2026-11-19 and translated into English on 2026-11-30; epics 5–8 were written in English.
 
 ## Overview
 
-Цей документ розкладає вимоги PRD, UX-контракту та архітектурного spine на реалізовні сторі.
+This document breaks the requirements of the PRD, the UX contract and the architecture spine down into implementable stories.
 
-**Важливо про стан проєкту:** архітектура **не** передбачає стартового шаблону — репозиторій уже існує. Ядро (`FitFix.Core`), CLI (`FitFix.Cli`) і 25 тестів написані й зелені. Тому Епік 1 Сторі 1 — не підняття проєкту з нуля, а доведення наявного ядра до відповідності spine.
+**Important about the state of the project:** the architecture does **not** provide a starter template — the repository already exists. The core (`FitFix.Core`), the CLI (`FitFix.Cli`) and 25 tests are written and green. So Epic 1 Story 1 is not about standing up a project from scratch but about bringing the existing core into line with the spine.
 
 ## Requirements Inventory
 
 ### Functional Requirements
 
-FR1: Користувач завантажує Оригінал — FIT-активність до 20 МБ. Файл без record-повідомлень або з невалідним заголовком відхиляється; FIT із частковими або повністю відсутніми координатами приймається.
-FR2: Користувач завантажує Еталонний трек у форматі FIT, GPX (track або route) чи TCX. Трек із менш ніж 2 точками відхиляється. Часові мітки треку не впливають на результат.
-FR3: Система перевіряє географічний зв'язок треку й Оригіналу: старт Оригіналу далі ніж 2 км від треку дає попередження `TRACK_FAR_FROM_ORIGINAL`; повна відсутність GPS в Оригіналі дає `NO_ORIGINAL_GPS` і повністю Розраховане Вирівнювання.
-FR4: Система проєктує GPS-точки Оригіналу на трек і приймає Якір при відхиленні ≤ 20 м, монотонно вздовж треку, в межах максимальної швидкості виду спорту (біг 7, вело 25, інше 15 м/с). Завислі GPS-точки Якорями не стають.
-FR5: Між Якорями й після останнього дистанція розподіляється пропорційно часу руху з урахуванням пауз Оригіналу. Функція «час → дистанція» монотонно неспадна; під час пауз дистанція не зростає; перша точка — початок треку, остання — обрана довжина треку.
-FR6: Система генерує FIT із тими самими часовими мітками, що в Оригіналі. Усі heart_rate, power, cadence, temperature збережені на тих самих timestamp. `total_elapsed_time` збігається з Оригіналом (±1 с), `total_timer_time` враховує паузи, `total_distance` дорівнює обраній довжині треку (±0,5 %). Кола Оригіналу збережені за часом із перерахованими дистанціями. Нульова потужність, виведена з поламаного GPS, не переноситься. Висота береться з треку зі зсувом до старту Оригіналу.
-FR7: UI показує дистанцію, загальний час, середній темп або швидкість і середній пульс для Оригіналу та Відновленої активності.
-FR8: UI показує на карті Оригінальний GPS-трек (пунктир, приглушений) і Відновлений (яскравий), старт, фініш і межу останньої Надійної зони; є перемикачі шарів.
-FR9: UI показує графік у часі: темп (швидкість для вело) Відновленої активності й Оригіналу, пульс, і смугу Надійна/Розрахована зона. Наведення на графік підсвічує позицію на карті.
-FR10: UI показує всі попередження Звіту зрозумілою українською мовою.
-FR11: Користувач завантажує Відновлену активність як `<назва_оригіналу>_fixed.fit`.
-FR12: Розробник виконує `fitfix repair ORIGINAL TRACK -o OUT` і отримує той самий результат, що й у UI.
-FR13: *(поза MVP)* Вхід через Strava (OAuth2).
-FR14: *(поза MVP)* Вибір активності зі Strava як Оригіналу через Streams API.
-FR15: *(поза MVP)* Заливка Відновленої активності у Strava через Uploads API.
+FR1: The user uploads the Original — a FIT activity of up to 20 MB. A file with no record messages or with an invalid header is rejected; a FIT with partly or entirely missing coordinates is accepted.
+FR2: The user uploads the Reference track in FIT, GPX (track or route) or TCX format. A track with fewer than 2 points is rejected. The track's timestamps do not affect the result.
+FR3: The system checks the geographic link between the track and the Original: an Original whose start is farther than 2 km from the track gives the warning `TRACK_FAR_FROM_ORIGINAL`; a complete absence of GPS in the Original gives `NO_ORIGINAL_GPS` and a fully Estimated Alignment.
+FR4: The system projects the Original's GPS points onto the track and accepts an Anchor at a deviation ≤ 20 m, monotonically along the track, within the sport's maximum speed (running 7, cycling 25, other 15 m/s). Frozen GPS points do not become Anchors.
+FR5: Between Anchors and after the last one, the distance is distributed in proportion to moving time, taking the Original's pauses into account. The "time → distance" function is monotonically non-decreasing; during pauses the distance does not grow; the first point is the start of the track, the last is the chosen length of the track.
+FR6: The system generates a FIT with the same timestamps as the Original. All heart_rate, power, cadence, temperature are kept at the same timestamps. `total_elapsed_time` equals the Original's (±1 s), `total_timer_time` takes pauses into account, `total_distance` equals the chosen length of the track (±0.5 %). The Original's laps are kept in time with recomputed distances. Zero power derived from broken GPS is not carried over. Altitude comes from the track with a shift to the Original's start.
+FR7: The UI shows distance, total time, average pace or speed and average heart rate for the Original and the Repaired activity.
+FR8: The UI shows on a map the Original GPS track (dashed, muted) and the Repaired one (bright), the start, the finish and the boundary of the last Measured zone; there are layer toggles.
+FR9: The UI shows a chart over time: the pace (the speed for cycling) of the Repaired activity and of the Original, the heart rate, and a Measured/Estimated zone band. Hovering the chart highlights the position on the map.
+FR10: The UI shows all warnings of the Report in plain Ukrainian.
+FR11: The user downloads the Repaired activity as `<original name>_fixed.fit`.
+FR12: A developer runs `fitfix repair ORIGINAL TRACK -o OUT` and gets the same result as in the UI.
+FR13: *(outside the MVP)* Sign-in with Strava (OAuth2).
+FR14: *(outside the MVP)* Choosing a Strava activity as the Original through the Streams API.
+FR15: *(outside the MVP)* Uploading the Repaired activity to Strava through the Uploads API.
 
 ### NonFunctional Requirements
 
-NFR1: Обробка двогодинної активності займає менше 3 с на сервері (SM-3).
-NFR2: 100 % згенерованих файлів проходять повторний парсинг і містять коректні session, lap та activity (SM-2).
-NFR3: Середній темп у Надійній зоні відрізняється від Оригіналу не більше ніж на 5 % (SM-1).
-NFR4: Сервіс stateless: завантажені файли не зберігаються на диск і не живуть між запитами.
-NFR5: Без акаунтів, без історії обробок, без персональних даних у v1.
-NFR6: Інтерфейс українською; усі рядки в словнику, структура готова до англійської без змін контракту.
-NFR7: Застосунок піднімається однією командою `docker compose up` з одного образу.
-NFR8: Від відкриття сторінки до завантаження файлу — менше 60 с для нового користувача.
-NFR9: Частку Надійної зони заборонено оптимізувати розширенням порогів (SM-C1).
-NFR10: Логи ніколи не містять координат, вмісту файлів та імен завантажених файлів.
-NFR11: Доступність: керування з клавіатури, контраст тексту ≥ 4,5:1 на поверхнях, кольори зон дублюються текстом, `prefers-reduced-motion` вимикає анімації.
-NFR12: Адаптивність: десктоп пріоритетний (контейнер 1200 px), мобайл до 768 px — одна колонка, карта 320 px.
+NFR1: Processing a two-hour activity takes less than 3 s on the server (SM-3).
+NFR2: 100 % of generated files pass a re-parse and contain correct session, lap and activity (SM-2).
+NFR3: The average pace in the Measured zone differs from the Original by no more than 5 % (SM-1).
+NFR4: The service is stateless: uploaded files are not written to disk and do not live between requests.
+NFR5: No accounts, no processing history, no personal data in v1.
+NFR6: The interface is in Ukrainian; all strings are in a dictionary, and the structure is ready for English without changing the contract.
+NFR7: The application comes up with one command, `docker compose up`, from one image.
+NFR8: From opening the page to downloading the file takes less than 60 s for a new user.
+NFR9: Optimising the share of the Measured zone by widening thresholds is forbidden (SM-C1).
+NFR10: Logs never contain coordinates, file contents or the names of uploaded files.
+NFR11: Accessibility: keyboard control, text contrast ≥ 4.5:1 on surfaces, zone colours doubled by text, `prefers-reduced-motion` switches animations off.
+NFR12: Responsiveness: desktop first (a 1200 px container), mobile below 768 px — one column, a 320 px map.
 
 ### Additional Requirements
 
-- **Стартового шаблону немає.** Репозиторій і ядро вже існують; `FitFix.Api` і `web/` ще не створені. Перша сторі кожного з цих епіків створює проєкт у наявному solution, а не з нуля.
-- AD-14: усі тіла відповідей — рукописні record-DTO в `FitFix.Api/Contracts`; доменні типи ядра не серіалізуються ніколи; похідних значень у контракті немає; енуми — рядками.
-- AD-15: `/api/inspect` приймає обов'язковий `role` (original/track) і повертає дискриміновану відповідь; усі числа рахуються тими самими моделями ядра, що й у `/api/repair`.
-- AD-16: усі підсумки активності рахує ядро в `ActivitySummary`; записувач і DTO лише транскрибують.
-- AD-17: ядро рахує і повну довжину треку, і `UsedTrackLength`; розходження дає `TRACK_LONGER_THAN_ACTIVITY` рівня blocking; повну довжину беремо лише за підтвердженням через `trackLengthMode=full`.
-- AD-18: один реєстр кодів із рівнями в ядрі; кожен доменний виняток успадковує `FitFixException` і несе `Code`; `ArgumentException` для даних користувача заборонено.
-- AD-19: записаний FIT має фіксований порядок повідомлень; `activity.local_timestamp` береться зі зсуву Оригіналу; CLI і API передають його однаково.
-- AD-20: Звіт несе `Zones` — список інтервалів (Start, End, Kind); модель «зона = префікс» заборонена.
-- AD-21: вікно згладжування обрізається межами пауз; монотонність перевіряється після згладжування.
-- AD-22: кожна помилка — `ProblemDetails` із полем `code`, включно з 413 і 500; гейт завантаження спрацьовує лише на попередження рівня blocking.
-- AD-23: проріджування лише в UI зі збереженням оригінального індексу; відповідь стискається.
-- AD-24: `OriginalActivity` несе `Laps`; ядро перераховує їхні дистанції.
-- AD-12: один образ, multi-stage збірка (node → фронт, dotnet publish → API), ASP.NET роздає статику й `/api/*`, невідомі шляхи → `index.html`, CORS не налаштовується.
-- Експлуатація: контейнер від користувача `app`, ФС лише для читання, healthcheck `GET /health`, змінні `FITFIX_MAX_UPLOAD_BYTES`, `FITFIX_MAX_RESPONSE_BYTES`, `FITFIX_LOG_LEVEL`, `ASPNETCORE_HTTP_PORTS`.
-- CI: GitHub Actions на кожен push — `dotnet test`, `npm ci`, `tsc --noEmit`, `npm run build`.
-- Обов'язкові контрактні тести: форма DTO (AD-14), рівність реєстру кодів і словника i18n (AD-18), порядок повідомлень і підсумки FIT (AD-19), збіг session-значень зі звітом (AD-16).
-- **Технічний борг зі спайку й рецензій:** пороги `minSpacingMeters`, `DeviceDistanceStallWindowSeconds`, `SpeedWindowRecords` і `anchors.Count < 4` живуть поза `AlignmentOptions` — порушення AD-10; паузи, кола й `ActivitySummary` у моделі відсутні; винятки несуть українські тексти замість кодів.
-- **Відкрите питання, що блокує сторі записувача:** чи переносити `file_id` Оригіналу (виробник і модель годинника) — зараз зашито `Manufacturer.Development`, через що Strava покаже активність без пристрою.
+- **There is no starter template.** The repository and the core already exist; `FitFix.Api` and `web/` are not created yet. The first story of each of those epics creates the project inside the existing solution, not from scratch.
+- AD-14: all response bodies are hand-written record DTOs in `FitFix.Api/Contracts`; the core's domain types are never serialised; there are no derived values in the contract; enums are strings.
+- AD-15: `/api/inspect` accepts a mandatory `role` (original/track) and returns a discriminated response; all the numbers are computed by the same core models as in `/api/repair`.
+- AD-16: all activity totals are computed by the core in `ActivitySummary`; the writer and the DTOs only transcribe.
+- AD-17: the core computes both the full length of the track and `UsedTrackLength`; a divergence gives `TRACK_LONGER_THAN_ACTIVITY` of level blocking; the full length is taken only upon confirmation through `trackLengthMode=full`.
+- AD-18: one registry of codes with levels in the core; every domain exception inherits `FitFixException` and carries a `Code`; `ArgumentException` for user data is forbidden.
+- AD-19: the written FIT has a fixed order of messages; `activity.local_timestamp` is taken from the Original's offset; the CLI and the API pass it the same way.
+- AD-20: the Report carries `Zones` — a list of intervals (Start, End, Kind); the "zone = prefix" model is forbidden.
+- AD-21: the smoothing window is clipped by the boundaries of pauses; monotonicity is checked after smoothing.
+- AD-22: every error is a `ProblemDetails` with a `code` field, including 413 and 500; the download gate fires only on warnings of level blocking.
+- AD-23: thinning only in the UI, keeping the original index; the response is compressed.
+- AD-24: `OriginalActivity` carries `Laps`; the core recomputes their distances.
+- AD-12: one image, a multi-stage build (node → the front end, dotnet publish → the API), ASP.NET serves the static files and `/api/*`, unknown paths → `index.html`, CORS is not configured.
+- Operations: the container runs as the user `app`, the file system is read-only, healthcheck `GET /health`, the variables `FITFIX_MAX_UPLOAD_BYTES`, `FITFIX_MAX_RESPONSE_BYTES`, `FITFIX_LOG_LEVEL`, `ASPNETCORE_HTTP_PORTS`.
+- CI: GitHub Actions on every push — `dotnet test`, `npm ci`, `tsc --noEmit`, `npm run build`.
+- Mandatory contract tests: the shape of a DTO (AD-14), the equality of the code registry and the i18n dictionary (AD-18), the order of messages and the totals of the FIT (AD-19), the match of session values with the report (AD-16).
+- **Technical debt from the spike and the reviews:** the thresholds `minSpacingMeters`, `DeviceDistanceStallWindowSeconds`, `SpeedWindowRecords` and `anchors.Count < 4` live outside `AlignmentOptions` — a violation of AD-10; pauses, laps and `ActivitySummary` are absent from the model; exceptions carry Ukrainian texts instead of codes.
+- **An open question that blocks the writer's story:** whether to carry the Original's `file_id` (the watch's maker and model) over — `Manufacturer.Development` is hard-coded now, so Strava shows the activity with no device.
 
 ### UX Design Requirements
 
-UX-DR1: Реалізувати токени дизайну з DESIGN.md як Tailwind-тему: 11 кольорів (`bg`, `surface`, `surface-raised`, `border`, `text`, `text-muted`, `accent`, `original`, `estimated`, `heart`, `danger`, `info`), 4 радіуси, шкала відступів 4 px.
-UX-DR2: Підключити шрифти `@fontsource/unbounded` (display) і `@fontsource/manrope` (body) з підтримкою кирилиці; метрики — з `font-feature: tnum`.
-UX-DR3: Компонент **Dropzone**: іконка, заголовок ролі, підказка форматів, drag-over підсвічує рамку `accent`, стан «заповнено» показує назву файлу, дату, тривалість, дистанцію і кнопку очищення, стан «парситься» — скелетон, стан помилки — червона рамка з текстом і «Обрати інший».
-UX-DR4: Компонент **Metric delta**: «3,91 км → 6,54 км», де нове значення кольору `accent`.
-UX-DR5: Компонент **Zone bar**: горизонтальна смуга на всю тривалість, `accent` — Надійна зона, `estimated` — Розрахована.
-UX-DR6: Компонент **Warning callout**: ліва смужка кольору `estimated` або `danger`, іконка, одне речення.
-UX-DR7: Компонент **Map** на react-leaflet з підкладкою OpenStreetMap, затемненою в CSS, двома шарами (пунктирний Оригінал, яскравий Відновлений), маркерами старту й фінішу та перемикачами шарів.
-UX-DR8: Компонент **Chart** на Recharts: темп і пульс у часі, синхронізація hover із картою через спільний індекс запису.
-UX-DR9: Одна сторінка з трьома станами — Upload, Processing, Result — без роутера; CTA неактивна, доки немає обох файлів; стан Processing триває 1–3 с.
-UX-DR10: Словник `i18n/uk.ts` з усіма рядками; ключі дорівнюють кодам попереджень і помилок; тон — коротко, на «ти», помилка = що сталося + що зробити.
-UX-DR11: Доступність: Dropzone як `button` з `aria-label` і підтримкою Tab/Enter/Space; кольори зон дублюються текстом і легендою; `prefers-reduced-motion` вимикає анімації.
-UX-DR12: Адаптивна сітка: десктоп — контейнер 1200 px, результат у дві колонки (карта 7/12, метрики 5/12), графік на всю ширину; мобайл < 768 px — одна колонка, карта 320 px.
-UX-DR13: Hero-картка результату з м'яким лаймовим світінням (radial gradient 6 %); `accent` займає не більше 10 % площі екрана й не використовується для декору.
-UX-DR14: Екран помилки сервера — toast «Щось пішло не так» із дією «Спробувати ще»; кнопка «Залити у Strava — незабаром» присутня, але неактивна.
-UX-DR15: Карта керується з клавіатури: стрілки панорамують, є кнопки зуму, маркери старту й фінішу фокусуються, Enter відкриває підпис. Перетягування не є єдиним способом рухати карту (WCAG 2.1.1, 2.5.7).
-UX-DR16: Графік керується з клавіатури: стрілки рухають позицію по точках, фокус показує значення й підсвічує точку на карті так само, як hover; є перемикач «Таблиця» з тим самим рядом даних.
-UX-DR17: Перемикачі шарів карти — кнопки з `aria-pressed`, видимим фокусом і підписом, що збігається з видимим текстом; жодна дія не доступна лише через hover.
-UX-DR18: Серії на графіку й на карті відрізняються стилем лінії (виправлена суцільна, оригінальна пунктирна) і прямими підписами, а не лише відтінком.
-UX-DR19: Графік прорідує серії перед рендером до ≤ 1000 точок, зберігаючи оригінальний індекс запису для кожної точки.
+UX-DR1: Implement the design tokens of DESIGN.md as a Tailwind theme: 11 colours (`bg`, `surface`, `surface-raised`, `border`, `text`, `text-muted`, `accent`, `original`, `estimated`, `heart`, `danger`, `info`), 4 radii, a 4 px spacing scale.
+UX-DR2: Wire in the fonts `@fontsource/unbounded` (display) and `@fontsource/manrope` (body) with Cyrillic support; metrics with `font-feature: tnum`.
+UX-DR3: The **Dropzone** component: an icon, the role's title, a hint of the formats, drag-over highlights the border in `accent`, the "filled" state shows the file name, date, duration, distance and a clear button, the "parsing" state a skeleton, the error state a red border with text and "Choose another" («Обрати інший»).
+UX-DR4: The **Metric delta** component: «3,91 км → 6,54 км» with the new value in the `accent` colour.
+UX-DR5: The **Zone bar** component: a horizontal bar over the whole duration, `accent` for the Measured zone, `estimated` for the Estimated one.
+UX-DR6: The **Warning callout** component: a left stripe in `estimated` or `danger`, an icon, one sentence.
+UX-DR7: The **Map** component on react-leaflet with an OpenStreetMap basemap darkened in CSS, two layers (a dashed Original, a bright Repaired one), start and finish markers and layer toggles.
+UX-DR8: The **Chart** component on Recharts: pace and heart rate over time, hover synchronisation with the map through a shared record index.
+UX-DR9: One page with three states — Upload, Processing, Result — with no router; the CTA is inactive until both files are there; the Processing state lasts 1–3 s.
+UX-DR10: The dictionary `i18n/uk.ts` with all strings; the keys equal the codes of warnings and errors; the tone is short, informal «ти», an error = what happened + what to do.
+UX-DR11: Accessibility: a Dropzone as a `button` with an `aria-label` and Tab/Enter/Space support; the zone colours doubled by text and a legend; `prefers-reduced-motion` switches animations off.
+UX-DR12: A responsive grid: desktop — a 1200 px container, the result in two columns (map 7/12, metrics 5/12), the chart full width; mobile < 768 px — one column, a 320 px map.
+UX-DR13: The result's hero card with a soft lime glow (a 6 % radial gradient); `accent` takes no more than 10 % of the screen area and is not used for decoration. (Superseded on 2026-11-30 by the poster style: see `DESIGN.md`.)
+UX-DR14: The server error screen is a toast «Щось пішло не так» ("Something went wrong") with the action «Спробувати ще» ("Try again"); the button «Залити у Strava — незабаром» ("Upload to Strava — coming soon") is present but inactive.
+UX-DR15: The map is keyboard-controlled: arrows pan, there are zoom buttons, the start and finish markers take focus, Enter opens the label. Dragging is not the only way to move the map (WCAG 2.1.1, 2.5.7).
+UX-DR16: The chart is keyboard-controlled: arrows move the position along the points, focus shows the value and highlights the point on the map the same way hover does; there is a "Table" toggle with the same data series.
+UX-DR17: The map's layer toggles are buttons with `aria-pressed`, a visible focus and a label that matches the visible text; no action is available through hover alone.
+UX-DR18: Series on the chart and on the map differ by line style (repaired solid, original dashed) and by direct labels, not by hue alone.
+UX-DR19: The chart thins the series before rendering to ≤ 1000 points, keeping the original record index for every point.
 
 ### FR Coverage Map
 
-| FR | Епік | Де реалізується |
+| FR | Epic | Where it is realised |
 | --- | --- | --- |
-| FR1 Прийом Оригіналу | Епік 2 | `/api/inspect` + Dropzone, ліміт розміру в оболонці |
-| FR2 Прийом Еталонного треку | Епік 2 | `/api/inspect` з роллю `track`, визначення формату за вмістом у ядрі |
-| FR3 Перевірка сумісності | Епік 1 | Чистка сплесків (1.4) перед перевіркою; `TRACK_FAR_FROM_ORIGINAL` рівня blocking, `NO_ORIGINAL_GPS` — info; гейт завантаження — сторі 3.5 |
-| FR4 Пошук Якорів | Епік 1 | `Aligner`, пороги в `AlignmentOptions` |
-| FR5 Інтерполяція і згладжування | Епік 1 | `RepairService`, паузи як інтервали, межі вікна згладжування |
-| FR6 Генерація Відновленої активності | Епік 1 | `FitActivityWriter` + `ActivitySummary`, кола, local_timestamp |
-| FR7 Картки метрик | Епік 3 | Hero-картка з дельтами |
-| FR8 Карта | Епік 3 | react-leaflet, два шари, межа Надійної зони |
-| FR9 Графік у часі | Епік 3 | Recharts + Zone bar, синхронізація hover |
-| FR10 Попередження | Епік 3 | Warning callout + словник; коди приходять з Епіка 1 |
-| FR11 Завантаження FIT | Епік 2 | Blob із base64, ім'я `<оригінал>_fixed.fit` |
-| FR12 CLI | Епік 1 | `fitfix repair`, однакові `AlignmentOptions` з API |
-| FR13–FR15 Strava | Епік 4 | Поза MVP, сторі не нарізаються |
+| FR1 Accepting the Original | Epic 2 | `/api/inspect` + Dropzone, the size limit in the shell |
+| FR2 Accepting the Reference track | Epic 2 | `/api/inspect` with the role `track`, detecting the format from the content in the core |
+| FR3 Compatibility check | Epic 1 | Spike cleaning (1.4) before the check; `TRACK_FAR_FROM_ORIGINAL` of level blocking, `NO_ORIGINAL_GPS` — info; the download gate — story 3.5 |
+| FR4 Finding Anchors | Epic 1 | `Aligner`, thresholds in `AlignmentOptions` |
+| FR5 Interpolation and smoothing | Epic 1 | `RepairService`, pauses as intervals, the boundaries of the smoothing window |
+| FR6 Generating the Repaired activity | Epic 1 | `FitActivityWriter` + `ActivitySummary`, laps, local_timestamp |
+| FR7 Metric cards | Epic 3 | The hero card with deltas |
+| FR8 Map | Epic 3 | react-leaflet, two layers, the boundary of the Measured zone |
+| FR9 Chart over time | Epic 3 | Recharts + Zone bar, hover synchronisation |
+| FR10 Warnings | Epic 3 | Warning callout + the dictionary; the codes come from Epic 1 |
+| FR11 Downloading the FIT | Epic 2 | A Blob from base64, the name `<original>_fixed.fit` |
+| FR12 CLI | Epic 1 | `fitfix repair`, the same `AlignmentOptions` as the API |
+| FR13–FR15 Strava | Epic 4 | Outside the MVP, stories are not cut |
 
 ## Epic List
 
-### Епік 1: Виправлення, якому можна вірити
-Ілля лагодить свої пробіжки вже сьогодні — через CLI, без сервера й браузера — і результат відповідає архітектурному контракту: паузи не нарощують дистанцію, кола переносяться, підсумки рахує одне місце, зони явні, винятки несуть коди замість текстів. Сюди ж входить закриття технічного боргу (пороги в `AlignmentOptions`) і CI, що ловить регресії алгоритму.
+### Epic 1: A repair that can be trusted
+Ілля repairs his runs today — through the CLI, with no server and no browser — and the result matches the architectural contract: pauses do not inflate the distance, laps are carried over, one place computes the totals, zones are explicit, exceptions carry codes instead of texts. This also includes closing the technical debt (thresholds in `AlignmentOptions`) and a CI that catches regressions of the algorithm.
 **FRs covered:** FR3, FR4, FR5, FR6, FR12
-**Виконує також:** NFR1, NFR2, NFR3, NFR9, AD-7, AD-8, AD-10, AD-16, AD-17, AD-18, AD-19, AD-20, AD-21, AD-24
+**Also fulfils:** NFR1, NFR2, NFR3, NFR9, AD-7, AD-8, AD-10, AD-16, AD-17, AD-18, AD-19, AD-20, AD-21, AD-24
 
-### Епік 2: Виправлення у браузері
-Людина без терміналу відкриває сторінку, перетягує два файли, натискає «Виправити» і забирає коректний FIT. Застосунок піднімається однією командою. Прев'ю ще немає: екран результату показує метрики числом і кнопку завантаження.
+### Epic 2: Repair in the browser
+A person with no terminal opens the page, drags two files in, presses "Repair" and takes a correct FIT. The application comes up with one command. There is no preview yet: the result screen shows the metrics as numbers and a download button.
 **FRs covered:** FR1, FR2, FR11
-**Виконує також:** NFR4, NFR6, NFR7, NFR10, AD-3, AD-9, AD-11, AD-12, AD-13, AD-14, AD-15, AD-22
+**Also fulfils:** NFR4, NFR6, NFR7, NFR10, AD-3, AD-9, AD-11, AD-12, AD-13, AD-14, AD-15, AD-22
 
-### Епік 3: Прев'ю, якому можна вірити
-Користувач бачить «до → після», карту з битим і виправленим треками, графік темпу й пульсу зі смугою зон, і попередження людською мовою — і свідомо вирішує щодо задовгого треку ще до завантаження. Це кульмінація UJ-1.
+### Epic 3: A preview that can be trusted
+The user sees "before → after", a map with the broken and the repaired tracks, a pace and heart-rate chart with a zone band, and warnings in human language — and decides consciously about an over-long track before downloading. This is the climax of UJ-1.
 **FRs covered:** FR7, FR8, FR9, FR10
-**Виконує також:** NFR8, NFR11, NFR12, AD-5, AD-6, AD-20, AD-23, UX-DR1…UX-DR14
+**Also fulfils:** NFR8, NFR11, NFR12, AD-5, AD-6, AD-20, AD-23, UX-DR1…UX-DR14
 
-**Про перетин Епіків 2 і 3.** Обидва змінюють `web/`. Злиття в один епік розглянуто й свідомо відхилено: Епік 2 будує каркас (три стани сторінки, дропзони, завантаження файлу), Епік 3 додає всередину стану результату нові компоненти — карту, графік, callout. Це нарощування, а не переписування тих самих файлів, і після Епіка 2 продукт уже має самостійну цінність: людина без терміналу отримує виправлений FIT. Якби Епік 3 переробляв дропзони або контракт API, епіки треба було б злити.
+**On the overlap of Epics 2 and 3.** Both change `web/`. Merging them into one epic was considered and deliberately rejected: Epic 2 builds the skeleton (the three states of the page, the dropzones, the file download), Epic 3 adds new components inside the result state — the map, the chart, the callout. That is accretion, not a rewrite of the same files, and after Epic 2 the product already has a value of its own: a person with no terminal gets a repaired FIT. If Epic 3 reworked the dropzones or the API contract, the epics would have to be merged.
 
-### Епік 4: Strava *(поза MVP)*
-Вхід через Strava, вибір активності як Оригіналу зі Streams API, заливка виправленої назад. Архітектурно підготовлено (AD-2), сторі не нарізаються.
+### Epic 4: Strava *(outside the MVP)*
+Sign-in with Strava, choosing an activity as the Original from the Streams API, uploading the repaired one back. Architecturally prepared (AD-2); stories are not cut.
 **FRs covered:** FR13, FR14, FR15
 
-### Епік 5: Лагодимо лише зламане
-Еталонний трек може покривати лише ту ділянку, де GPS збрехав: 5 зламаних кілометрів із 50 лагодяться шматком маршруту, а не змальовуванням усіх 50. Сервіс розпізнає фрагмент сам і питає підтвердження, перш ніж його застосувати. Остання сторі — домалювати ділянку просто на карті — спирається на карту Епіка 3; решта від неї не залежить. Нарізано 23.11.2026 після сторі 1.12, яка лишила власну геометрію Оригіналу там, де годинник писав правду.
+### Epic 5: Repair only what is broken
+The Reference track may cover only the stretch where the GPS lied: 5 broken kilometres out of 50 are repaired with a piece of the route, not by tracing all 50. The service recognises a fragment itself and asks for confirmation before applying it. The last story — drawing the missing stretch right on the map — leans on the Epic 3 map; the rest do not depend on it. Cut on 2026-11-23 after story 1.12, which left the Original's own geometry where the watch wrote the truth.
 **FRs covered:** FR4, FR5
-**Виконує також:** AD-17, AD-22, AD-26, AD-27
+**Also fulfils:** AD-17, AD-22, AD-26, AD-27
 
 ---
 
-## Epic 1: Виправлення, якому можна вірити
+## Epic 1: A repair that can be trusted
 
-Ілля лагодить свої пробіжки вже сьогодні — через CLI, без сервера й браузера — і результат відповідає архітектурному контракту: сміття не потрапляє в розрахунок, паузи не нарощують дистанцію, кола переносяться, підсумки рахує одне місце, зони явні, винятки несуть коди замість текстів.
+Ілля repairs his runs today — through the CLI, with no server and no browser — and the result matches the architectural contract: garbage does not get into the calculation, pauses do not inflate the distance, laps are carried over, one place computes the totals, zones are explicit, exceptions carry codes instead of texts.
 
 **FRs:** FR3, FR4, FR5, FR6, FR12 · **AD:** AD-7, AD-8, AD-10, AD-16, AD-17, AD-18, AD-19, AD-20, AD-21, AD-24
 
+### Story 1.1: Regressions of the algorithm are caught by CI
 
-### Story 1.1: Регресії алгоритму ловить CI
-
-As a розробник-одинак,
-I want щоб кожен push перевірявся автоматично,
-So that зміна в алгоритмі не зламала результат, який я вже довів тестами.
-
-**Acceptance Criteria:**
-
-**Given** репозиторій на GitHub із `dotnet test`, що проходить локально
-**When** я пушу коміт у будь-яку гілку
-**Then** GitHub Actions запускає `dotnet test` на .NET 10 і позначає коміт
-**And** червоний тест робить перевірку невдалою, а її результат видно в списку комітів
-
-**Given** workflow-файл
-**When** він виконується
-**Then** він не містить кроків для фронтенду, бо `web/` ще не існує — вони додаються в Епіку 2
-
-### Story 1.2: Кожна відмова ядра має код
-
-As a розробник,
-I want щоб кожен виняток ядра ніс стабільний код і рівень,
-So that оболонка могла його перекласти, а інтерфейс — вирішити, блокувати завантаження чи ні.
+As a solo developer,
+I want every push to be checked automatically,
+So that a change in the algorithm does not break a result I have already proven with tests.
 
 **Acceptance Criteria:**
 
-**Given** `FitFix.Core` з винятками, що несуть українські тексти
-**When** сторі завершена
-**Then** існує один реєстр кодів, де кожен код має рівень `blocking` або `info`
-**And** кожен доменний виняток успадковує `FitFixException` і несе `Code`
-**And** у ядрі не лишилось жодного `ArgumentException`, кинутого через дані користувача
+**Given** a repository on GitHub with a `dotnet test` that passes locally
+**When** I push a commit to any branch
+**Then** GitHub Actions runs `dotnet test` on .NET 10 and marks the commit
+**And** a red test makes the check fail, and its result is visible in the list of commits
 
-**Given** реєстр кодів
-**When** його перевіряє тест
-**Then** `TRACK_FAR_FROM_ORIGINAL` має рівень `blocking` — трек з іншого міста не можна завантажити без підтвердження (UJ-1, крайній випадок)
-**And** `NO_ORIGINAL_GPS` має рівень `info`, бо це штатний сценарій UJ-2
+**Given** the workflow file
+**When** it runs
+**Then** it contains no steps for the front end, because `web/` does not exist yet — they are added in Epic 2
 
-**Given** наявні тести
-**When** сторі завершена
-**Then** усі лишаються зеленими, а очікувані числа не змінюються
+### Story 1.2: Every refusal of the core has a code
 
-### Story 1.3: Жодного порога поза опціями
-
-As a розробник,
-I want щоб кожен числовий поріг жив в `AlignmentOptions`,
-So that CLI і API не давали різну дистанцію на тих самих файлах.
+As a developer,
+I want every exception of the core to carry a stable code and a level,
+So that the shell can translate it and the interface can decide whether to block the download.
 
 **Acceptance Criteria:**
 
-**Given** пороги `minSpacingMeters`, вікно перевірки дистанції пристрою, вікно оцінки швидкості й мінімальна кількість Якорів
-**When** сторі завершена
-**Then** усі вони читаються з `AlignmentOptions`
-**And** жоден публічний метод ядра не має числового параметра за замовчуванням
+**Given** `FitFix.Core` with exceptions that carry Ukrainian texts
+**When** the story is done
+**Then** there is one registry of codes, in which every code has a level `blocking` or `info`
+**And** every domain exception inherits `FitFixException` and carries a `Code`
+**And** no `ArgumentException` thrown because of user data is left in the core
 
-**Given** що `minSpacingMeters` перестав бути параметром за замовчуванням
-**When** викликаються всі точки входу
-**Then** кожна передає `AlignmentOptions` явно
-**And** тест доводить, що CLI і прямий виклик ядра дають однакову дистанцію на одних файлах
+**Given** the registry of codes
+**When** a test checks it
+**Then** `TRACK_FAR_FROM_ORIGINAL` has the level `blocking` — a track from another city cannot be downloaded without confirmation (UJ-1, the edge case)
+**And** `NO_ORIGINAL_GPS` has the level `info`, because it is a normal scenario of UJ-2
 
-**Given** наявні тести
-**When** рефакторинг завершено
-**Then** вони лишаються зеленими без зміни очікуваних чисел, бо типові значення опцій дорівнюють колишнім константам
+**Given** the existing tests
+**When** the story is done
+**Then** all of them stay green and the expected numbers do not change
 
-### Story 1.4: Сміття не потрапляє ні в розрахунок, ні на карту
+### Story 1.3: No threshold outside the options
 
-As a користувач, чий годинник на секунду «телепортувався»,
-I want щоб неможливі точки просто зникли,
-So that карта не малювала стрибок через океан, а дистанція не бралась зі сміття.
-
-**Acceptance Criteria:**
-
-**Given** серію GPS-точок Оригіналу
-**When** ядро її читає
-**Then** точка відкидається, якщо швидкість до неї від попередньої валідної перевищує максимум виду спорту з `AlignmentOptions`
-**And** критерієм є фізична неможливість за час, а не відстань — стокілометрова вело-поїздка через кілька міст лишається цілою
-
-**Given** активність зі сплеском у тисячі кілометрів
-**When** виконано виправлення
-**Then** сплеску немає ні в якорях, ні в серії оригіналу, яку віддає прев'ю
-**And** Звіт містить кількість відкинутих точок
-
-**Given** що перша GPS-точка Оригіналу сама є сплеском
-**When** виконується перевірка сумісності з треком (FR3)
-**Then** вона рахується вже по очищеній серії, тож хибного `TRACK_FAR_FROM_ORIGINAL` не виникає
-
-**Given** активність без жодного сплеску
-**When** виконано виправлення
-**Then** жодної точки не відкинуто, і результат збігається з попередньою поведінкою
-
-### Story 1.5: Паузи не нарощують дистанцію
-
-As a бігун, що зупинявся на світлофорі,
-I want щоб час стоянки не перетворювався на пройдені метри,
-So that мій темп у Strava був справжнім.
+As a developer,
+I want every numeric threshold to live in `AlignmentOptions`,
+So that the CLI and the API do not give different distances on the same files.
 
 **Acceptance Criteria:**
 
-**Given** Оригінал із парами подій `timer stop` / `timer start`
-**When** його читає `FitActivityReader`
-**Then** `OriginalActivity.Pauses` містить ці інтервали в порядку часу
+**Given** the thresholds `minSpacingMeters`, the window of the device-distance check, the speed-estimation window and the minimum number of Anchors
+**When** the story is done
+**Then** all of them are read from `AlignmentOptions`
+**And** no public method of the core has a numeric parameter with a default
 
-**Given** активність із паузою в 5 хвилин посеред маршруту
-**When** виконується Вирівнювання
-**Then** дистанція на початку й у кінці паузи однакова
-**And** `total_timer_time` виправленого файлу менший за `total_elapsed_time` рівно на суму пауз
+**Given** that `minSpacingMeters` is no longer a default parameter
+**When** all the entry points are called
+**Then** each passes `AlignmentOptions` explicitly
+**And** a test proves that the CLI and a direct call of the core give the same distance on the same files
 
-**Given** вікно згладжування, що перекриває межу паузи
-**When** застосовується згладжування
-**Then** вікно обрізається межею паузи й не переносить рух усередину неї
-**And** монотонність дистанції перевіряється після згладжування
+**Given** the existing tests
+**When** the refactoring is finished
+**Then** they stay green with no change of the expected numbers, because the default values of the options equal the former constants
 
-### Story 1.6: Кола Оригіналу переживають виправлення
+### Story 1.4: Garbage gets into neither the calculation nor the map
 
-As a бігун, що бігав інтервали,
-I want щоб кола лишились на своїх місцях у часі з правильними дистанціями,
-So that розкладка тренування у Strava не перетворилась на одне суцільне коло.
-
-**Acceptance Criteria:**
-
-**Given** Оригінал із кількома `lap`-повідомленнями
-**When** його читає `FitActivityReader`
-**Then** `OriginalActivity.Laps` містить інтервали кіл за часом
-
-**Given** активність із трьома колами
-**When** виконується виправлення
-**Then** виправлений файл містить рівно три `lap`-повідомлення з тими самими часовими межами
-**And** дистанція кожного кола перерахована за Вирівнюванням
-**And** сума дистанцій кіл дорівнює загальній дистанції (±1 м)
-
-**Given** Оригінал без жодного `lap`-повідомлення
-**When** виконується виправлення
-**Then** виправлений файл містить одне коло на всю активність
-
-### Story 1.7: Підсумки рахує одне місце
-
-As a користувач, що порівнює FitFix зі Strava,
-I want щоб середній пульс в обох був однаковий,
-So that я довіряв прев'ю більше, ніж звик довіряти Strava.
+As a user whose watch "teleported" for a second,
+I want impossible points simply to disappear,
+So that the map does not draw a jump across an ocean and the distance is not taken from garbage.
 
 **Acceptance Criteria:**
 
-**Given** виправлена активність із пульсом, потужністю й каденсом
-**When** ядро завершує виправлення
-**Then** воно повертає `ActivitySummary` з дистанцією, часом, середніми й максимумами пульсу, потужності, каденсу, швидкості й набором висоти
+**Given** a series of the Original's GPS points
+**When** the core reads it
+**Then** a point is discarded if the speed to it from the previous valid one exceeds the sport's maximum from `AlignmentOptions`
+**And** the criterion is physical impossibility over time, not distance — a hundred-kilometre ride across several cities stays whole
+
+**Given** an activity with a spike of a thousand kilometres
+**When** the repair is done
+**Then** the spike is in neither the anchors nor the original series that the preview returns
+**And** the Report contains the number of discarded points
+
+**Given** that the Original's first GPS point is itself a spike
+**When** the compatibility check with the track (FR3) is performed
+**Then** it is computed on the cleaned series, so no false `TRACK_FAR_FROM_ORIGINAL` arises
+
+**Given** an activity with no spike at all
+**When** the repair is done
+**Then** no point is discarded and the result matches the previous behaviour
+
+### Story 1.5: Pauses do not inflate the distance
+
+As a runner who stopped at a traffic light,
+I want standing time not to turn into metres covered,
+So that my pace in Strava is a true one.
+
+**Acceptance Criteria:**
+
+**Given** an Original with pairs of `timer stop` / `timer start` events
+**When** `FitActivityReader` reads it
+**Then** `OriginalActivity.Pauses` contains these intervals in time order
+
+**Given** an activity with a 5-minute pause in the middle of the route
+**When** the Alignment is performed
+**Then** the distance at the start and at the end of the pause is the same
+**And** the `total_timer_time` of the repaired file is less than `total_elapsed_time` by exactly the sum of the pauses
+
+**Given** a smoothing window that overlaps the boundary of a pause
+**When** smoothing is applied
+**Then** the window is clipped at the boundary of the pause and does not carry movement into it
+**And** the monotonicity of the distance is checked after smoothing
+
+### Story 1.6: The Original's laps survive the repair
+
+As a runner who ran intervals,
+I want the laps to stay in their places in time with the right distances,
+So that the layout of the workout in Strava does not turn into one continuous lap.
+
+**Acceptance Criteria:**
+
+**Given** an Original with several `lap` messages
+**When** `FitActivityReader` reads it
+**Then** `OriginalActivity.Laps` contains the lap intervals in time
+
+**Given** an activity with three laps
+**When** the repair is done
+**Then** the repaired file contains exactly three `lap` messages with the same time boundaries
+**And** the distance of each lap is recomputed by the Alignment
+**And** the sum of the lap distances equals the total distance (±1 m)
+
+**Given** an Original with no `lap` message at all
+**When** the repair is done
+**Then** the repaired file contains one lap for the whole activity
+
+### Story 1.7: One place computes the totals
+
+As a user comparing TrackBack with Strava,
+I want the average heart rate to be the same in both,
+So that I trust the preview more than I am used to trusting Strava.
+
+**Acceptance Criteria:**
+
+**Given** a repaired activity with heart rate, power and cadence
+**When** the core finishes the repair
+**Then** it returns an `ActivitySummary` with the distance, time, averages and maxima of heart rate, power, cadence and speed, and the elevation gain
 
 **Given** `ActivitySummary`
-**When** `FitActivityWriter` пише файл
-**Then** він лише транскрибує готові значення й не містить жодної арифметики над серіями
+**When** `FitActivityWriter` writes the file
+**Then** it only transcribes ready values and contains no arithmetic over the series
 
-**Given** записаний файл
-**When** тест читає його `session`-повідомлення
-**Then** кожне значення збігається з відповідним полем `ActivitySummary`
+**Given** the written file
+**When** a test reads its `session` message
+**Then** every value matches the corresponding field of `ActivitySummary`
 
-### Story 1.8: Задовгий трек не завищує темп
+### Story 1.8: An over-long track does not inflate the pace
 
-As a користувач, що намалював у редакторі зайве коло,
-I want щоб FitFix помітив це й спитав мене,
-So that сервіс не приписав мені швидкість, якої не було.
-
-**Acceptance Criteria:**
-
-**Given** трек, довший за правдоподібний рух за час Оригіналу
-**When** виконується Вирівнювання
-**Then** ядро повертає і повну довжину треку, і `UsedTrackLength`
-**And** Звіт містить попередження `TRACK_LONGER_THAN_ACTIVITY` рівня `blocking` з обома числами
-
-**Given** що треба оцінити правдоподібну швидкість
-**When** ядро обирає джерело
-**Then** пріоритет такий: швидкість із реального датчика, якщо `device_info` Оригіналу заявляє футпод, датчик колеса або power meter; інакше максимум за видом спорту з `AlignmentOptions`
-**And** швидкість, виведена пристроєм із GPS, джерелом не вважається — у кейсі Чабанів вона дорівнює нулю після збою й дала б 3,9 км
-**And** ручне введення швидкості користувачем у MVP не передбачене (див. Deferred)
-
-**Given** розходження менше за поріг з `AlignmentOptions`
-**When** виконується Вирівнювання
-**Then** попередження не з'являється, а `UsedTrackLength` дорівнює повній довжині
-
-**Given** виклик із режимом «довіряти треку повністю»
-**When** виконується Вирівнювання
-**Then** активність закінчується на повній довжині треку, а попередження лишається у Звіті
-
-**Given** будь-який із двох режимів
-**When** результат готовий
-**Then** функція «час → дистанція» монотонно неспадна й закінчується точно на обраній довжині
-
-### Story 1.9: Зони стають явними інтервалами
-
-As a користувач,
-I want бачити, які саме відрізки виміряні, а які розраховані,
-So that я розумів, наскільки довіряти кожній частині треку.
+As a user who drew an extra lap in an editor,
+I want TrackBack to notice it and ask me,
+So that the service does not credit me with a speed I never had.
 
 **Acceptance Criteria:**
 
-**Given** активність, у якій GPS зник, відновився й зник знову (серія вже очищена від сплесків за Story 1.4)
-**When** виконується виправлення
-**Then** Звіт містить `Zones` — список інтервалів `(Start, End, Kind)`, де `Kind` це `measured` або `estimated`
-**And** інтервали покривають усю активність без прогалин і перекриттів
-**And** їх більше двох, тобто модель «зона = префікс активності» не використовується
+**Given** a track longer than a plausible movement over the Original's time
+**When** the Alignment is performed
+**Then** the core returns both the full length of the track and `UsedTrackLength`
+**And** the Report contains the warning `TRACK_LONGER_THAN_ACTIVITY` of level `blocking` with both numbers
 
-**Given** активність без жодної GPS-точки
-**When** виконується виправлення
-**Then** `Zones` містить один інтервал `estimated` на всю тривалість
+**Given** that a plausible speed has to be estimated
+**When** the core chooses the source
+**Then** the priority is: the speed of a real sensor, if the Original's `device_info` declares a footpod, a wheel sensor or a power meter; otherwise the sport's maximum from `AlignmentOptions`
+**And** a speed the device derived from GPS is not considered a source — in the Chabany case it equals zero after the failure and would have given 3.9 km
+**And** the user entering the speed by hand is not provided for in the MVP (see Deferred)
 
-### Story 1.10: Виправлений файл має сталу структуру і правильний локальний час
+**Given** a divergence smaller than the threshold from `AlignmentOptions`
+**When** the Alignment is performed
+**Then** no warning appears and `UsedTrackLength` equals the full length
 
-As a користувач, що імпортує файл у Strava,
-I want щоб він приймався завжди й показував правильний час доби,
-So that активність не доводилось заливати двічі або правити руками.
+**Given** a call with the mode "trust the track fully"
+**When** the Alignment is performed
+**Then** the activity ends at the full length of the track and the warning stays in the Report
 
-**Acceptance Criteria:**
+**Given** either of the two modes
+**When** the result is ready
+**Then** the "time → distance" function is monotonically non-decreasing and ends exactly at the chosen length
 
-**Given** будь-яку виправлену активність
-**When** її записано у FIT
-**Then** порядок повідомлень рівно такий: `file_id`, `event(timer start)`, `record` × N, `event(timer stop_all)`, `lap` × M, `session`, `activity`
-**And** тест перевіряє саме порядок, а не лише наявність
+### Story 1.9: Zones become explicit intervals
 
-**Given** Оригінал, записаний конкретним годинником
-**When** записується виправлений файл
-**Then** `file_id` несе `manufacturer`, `product` і `serial_number` Оригіналу без змін
-**And** Strava показує активність із тим самим пристроєм, що й оригінальну
-
-**Given** Оригінал зі зсувом локального часу
-**When** записується виправлений файл
-**Then** `activity.local_timestamp` обчислено з того самого зсуву
-**And** CLI і майбутній API дають байт-у-байт однаковий результат для однакових входів
-
-**Given** записаний файл
-**When** його читають назад
-**Then** `total_elapsed_time` збігається з Оригіналом (±1 с), `total_distance` — з обраною довжиною треку (±0,5 %)
-
-### Story 1.11: CLI показує повний звіт
-
-As a Ілля з терміналом,
-I want бачити після виправлення все, що знає ядро,
-So that я міг перевірити результат, не відкриваючи браузер.
+As a user,
+I want to see which stretches are measured and which are calculated,
+So that I understand how far to trust each part of the track.
 
 **Acceptance Criteria:**
 
-**Given** команду `fitfix repair ОРИГІНАЛ ТРЕК -o РЕЗУЛЬТАТ`
-**When** вона виконується успішно
-**Then** вивід містить дистанцію до і після, час, темп, межі зон, кількість Якорів, кола, паузи й усі попередження
-**And** попередження друкуються людським текстом, а не кодом
+**Given** an activity in which the GPS vanished, recovered and vanished again (the series already cleaned of spikes by Story 1.4)
+**When** the repair is done
+**Then** the Report contains `Zones` — a list of intervals `(Start, End, Kind)`, where `Kind` is `measured` or `estimated`
+**And** the intervals cover the whole activity with no gaps and no overlaps
+**And** there are more than two of them, that is, the "zone = a prefix of the activity" model is not used
 
-**Given** попередження рівня `blocking`
-**When** команда виконується без явного підтвердження
-**Then** файл усе одно записується, але вивід містить явну пересторогу й код виходу відмінний від нуля
+**Given** an activity with no GPS point at all
+**When** the repair is done
+**Then** `Zones` contains one `estimated` interval for the whole duration
 
-**Given** файл, що не є FIT-активністю
-**When** команда виконується
-**Then** вивід містить зрозуміле пояснення, а код виходу дорівнює 2
+### Story 1.10: The repaired file has a stable structure and the right local time
+
+As a user importing the file into Strava,
+I want it to be accepted always and to show the right time of day,
+So that I do not have to upload the activity twice or fix it by hand.
+
+**Acceptance Criteria:**
+
+**Given** any repaired activity
+**When** it is written to FIT
+**Then** the order of messages is exactly: `file_id`, `event(timer start)`, `record` × N, `event(timer stop_all)`, `lap` × M, `session`, `activity`
+**And** a test checks the order, not just the presence
+
+**Given** an Original recorded by a specific watch
+**When** the repaired file is written
+**Then** `file_id` carries the Original's `manufacturer`, `product` and `serial_number` unchanged
+**And** Strava shows the activity with the same device as the original one
+
+**Given** an Original with a local-time offset
+**When** the repaired file is written
+**Then** `activity.local_timestamp` is computed from the same offset
+**And** the CLI and the future API give a byte-for-byte identical result for identical inputs
+
+**Given** the written file
+**When** it is read back
+**Then** `total_elapsed_time` matches the Original (±1 s), `total_distance` matches the chosen length of the track (±0.5 %)
+
+### Story 1.11: The CLI shows the full report
+
+As Ілля with a terminal,
+I want to see everything the core knows after the repair,
+So that I can check the result without opening a browser.
+
+**Acceptance Criteria:**
+
+**Given** the command `fitfix repair ORIGINAL TRACK -o RESULT`
+**When** it runs successfully
+**Then** the output contains the distance before and after, the time, the pace, the boundaries of the zones, the number of Anchors, the laps, the pauses and all the warnings
+**And** the warnings are printed as human text, not as a code
+
+**Given** a warning of level `blocking`
+**When** the command runs without explicit confirmation
+**Then** the file is still written, but the output contains an explicit caution and an exit code other than zero
+
+**Given** a file that is not a FIT activity
+**When** the command runs
+**Then** the output contains a clear explanation and the exit code is 2
 
 ---
 
-## Epic 2: Виправлення у браузері
+## Epic 2: Repair in the browser
 
-Людина без терміналу відкриває сторінку, перетягує два файли, натискає «Виправити» і забирає коректний FIT. Застосунок піднімається однією командою.
+A person with no terminal opens the page, drags two files in, presses «Виправити» ("Repair") and takes a correct FIT. The application comes up with one command.
 
 **FRs:** FR1, FR2, FR11 · **AD:** AD-3, AD-9, AD-11, AD-12, AD-13, AD-14, AD-15, AD-22 · **UX-DR:** 1, 2, 3, 9, 10, 12, 14
 
-### Story 1.12: Оригінальні координати лишаються там, де вони правильні
+### Story 1.12: The original coordinates stay where they are right
 
-As a бігун, чий GPS зламався лише місцями,
-I want щоб сервіс чіпав тільки зламане,
-So that справжній маршрут лишався справжнім, а не перемальованим із редактора.
-
-**Acceptance Criteria:**
-
-**Given** активність із Виміряними й Розрахованими зонами (сторі 1.9)
-**When** виконується виправлення
-**Then** у Виміряних зонах координати й висота записів дорівнюють власним координатам Оригіналу після чистки
-**And** у Розрахованих зонах геометрія береться з треку між Якорями, що обмежують зону
-
-**Given** ту саму активність
-**When** рахується дистанція
-**Then** вона є сумою: власні позиції Оригіналу у Виміряних зонах плюс приріст треку в Розрахованих
-**And** вона більше не дорівнює довжині треку, і Звіт показує обидва числа
-**And** функція «час → дистанція» лишається монотонно неспадною
-
-**Given** активність, у якої GPS працював усю дорогу
-**When** виконується виправлення
-**Then** геометрія результату збігається з Оригіналом, а дистанція — з його власною, у межах тряски
-
-**Given** активність без жодної GPS-точки
-**When** виконується виправлення
-**Then** результат повністю з треку, як і раніше
-
-### Story 2.1: Будь-яка помилка приходить у вигляді, який інтерфейс зможе показати
-
-As a користувач,
-I want щоб сервіс пояснював відмову зрозумілим чином, а не падав мовчки,
-So that я знав, що робити далі, замість гадати.
+As a runner whose GPS broke only in places,
+I want the service to touch only what is broken,
+So that the real route stays real and is not redrawn from an editor.
 
 **Acceptance Criteria:**
 
-**Given** новий проєкт `FitFix.Api` у наявному solution
-**When** він запущений
-**Then** `GET /health` відповідає 200
-**And** проєкт посилається на `FitFix.Core` і не містить жодної арифметики над активностями
+**Given** an activity with Measured and Estimated zones (story 1.9)
+**When** the repair is done
+**Then** in the Measured zones the coordinates and the altitude of the records equal the Original's own coordinates after cleaning
+**And** in the Estimated zones the geometry is taken from the track between the Anchors that bound the zone
 
-**Given** доменний виняток ядра з кодом
-**When** він виникає під час запиту
-**Then** відповідь — `ProblemDetails` зі статусом 400 і полем `code` з реєстру
-**And** поле `detail` не містить тексту винятку
+**Given** the same activity
+**When** the distance is computed
+**Then** it is a sum: the Original's own positions in the Measured zones plus the track's increment in the Estimated ones
+**And** it no longer equals the length of the track, and the Report shows both numbers
+**And** the "time → distance" function stays monotonically non-decreasing
 
-**Given** файл, більший за `FITFIX_MAX_UPLOAD_BYTES`
-**When** його надсилають
-**Then** відповідь — `ProblemDetails` зі статусом 413 і кодом `FILE_TOO_LARGE`
-**And** це працює і тоді, коли ліміт зрізає сам Kestrel
+**Given** an activity whose GPS worked all the way
+**When** the repair is done
+**Then** the geometry of the result matches the Original and the distance matches its own, within the jitter
 
-**Given** несподівану помилку
-**When** вона виникає
-**Then** відповідь — `ProblemDetails` 500 з кодом `INTERNAL_ERROR`
-**And** у логах немає координат, вмісту файлу та імені завантаженого файлу
+**Given** an activity with no GPS point at all
+**When** the repair is done
+**Then** the result is entirely from the track, as before
 
-### Story 2.2: Сервіс розповідає про щойно вибраний файл
+### Story 2.1: Any error arrives in a form the interface can show
 
-As a користувач, що перетягнув файл,
-I want одразу побачити, що сервіс його зрозумів,
-So that я не чекав до кінця обробки, щоб дізнатись про помилку.
-
-**Acceptance Criteria:**
-
-**Given** `POST /api/inspect` з роллю `original` і FIT-активністю
-**When** запит оброблено
-**Then** відповідь містить вид спорту, час початку, тривалість, записану дистанцію, кількість записів і ознаку наявності GPS
-
-**Given** ту саму ручку з роллю `track` і файлом GPX, TCX або FIT
-**When** запит оброблено
-**Then** відповідь містить довжину треку, кількість точок і ознаку наявності висоти
-**And** довжина порахована тим самим `ReferenceTrack`, що використає `/api/repair`
-
-**Given** запит без параметра `role`
-**When** він надходить
-**Then** відповідь — помилка валідації, а не спроба вгадати роль
-
-**Given** GPX, надісланий із `Content-Type: application/octet-stream`
-**When** запит оброблено
-**Then** файл приймається, бо формат визначається за вмістом
-
-### Story 2.3: Сервіс повертає виправлену активність
-
-As a користувач,
-I want отримати виправлений файл і звіт одним запитом,
-So that процес був миттєвим і не вимагав від мене нічого зайвого.
+As a user,
+I want the service to explain a refusal in an understandable way instead of failing silently,
+So that I know what to do next instead of guessing.
 
 **Acceptance Criteria:**
 
-**Given** `POST /api/repair` з Оригіналом і треком
-**When** запит оброблено
-**Then** відповідь містить підсумки до і після, зони, серії прев'ю, попередження з кодами й рівнями та FIT у base64
-**And** серії віддаються повністю, однакової довжини, з `null` у прогалинах, без проріджування на сервері
+**Given** a new project `FitFix.Api` in the existing solution
+**When** it is run
+**Then** `GET /health` answers 200
+**And** the project references `FitFix.Core` and contains no arithmetic over activities
 
-**Given** відповідь
-**When** її перевіряє контрактний тест
-**Then** жоден доменний тип ядра не серіалізується, усі DTO оголошені в `FitFix.Api/Contracts`
-**And** у контракті немає похідних значень на кшталт темпу
-**And** енуми передані рядками
+**Given** a domain exception of the core with a code
+**When** it occurs during a request
+**Then** the response is a `ProblemDetails` with status 400 and a `code` field from the registry
+**And** the `detail` field does not contain the text of the exception
 
-**Given** необов'язковий `trackLengthMode=full`
-**When** запит повторено з тими самими файлами
-**Then** результат побудовано на повній довжині треку
+**Given** a file larger than `FITFIX_MAX_UPLOAD_BYTES`
+**When** it is sent
+**Then** the response is a `ProblemDetails` with status 413 and the code `FILE_TOO_LARGE`
+**And** this works even when the limit is cut by Kestrel itself
 
-**Given** двогодинну активність
-**When** запит оброблено
-**Then** відповідь приходить менш ніж за 3 с, і на диску сервера не залишилось жодного файлу
+**Given** an unexpected error
+**When** it occurs
+**Then** the response is a `ProblemDetails` 500 with the code `INTERNAL_ERROR`
+**And** the logs contain no coordinates, no file content and no name of the uploaded file
 
-### Story 2.4: Сторінка, яка пояснює себе за десять секунд
+### Story 2.2: The service tells about the file just chosen
 
-As a новий користувач,
-I want з першого погляду зрозуміти, що тут робити,
-So that я не шукав інструкцію й не кидав сервіс на півдорозі.
-
-*Ця сторі перша показує текст, тому словник `i18n/uk.ts` заводиться тут — інакше наступні сторі хардкодили б рядки.*
+As a user who dragged a file in,
+I want to see at once that the service understood it,
+So that I do not wait until the end of processing to learn about an error.
 
 **Acceptance Criteria:**
 
-**Given** новий проєкт `web/` на Vite з React і TypeScript
-**When** він зібраний
-**Then** тема Tailwind містить усі кольори, радіуси й відступи з DESIGN.md
-**And** підключені `@fontsource/unbounded` і `@fontsource/manrope` з кирилицею, метрики з `tnum`
+**Given** `POST /api/inspect` with the role `original` and a FIT activity
+**When** the request is processed
+**Then** the response contains the sport, the start time, the duration, the recorded distance, the number of records and a flag of whether GPS is present
 
-**Given** відкриту сторінку
-**When** користувач її бачить
-**Then** є заголовок, дві зони завантаження і блок «Як це працює» з трьох кроків
-**And** кнопка «Виправити трек» неактивна, доки немає обох файлів
+**Given** the same endpoint with the role `track` and a GPX, TCX or FIT file
+**When** the request is processed
+**Then** the response contains the length of the track, the number of points and a flag of whether altitude is present
+**And** the length is computed by the same `ReferenceTrack` that `/api/repair` will use
 
-**Given** ширину екрана менше 768 px
-**When** сторінка відкрита
-**Then** зони стоять одна під одною, а верстка лишається придатною до використання
+**Given** a request without the `role` parameter
+**When** it arrives
+**Then** the response is a validation error, not an attempt to guess the role
 
-**Given** будь-який видимий текст інтерфейсу
-**When** він відмальований
-**Then** він береться зі словника `i18n/uk.ts`, а не захардкоджений у компоненті
-**And** ключі, що відповідають кодам ядра, дорівнюють реєстру один-до-одного
-**And** тест падає, якщо зʼявився код без перекладу або переклад без коду
+**Given** a GPX sent with `Content-Type: application/octet-stream`
+**When** the request is processed
+**Then** the file is accepted, because the format is decided from the content
+
+### Story 2.3: The service returns the repaired activity
+
+As a user,
+I want to get the repaired file and the report in one request,
+So that the process is instant and demands nothing extra of me.
+
+**Acceptance Criteria:**
+
+**Given** `POST /api/repair` with an Original and a track
+**When** the request is processed
+**Then** the response contains the totals before and after, the zones, the preview series, the warnings with codes and levels, and the FIT in base64
+**And** the series are returned in full, of equal length, with `null` in gaps, with no thinning on the server
+
+**Given** the response
+**When** a contract test checks it
+**Then** no domain type of the core is serialised and all the DTOs are declared in `FitFix.Api/Contracts`
+**And** there are no derived values such as a pace in the contract
+**And** enums are passed as strings
+
+**Given** the optional `trackLengthMode=full`
+**When** the request is repeated with the same files
+**Then** the result is built on the full length of the track
+
+**Given** a two-hour activity
+**When** the request is processed
+**Then** the response arrives in less than 3 s and no file is left on the server's disk
+
+### Story 2.4: A page that explains itself in ten seconds
+
+As a new user,
+I want to understand at a glance what to do here,
+So that I do not look for instructions and do not abandon the service halfway.
+
+*This story is the first to show text, so the dictionary `i18n/uk.ts` is created here — otherwise the following stories would hard-code strings.*
+
+**Acceptance Criteria:**
+
+**Given** a new project `web/` on Vite with React and TypeScript
+**When** it is built
+**Then** the Tailwind theme contains all the colours, radii and spacings of DESIGN.md
+**And** `@fontsource/unbounded` and `@fontsource/manrope` are wired in with Cyrillic, metrics with `tnum`
+
+**Given** the opened page
+**When** the user sees it
+**Then** there is a heading, two upload zones and a «Як це працює» ("How it works") block of three steps
+**And** the button «Виправити трек» ("Repair the track") is inactive until both files are there
+
+**Given** a screen narrower than 768 px
+**When** the page is open
+**Then** the zones stand one under the other and the layout stays usable
+
+**Given** any visible text of the interface
+**When** it is rendered
+**Then** it comes from the dictionary `i18n/uk.ts`, not hard-coded in a component
+**And** the keys that correspond to the core's codes equal the registry one to one
+**And** a test fails if a code appears without a translation or a translation without a code
 
 **Given** `prefers-reduced-motion`
-**When** сторінка відкрита
-**Then** анімації вимкнені
+**When** the page is open
+**Then** animations are off
 
-### Story 2.5: Дві зони, які показують, що саме я вибрав
+### Story 2.5: Two zones that show what exactly I chose
 
-As a користувач,
-I want бачити підтвердження, що перетягнув правильні файли,
-So that я не виправив випадково вчорашнє тренування.
-
-**Acceptance Criteria:**
-
-**Given** порожню зону
-**When** користувач перетягує або обирає файл
-**Then** зона показує скелетон, звертається до `/api/inspect` з відповідною роллю і показує метадані файлу
-
-**Given** заповнену зону
-**When** користувач дивиться на неї
-**Then** видно назву файлу, дату, тривалість і дистанцію для Оригіналу, довжину й кількість точок для треку
-**And** є спосіб очистити зону
-
-**Given** файл, який сервіс не прийняв
-**When** відповідь отримано
-**Then** зона показує червону рамку, пояснення і дію «Обрати інший»
-
-**Given** користувача з клавіатурою
-**When** він рухається по сторінці
-**Then** зона досяжна через Tab, має `aria-label` і відкриває вибір файлу по Enter або Space
-
-### Story 2.6: Забрати виправлений файл
-
-As a бігун,
-I want натиснути одну кнопку і отримати файл для Strava,
-So that тренування нарешті виглядало так, як я його пробіг.
+As a user,
+I want to see confirmation that I dragged in the right files,
+So that I do not accidentally repair yesterday's workout.
 
 **Acceptance Criteria:**
 
-**Given** обидві зони заповнені
-**When** користувач натискає «Виправити трек»
-**Then** кнопка переходить у стан обробки, а після відповіді сторінка показує стан результату
+**Given** an empty zone
+**When** the user drags in or chooses a file
+**Then** the zone shows a skeleton, calls `/api/inspect` with the corresponding role and shows the file's metadata
 
-**Given** стан результату
-**When** користувач його бачить
-**Then** є дистанція, час і темп у форматі «було → стало», де нове значення кольору `accent`
-**And** темп і час відформатовані на клієнті з величин у метрах і секундах
+**Given** a filled zone
+**When** the user looks at it
+**Then** the file name, the date, the duration and the distance are visible for the Original, and the length and the number of points for the track
+**And** there is a way to clear the zone
 
-**Given** кнопку «Завантажити FIT»
-**When** користувач її натискає
-**Then** браузер зберігає файл з іменем `<назва_оригіналу>_fixed.fit`
+**Given** a file the service did not accept
+**When** the response is received
+**Then** the zone shows a red border, an explanation and the action «Обрати інший» ("Choose another")
 
-**Given** стан результату
-**When** користувач натискає «Почати знову»
-**Then** сторінка повертається до стану завантаження з порожніми зонами
+**Given** a user with a keyboard
+**When** they move around the page
+**Then** the zone is reachable through Tab, has an `aria-label` and opens the file picker on Enter or Space
 
-### Story 2.7: Помилки говорять людською мовою
+### Story 2.6: Take the repaired file
 
-As a користувач, що помилився файлом,
-I want прочитати, що сталося і що робити,
-So that я виправив це сам, без здогадок.
-
-*Словник заведено у 2.4; ця сторі відповідає за подачу помилок користувачу.*
+As a runner,
+I want to press one button and get a file for Strava,
+So that the workout finally looks the way I ran it.
 
 **Acceptance Criteria:**
 
-**Given** відповідь з кодом помилки
-**When** інтерфейс її показує
-**Then** користувач бачить текст із двох частин: що сталося і що зробити
-**And** сирий код у типовому інтерфейсі не показується
+**Given** both zones filled
+**When** the user presses «Виправити трек»
+**Then** the button goes into the processing state, and after the response the page shows the result state
 
-**Given** недоступний сервер
-**When** запит не вдався
-**Then** з'являється повідомлення «Щось пішло не так» із дією «Спробувати ще»
+**Given** the result state
+**When** the user sees it
+**Then** there are the distance, the time and the pace in the format "was → now", with the new value in the `accent` colour
+**And** the pace and the time are formatted on the client from quantities in metres and seconds
 
-**Given** стан результату
-**When** користувач його бачить
-**Then** кнопка «Залити у Strava — незабаром» присутня, але неактивна
+**Given** the button «Завантажити FIT» ("Download FIT")
+**When** the user presses it
+**Then** the browser saves a file named `<original name>_fixed.fit`
 
-### Story 2.8: Усе піднімається однією командою
+**Given** the result state
+**When** the user presses «Почати знову» ("Start again")
+**Then** the page returns to the upload state with empty zones
 
-As a Ілля,
-I want запускати сервіс на своєму ноутбуці однією командою,
-So that користуватись ним було так само просто, як відкрити сайт.
+### Story 2.7: Errors speak human language
+
+As a user who got a file wrong,
+I want to read what happened and what to do,
+So that I fix it myself, with no guessing.
+
+*The dictionary was created in 2.4; this story is responsible for presenting errors to the user.*
 
 **Acceptance Criteria:**
 
-**Given** репозиторій
-**When** виконано `docker compose up`
-**Then** на `localhost:8080` відкривається робочий застосунок
-**And** статика і `/api/*` віддаються з одного origin, тож CORS не налаштовується
+**Given** a response with an error code
+**When** the interface shows it
+**Then** the user sees a text in two parts: what happened and what to do
+**And** the raw code is not shown in the default interface
 
-**Given** образ
-**When** він зібраний
-**Then** збірка багатоступенева: фронт будується в `node:26-alpine`, API публікується з `dotnet/sdk:10.0`, фінальний шар — `aspnet:10.0-alpine`
-**And** контейнер працює від непривілейованого користувача, файлова система змонтована лише для читання
-**And** `GET /health` використовується як healthcheck
+**Given** an unreachable server
+**When** a request fails
+**Then** the message «Щось пішло не так» ("Something went wrong") appears with the action «Спробувати ще» ("Try again")
 
-**Given** невідомий шлях на зразок `/result`
-**When** його відкрито
-**Then** віддається `index.html`, і застосунок працює
+**Given** the result state
+**When** the user sees it
+**Then** the button «Залити у Strava — незабаром» ("Upload to Strava — coming soon") is present but inactive
 
-**Given** CI з Епіка 1
-**When** сторі завершена
-**Then** до нього додано `npm ci`, `tsc --noEmit` і `npm run build`
-**And** помилка типів у фронтенді робить перевірку невдалою
+### Story 2.8: Everything comes up with one command
+
+As Ілля,
+I want to run the service on my laptop with one command,
+So that using it is as simple as opening a website.
+
+**Acceptance Criteria:**
+
+**Given** the repository
+**When** `docker compose up` is run
+**Then** a working application opens on `localhost:8080`
+**And** the static files and `/api/*` are served from one origin, so CORS is not configured
+
+**Given** the image
+**When** it is built
+**Then** the build is multi-stage: the front end is built in `node:26-alpine`, the API is published from `dotnet/sdk:10.0`, the final layer is `aspnet:10.0-alpine`
+**And** the container runs as an unprivileged user, the file system is mounted read-only
+**And** `GET /health` is used as the healthcheck
+
+**Given** an unknown path such as `/result`
+**When** it is opened
+**Then** `index.html` is served and the application works
+
+**Given** the CI from Epic 1
+**When** the story is done
+**Then** `npm ci`, `tsc --noEmit` and `npm run build` are added to it
+**And** a type error in the front end makes the check fail
 
 ---
 
-## Epic 3: Прев'ю, якому можна вірити
+## Epic 3: A preview that can be trusted
 
-Користувач бачить «до → після», карту з битим і виправленим треками, графік темпу й пульсу зі смугою зон, і попередження людською мовою — і свідомо вирішує щодо задовгого треку ще до завантаження.
+The user sees "before → after", a map with the broken and the repaired tracks, a pace and heart-rate chart with a zone band, and warnings in human language — and decides consciously about an over-long track before downloading.
 
 **FRs:** FR7, FR8, FR9, FR10 · **AD:** AD-5, AD-6, AD-17, AD-20, AD-22, AD-23 · **UX-DR:** 4, 5, 6, 7, 8, 11, 12, 13, 15, 16, 17, 18, 19
 
-### Story 3.1: Побачити, що змінилось, за дві секунди
+### Story 3.1: See what changed in two seconds
 
-As a бігун, що щойно виправив пробіжку,
-I want одразу побачити головні числа до і після,
-So that я зрозумів результат, не розбираючись у графіках.
-
-**Acceptance Criteria:**
-
-**Given** стан результату
-**When** користувач його бачить
-**Then** є чотири метрики — дистанція, загальний час, середній темп і середній пульс — кожна у вигляді «було → стало»
-**And** нове значення має колір `accent`, старе приглушене й закреслене
-**And** числа набрані з `tnum`, тож не стрибають при оновленні
-
-**Given** вид спорту «вело»
-**When** показано метрики
-**Then** замість темпу показано середню швидкість
-
-**Given** активність без пульсу
-**When** показано метрики
-**Then** картка пульсу відсутня, а не показує нуль або прочерк як значення
-
-**Given** hero-картку
-**When** вона відмальована
-**Then** лаймове світіння реалізоване радіальним градієнтом близько 6 % непрозорості
-**And** `accent` займає не більше десятої частини площі екрана
-
-### Story 3.2: Побачити справжній маршрут на карті
-
-As a користувач,
-I want порівняти битий трек із виправленим на карті,
-So that я переконався, що це саме мій маршрут, а не чужий.
+As a runner who has just repaired a run,
+I want to see the main numbers before and after at once,
+So that I understand the result without going through the charts.
 
 **Acceptance Criteria:**
 
-**Given** результат виправлення
-**When** відкрито карту
-**Then** видно виправлений трек суцільною лінією кольору `accent` і оригінальний пунктиром кольору `original`
-**And** позначені старт, фініш і точка, де закінчується остання Надійна зона
-**And** підкладка — OpenStreetMap, затемнена в CSS, з атрибуцією (темні тайли CARTO без ключа віддають водяний знак)
+**Given** the result state
+**When** the user sees it
+**Then** there are four metrics — distance, total time, average pace and average heart rate — each in the form "was → now"
+**And** the new value has the `accent` colour, the old one is muted and struck through
+**And** the numbers are set with `tnum`, so they do not jump on update
 
-**Given** активність без жодної GPS-точки в Оригіналі
-**When** відкрито карту
-**Then** шар оригіналу відсутній, а не показаний порожнім
+**Given** the sport "cycling"
+**When** the metrics are shown
+**Then** the average speed is shown instead of the pace
 
-**Given** перемикачі «Оригінал» і «Виправлений»
-**When** користувач ними користується
-**Then** це кнопки з `aria-pressed`, досяжні з клавіатури й з видимим фокусом
-**And** стан перемикача видно без наведення курсора
+**Given** an activity with no heart rate
+**When** the metrics are shown
+**Then** the heart-rate card is absent rather than showing a zero or a dash as a value
 
-**Given** користувача без миші
-**When** він працює з картою
-**Then** стрілки панорамують, кнопки зуму доступні з клавіатури, маркери фокусуються, Enter відкриває підпис
-**And** жодна дія не вимагає перетягування
+**Given** the hero card
+**When** it is rendered
+**Then** the lime glow is a radial gradient of about 6 % opacity
+**And** `accent` takes no more than a tenth of the screen area
 
-### Story 3.3: Побачити, де GPS брехав
+*(Superseded on 2026-11-30 by the poster scoreboard of story 8.8; kept as history.)*
 
-As a користувач,
-I want бачити темп і пульс у часі разом із позначкою розрахованих ділянок,
-So that я знав, якій частині треку довіряти.
+### Story 3.2: See the real route on a map
 
-**Acceptance Criteria:**
-
-**Given** результат виправлення
-**When** відкрито графік
-**Then** показано темп виправленої активності, темп Оригіналу й пульс у часі
-**And** виправлена серія суцільна, оригінальна пунктирна, кожна має прямий підпис — відтінок не є єдиною різницею
-
-**Given** смугу зон під графіком
-**When** вона відмальована
-**Then** кожен інтервал зі `Zones` показано своїм кольором: `accent` для виміряної, `estimated` для розрахованої
-**And** під смугою є легенда словами, бо колір не може бути єдиним носієм змісту
-**And** смуга коректно показує кілька чергувань зон, а не лише одну межу
-
-**Given** активність на дві години (близько 7200 точок)
-**When** графік відмальовано
-**Then** серії проріджено до не більш ніж 1000 точок перед рендером
-**And** кожна проріджена точка зберігає оригінальний індекс запису
-**And** прокрутка й наведення лишаються плавними
-
-**Given** вид спорту «вело»
-**When** відкрито графік
-**Then** замість темпу показано швидкість
-
-### Story 3.4: Знайти на карті те, що бачу на графіку
-
-As a користувач, що помітив дивний відрізок на графіку,
-I want побачити, де саме він був на маршруті,
-So that я зрозумів, що там сталося з GPS.
+As a user,
+I want to compare the broken track with the repaired one on a map,
+So that I am convinced it is my route and not someone else's.
 
 **Acceptance Criteria:**
 
-**Given** графік і карту поруч
-**When** користувач наводить курсор на точку графіка
-**Then** на карті зʼявляється маркер у відповідній позиції
-**And** позиція визначається індексом запису Оригіналу, тож проріджування її не зсуває
+**Given** the result of a repair
+**When** the map is opened
+**Then** the repaired track is visible as a solid line in the `accent` colour and the original as a dashed line in the `original` colour
+**And** the start, the finish and the point where the last Measured zone ends are marked
+**And** the basemap is OpenStreetMap, darkened in CSS, with attribution (the dark CARTO tiles serve a watermark without a key)
 
-**Given** користувача з клавіатурою
-**When** він переходить Tab на графік і рухає стрілками
-**Then** позиція рухається по точках, значення показуються, а маркер на карті рухається так само, як при наведенні
+**Given** an activity with no GPS point in the Original
+**When** the map is opened
+**Then** the original layer is absent rather than shown empty
 
-**Given** перемикач «Таблиця»
-**When** користувач його вмикає
-**Then** ті самі дані показано таблицею з часом, дистанцією, темпом і пульсом
-**And** таблиця доступна для зчитувача екрана
+**Given** the toggles «Оригінал» ("Original") and «Виправлений» ("Repaired")
+**When** the user uses them
+**Then** they are buttons with `aria-pressed`, reachable from the keyboard and with a visible focus
+**And** the state of a toggle is visible without hovering
+
+**Given** a user with no mouse
+**When** they work with the map
+**Then** arrows pan, the zoom buttons are reachable from the keyboard, the markers take focus, Enter opens the label
+**And** no action requires dragging
+
+### Story 3.3: See where the GPS lied
+
+As a user,
+I want to see the pace and the heart rate over time together with a mark of the calculated stretches,
+So that I know which part of the track to trust.
+
+**Acceptance Criteria:**
+
+**Given** the result of a repair
+**When** the chart is opened
+**Then** the pace of the repaired activity, the pace of the Original and the heart rate over time are shown
+**And** the repaired series is solid, the original one dashed, each has a direct label — hue is not the only difference
+
+**Given** the zone band under the chart
+**When** it is rendered
+**Then** every interval of `Zones` is shown in its own colour: `accent` for measured, `estimated` for estimated
+**And** there is a legend in words under the band, because colour cannot be the only carrier of meaning
+**And** the band correctly shows several alternations of zones, not just one boundary
+
+**Given** a two-hour activity (about 7200 points)
+**When** the chart is rendered
+**Then** the series are thinned to no more than 1000 points before rendering
+**And** every thinned point keeps the original index of its record
+**And** scrolling and hovering stay smooth
+
+**Given** the sport "cycling"
+**When** the chart is opened
+**Then** the speed is shown instead of the pace
+
+### Story 3.4: Find on the map what I see on the chart
+
+As a user who noticed a strange stretch on the chart,
+I want to see where exactly it was on the route,
+So that I understand what happened to the GPS there.
+
+**Acceptance Criteria:**
+
+**Given** the chart and the map side by side
+**When** the user hovers a point of the chart
+**Then** a marker appears on the map at the corresponding position
+**And** the position is determined by the Original's record index, so thinning does not shift it
+
+**Given** a user with a keyboard
+**When** they Tab to the chart and move with the arrows
+**Then** the position moves along the points, the values are shown, and the marker on the map moves the same way as on hover
+
+**Given** the "Table" toggle
+**When** the user turns it on
+**Then** the same data is shown as a table with the time, the distance, the pace and the heart rate
+**And** the table is accessible to a screen reader
 
 **Given** `prefers-reduced-motion`
-**When** маркер рухається
-**Then** він переставляється без анімації
+**When** the marker moves
+**Then** it is repositioned without animation
 
-### Story 3.5: Зрозуміти попередження і вирішити щодо довгого треку
+### Story 3.5: Understand the warnings and decide about a long track
 
-As a користувач, якому сервіс щось підозрює,
-I want прочитати це людською мовою і вирішити сам,
-So that я не завантажив файл, який приписує мені чужу швидкість.
-
-**Acceptance Criteria:**
-
-**Given** звіт із попередженнями
-**When** показано результат
-**Then** над картою є callout на кожне попередження: ліва смужка кольору `estimated` або `danger`, іконка, одне речення
-**And** текст береться зі словника за кодом, сирий код не показується
-
-**Given** попередження `TRACK_LONGER_THAN_ACTIVITY`
-**When** користувач його бачить
-**Then** показано обидві довжини — повну й використану — і два явні варіанти: лишити обрізану або довіряти треку повністю
-**And** доки вибір не зроблено, кнопка завантаження заблокована
-
-**Given** вибір «довіряти треку повністю»
-**When** користувач його підтверджує
-**Then** клієнт повторює запит із `trackLengthMode=full` і оновлює прев'ю цілком — метрики, карту й графік
-**And** попередження лишається видимим після перерахунку
-
-**Given** попередження `TRACK_FAR_FROM_ORIGINAL`
-**When** показано результат
-**Then** завантаження заблоковане, доки користувач явно не підтвердить, що трек правильний
-**And** callout пояснює, що старт активності далеко від треку, і показує відстань
-
-**Given** попередження рівня `info`, як-от `NO_ORIGINAL_GPS`
-**When** показано результат
-**Then** воно не блокує завантаження
-
-### Story 3.6: Подивитись результат із телефона
-
-As a бігун, що відкрив FitFix одразу після пробіжки,
-I want щоб результат читався на телефоні,
-So that мені не треба було чекати до дому й вмикати ноутбук.
+As a user whom the service suspects of something,
+I want to read it in human language and decide myself,
+So that I do not download a file that credits me with someone else's speed.
 
 **Acceptance Criteria:**
 
-**Given** ширину екрана 1200 px і більше
-**When** показано результат
-**Then** карта займає сім дванадцятих ширини, метрики пʼять, графік іде на всю ширину під ними
+**Given** a report with warnings
+**When** the result is shown
+**Then** above the map there is a callout for each warning: a left stripe in `estimated` or `danger`, an icon, one sentence
+**And** the text is taken from the dictionary by code, the raw code is not shown
 
-**Given** ширину менше 768 px
-**When** показано результат
-**Then** усе стає однією колонкою, карта має висоту 320 px, горизонтальної прокрутки немає
+**Given** the warning `TRACK_LONGER_THAN_ACTIVITY`
+**When** the user sees it
+**Then** both lengths — the full one and the used one — are shown, and two explicit options: keep the trimmed one or trust the track fully
+**And** until the choice is made, the download button is blocked
 
-**Given** будь-яку з перевірених ширин — 375, 768, 1024 і 1440 px
-**When** показано результат
-**Then** контраст тексту на поверхнях не нижчий за 4,5:1
-**And** усі інтерактивні елементи мають область дотику не менше 44×44 px
+**Given** the choice "trust the track fully"
+**When** the user confirms it
+**Then** the client repeats the request with `trackLengthMode=full` and updates the whole preview — the metrics, the map and the chart
+**And** the warning stays visible after the recomputation
+
+**Given** the warning `TRACK_FAR_FROM_ORIGINAL`
+**When** the result is shown
+**Then** the download is blocked until the user explicitly confirms that the track is right
+**And** the callout explains that the start of the activity is far from the track and shows the distance
+
+**Given** a warning of level `info`, such as `NO_ORIGINAL_GPS`
+**When** the result is shown
+**Then** it does not block the download
+
+*(Since 2026-11-30 the warnings are grouped, one card per severity: see `DESIGN.md`.)*
+
+### Story 3.6: Look at the result from a phone
+
+As a runner who opened TrackBack right after a run,
+I want the result to read well on a phone,
+So that I do not have to wait until I am home and switch on a laptop.
+
+**Acceptance Criteria:**
+
+**Given** a screen width of 1200 px and more
+**When** the result is shown
+**Then** the map takes seven twelfths of the width, the metrics five, and the chart goes full width under them
+
+**Given** a width below 768 px
+**When** the result is shown
+**Then** everything becomes one column, the map is 320 px tall, there is no horizontal scrolling
+
+**Given** any of the checked widths — 375, 768, 1024 and 1440 px
+**When** the result is shown
+**Then** the text contrast on surfaces is not below 4.5:1
+**And** all interactive elements have a touch area of at least 44×44 px
 
 **Given** `prefers-reduced-motion`
-**When** користувач переходить між станами сторінки
-**Then** переходи відбуваються без анімації
+**When** the user moves between the states of the page
+**Then** the transitions happen with no animation
 
 ---
 
-## Epic 5: Лагодимо лише зламане
+## Epic 5: Repair only what is broken
 
-Користувач дає ділянку маршруту — тільки ту, де GPS збрехав, — а не весь маршрут. Пробігти 50 км і змальовувати всі 50 через зниклі останні 5 не логічно; після сторі 1.12 ядро вже лишає власну геометрію там, де годинник писав правду, тож фрагмент — природний вхід для тієї самої машинерії.
+The user provides a stretch of the route — only the one where the GPS lied — and not the whole route. Running 50 km and tracing all 50 because the last 5 vanished is not logical; after story 1.12 the core already leaves its own geometry where the watch wrote the truth, so a fragment is a natural input for the same machinery.
 
 **FRs:** FR4, FR5 · **AD:** AD-17, AD-22, AD-26, AD-27 · **UX-DR:** 5, 11, 15
 
-### Story 5.1: Трек, коротший за активність, лагодить свою ділянку
+### Story 5.1: A track shorter than the activity repairs its own stretch
 
-As a бігун, у якого GPS зник на останніх 5 км із 50,
-I want дати лише той шматок маршруту, якого бракує,
-So that не малювати заново те, що годинник і так записав правильно.
-
-**Acceptance Criteria:**
-
-**Given** трек, що збігається лише з частиною активності
-**When** виконано виправлення
-**Then** фрагмент чіпляється Якорями на своїх кінцях: початок — до останньої правдивої точки перед збоєм, кінець — до першої після нього
-**And** поза прольотом фрагмента координати, висота й дистанція лишаються власними (AD-26)
-
-**Given** фрагмент, перед яким правдивих точок немає (GPS збрехав від самого старту)
-**When** виконано виправлення
-**Then** цим кінцем стає старт активності
-
-**Given** фрагмент, після якого правдивих точок немає (GPS помер і не повернувся)
-**When** виконано виправлення
-**Then** цим кінцем стає фініш активності, і дистанція дорівнює сумі виміряного та приросту фрагмента
-
-**Given** фрагмент посеред активності, обмежений правдивими точками з обох боків
-**When** виконано виправлення
-**Then** перемальовано лише ту ділянку, а шов не стрибає в жодному кінці
-
-**Given** трек, що не чіпляється до активності жодним кінцем
-**When** виконано виправлення
-**Then** це відмова з кодом, а не здогад
-
-**Given** активність і фрагмент
-**When** побудовано Якорі
-**Then** `Aligner` більше не починає ланцюжок із початку треку й не пришпилює фініш до його кінця
-
-### Story 5.2: Сервіс питає, перш ніж вважати трек фрагментом
-
-As a користувач, що міг переплутати файли,
-I want щоб сервіс спитав, чи це справді шматок маршруту,
-So that короткий трек не перетворився тихо на зіпсовану пробіжку.
+As a runner whose GPS vanished for the last 5 km of 50,
+I want to give only the piece of the route that is missing,
+So that I do not redraw what the watch recorded correctly anyway.
 
 **Acceptance Criteria:**
 
-**Given** трек, Якорі якого збиваються в одне суцільне вікно, а довжина помітно менша за власну дистанцію активності
-**When** виконано виправлення
-**Then** повернуто попередження рівня `blocking` з кодом, яке каже, яку саме ділянку розпізнано як фрагмент
+**Given** a track that matches only part of the activity
+**When** the repair is done
+**Then** the fragment is attached by Anchors at its ends: the start to the last true point before the failure, the end to the first one after it
+**And** outside the span of the fragment the coordinates, the altitude and the distance stay their own (AD-26)
 
-**Given** таке попередження
-**When** користувач підтвердив
-**Then** запит повторюється з явним режимом покриття, і відповідь використовує фрагмент як фрагмент
+**Given** a fragment with no true points before it (the GPS lied from the very start)
+**When** the repair is done
+**Then** this end becomes the start of the activity
 
-**Given** таке попередження
-**When** користувач не підтвердив
-**Then** файл не віддається, як і для задовгого треку (AD-22)
+**Given** a fragment with no true points after it (the GPS died and did not return)
+**When** the repair is done
+**Then** this end becomes the finish of the activity, and the distance equals the sum of the measured part and the fragment's increment
 
-### Story 5.3: Видно, яку саме ділянку перемальовано
+**Given** a fragment in the middle of an activity, bounded by true points on both sides
+**When** the repair is done
+**Then** only that stretch is redrawn, and the seam does not jump at either end
 
-As a користувач,
-I want бачити, що сервіс узяв із фрагмента, а що лишив моїм,
-So that я довіряв результату без відкривання файлу.
+**Given** a track that attaches to the activity at neither end
+**When** the repair is done
+**Then** it is a refusal with a code, not a guess
 
-**Acceptance Criteria:**
+**Given** an activity and a fragment
+**When** the Anchors are built
+**Then** `Aligner` no longer starts the chain from the start of the track and does not pin the finish to its end
 
-**Given** результат, зібраний із фрагмента
-**When** його показано
-**Then** названо проміжок, який перемальовано, — час від і до та його дистанція
-**And** попередження про фрагмент читається людською мовою зі словника (AD-18)
+### Story 5.2: The service asks before treating a track as a fragment
 
-**Given** зону з коротким треком
-**When** показано, що сервіс зрозумів про файл
-**Then** «трек далеко від оригіналу» не спрацьовує лише через те, що трек короткий
-
-### Story 5.4: Домалювати зниклу ділянку на карті
-
-As a бігун без готового файлу маршруту,
-I want домалювати лише зниклу ділянку просто на карті,
-So that не шукати онлайн-редактор заради п'яти кілометрів.
-
-*Залежить від карти Епіка 3 (сторі 3.2).*
+As a user who may have mixed up the files,
+I want the service to ask whether this really is a piece of the route,
+So that a short track does not quietly turn into a spoiled run.
 
 **Acceptance Criteria:**
 
-**Given** результат із розрахованою ділянкою на карті
-**When** користувач починає малювати
-**Then** він ставить точки між двома кінцями зламаної ділянки, і лінія будується по них
+**Given** a track whose Anchors collapse into one continuous window and whose length is noticeably smaller than the activity's own distance
+**When** the repair is done
+**Then** a warning of level `blocking` with a code is returned, saying which stretch exactly was recognised as a fragment
 
-**Given** намальовану ділянку
-**When** користувач підтверджує
-**Then** вона стає фрагментом для нового виправлення, без завантаження файлу
+**Given** such a warning
+**When** the user has confirmed
+**Then** the request is repeated with an explicit coverage mode, and the response uses the fragment as a fragment
 
-**Given** малювання
-**When** користувач працює без миші
-**Then** точки ставляться й прибираються з клавіатури, а кожна дія має зворотну
+**Given** such a warning
+**When** the user has not confirmed
+**Then** the file is not handed over, as with an over-long track (AD-22)
+
+### Story 5.3: It is visible which stretch was redrawn
+
+As a user,
+I want to see what the service took from the fragment and what it left as mine,
+So that I trust the result without opening the file.
+
+**Acceptance Criteria:**
+
+**Given** a result assembled from a fragment
+**When** it is shown
+**Then** the span that was redrawn is named — the time from and to and its distance
+**And** the warning about the fragment reads in human language from the dictionary (AD-18)
+
+**Given** a zone with a short track
+**When** what the service understood about the file is shown
+**Then** "the track is far from the original" does not fire only because the track is short
+
+### Story 5.4: Draw the vanished stretch on the map
+
+As a runner with no ready route file,
+I want to draw only the vanished stretch right on the map,
+So that I do not look for an online editor for the sake of five kilometres.
+
+*Depends on the Epic 3 map (story 3.2).*
+
+**Acceptance Criteria:**
+
+**Given** a result with a calculated stretch on the map
+**When** the user starts drawing
+**Then** they place points between the two ends of the broken stretch, and the line is built through them
+
+**Given** a drawn stretch
+**When** the user confirms
+**Then** it becomes the fragment for a new repair, with no file upload
+
+**Given** drawing
+**When** the user works without a mouse
+**Then** points are placed and removed from the keyboard, and every action has an inverse
 
 ---
-
 ## Epic 6: Repair without a route file
 
 *Groomed 2026-11-29 with Ілля. Written in English: new planning artifacts are.*

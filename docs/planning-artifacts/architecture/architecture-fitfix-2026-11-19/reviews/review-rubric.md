@@ -1,6 +1,6 @@
 ---
-title: Рецензія spine за чеклистом «доброго spine»
-reviewer: рубрикатор (незалежний рецензент)
+title: Review of the spine against the "good spine" checklist
+reviewer: the rubric walker (an independent reviewer)
 target: ../ARCHITECTURE-SPINE.md
 created: 2026-11-19
 verdict: APPROVE WITH CHANGES
@@ -13,229 +13,229 @@ sources:
   - src/FitFix.Core, src/FitFix.Cli, tests/FitFix.Core.Tests
 ---
 
-# Рецензія: ARCHITECTURE-SPINE.md (рубрикатор)
+# Review: ARCHITECTURE-SPINE.md (the rubric walker)
 
-**Загальний вердикт: APPROVE WITH CHANGES.** Spine тримає висоту (feature-level), не з'їжджає в дизайн класів, має реальну парадигму й 13 AD, кожен із яких виглядає як рішення, а не як побажання. Назви проєктів, типів і тек у документі збігаються з кодом — ратифікація справжня, не вигадана. Проте перед нарізкою епіків треба закрити **5 знахідок рівня high**: таксономія кодів помилок (носій коду), структура записаного FIT (SM-2 у `binds`, але без AD), зсув локального часу (рішення втрачено з memlog), модель кіл (Deferred із фактичною помилкою) і відсутній розділ Open Questions (три питання PRD §8 просто випали).
+**Overall verdict: APPROVE WITH CHANGES.** The spine holds its altitude (feature level), does not slide into class design, has a real paradigm and 13 ADs, each of which looks like a decision and not a wish. The names of projects, types and folders in the document match the code — the ratification is genuine, not invented. Still, before the epics are cut, **5 findings of level high** must be closed: the taxonomy of error codes (the carrier of the code), the structure of the written FIT (SM-2 is in `binds` but has no AD), the local-time offset (the decision was lost from the memlog), the laps model (a Deferred entry with a factual error) and the missing Open Questions section (three questions of PRD §8 simply fell out).
 
-Знахідок: 5 high, 7 medium, 6 low. Нумерація F-01…F-18 використовується в усіх розділах.
-
----
-
-## 1. Чи фіксує spine справжні точки розходження для рівня нижче?
-
-**Вердикт: PARTIAL — більшість точок узято, вісім пропущено, з них чотири high.**
-
-Узято правильно й по суті (це справді ті місця, де два виконавці розійшлися б): напрямок залежностей (AD-1), «джерело → модель ядра» замість другого шляху збирання активності (AD-2), заборона тимчасового сховища між `/api/inspect` і `/api/repair` (AD-3 — найочевидніша «оптимізація», яку хтось зробив би), коди замість текстів (AD-4), спільна індексація серій для hover-синхронізації (AD-5 — без неї карта й графік розсинхронізуються, і це помітно лише в UI), одиниці SI (AD-6), паузи як інтервали, а не прапорець (AD-7 — класичні дві конкурентні моделі), монотонність як інваріант (AD-8), пороги як дані (AD-10), синхронність (AD-11), один origin (AD-12), межа валідації оболонка/ядро (AD-13).
-
-Пропущені точки розходження:
-
-### F-01 `[high]` — немає таксономії кодів помилок і немає носія коду
-**Де:** AD-4, AD-13, Consistency Conventions (рядок «Коди й ключі»).
-**Проблема:** AD-4 вимагає від API «стабільні коди `SCREAMING_SNAKE`», AD-13 — «доменні винятки, які оболонка мапить у `ProblemDetails` з полем `code`». Але в коді доменні винятки **не несуть коду** — лише український текст: `InvalidFitFileException("Це не схоже на FIT-файл.")` (`src/FitFix.Core/Fit/FitDecoder.cs:17`), `InvalidTrackFileException("Не вдалося розпізнати формат треку…")` (`src/FitFix.Core/Tracks/TrackReader.cs:64`), а `ReferenceTrack.FromPoints` кидає взагалі не доменний `ArgumentException` (`src/FitFix.Core/ReferenceTrack.cs:53`). `RepairWarnings` (`src/FitFix.Core/Alignment.cs:7`) оголошує лише **попередження** (чотири), а не помилки. Виконавець Api-епіка матиме вибір: мапити коди за типом винятку, за текстом повідомлення (жах), чи додати `switch` в оболонці — три різні несумісні рішення. Додатково: AD-4 буквально говорить «людські рядки існують лише у `web/src/i18n/uk.ts`», а ядро і CLI вже повні українських рядків.
-**Пропозиція:** додати AD: базовий `FitFixException(string Code)` у ядрі; усі доменні винятки несуть код; перелік кодів помилок живе поруч із `RepairWarnings` (напр. `NOT_A_FIT_ACTIVITY`, `FIT_CORRUPTED`, `TRACK_TOO_SHORT`, `UNKNOWN_TRACK_FORMAT`, `FILE_TOO_LARGE`); оболонка мапить **лише** `exception.Code → ProblemDetails.code`, ніколи текст. У AD-4 уточнити: «ядро не формує текстів для користувача; тексти у винятках — діагностика для розробника, в HTTP-відповідь не потрапляють; CLI має власний мінімальний словник».
-
-### F-02 `[high]` — структура записаного FIT не зафіксована жодним AD, хоча SM-2 стоїть у `binds`
-**Де:** frontmatter `binds: [… SM-2 …]`, Capability map (рядок FR-6), Stack.
-**Проблема:** SM-2 («100 % згенерованих файлів проходять повторний парсинг і містять коректні session/lap/activity») не прив'язаний до жодного AD. Послідовність повідомлень, яку чекає Strava (`file_id → event(start) → record × N → event(stop_all) → lap → session → activity`), зафіксована у **спайку** й у коді (`src/FitFix.Core/Fit/FitActivityWriter.cs:31-38`), але spine її не ратифікує. Це саме та точка, де виконавець сторі «перенесення кіл» зможе переписати порядок повідомлень або порахувати `total_timer_time` інакше — і Strava приймає такі файли «майже правильно», тобто дефект побачать не одразу.
-**Пропозиція:** AD-14 «Структура записаного FIT фіксована»: порядок повідомлень як вище; `total_elapsed_time` = елапс Оригіналу (±1 с), `total_timer_time` = елапс мінус паузи (AD-7), `total_distance` = довжина треку; session-тотали = сума кіл; enforcement — наявний тест `Repaired_file_contains_the_messages_strava_needs` (`tests/FitFix.Core.Tests/FitRoundTripTests.cs`). Prevents: нова сторі змінює порядок/тотали й ламає імпорт у Strava непомітно.
-
-### F-03 `[high]` — зсув локального часу (`activity.local_timestamp`) загублено під час дистиляції з memlog
-**Де:** AD-6, Capability map (FR-6), API surface.
-**Проблема:** у `.memlog.md` є пряме рішення: «Зсув локального часу для `activity.local_timestamp` виправленого файлу береться з `ActivityMesg` оригіналу (`local_timestamp - timestamp`), інакше 0 — щоб Strava показала правильний час». У spine його немає, а AD-6 говорить лише «час — UTC ISO-8601». У коді `FitActivityWriter.Write(..., int utcOffsetSeconds = 0)` — параметр є, але CLI його не передає, тобто зараз завжди 0. Три виконавці зроблять три різні речі: взяти з Оригіналу, взяти з браузера користувача, лишити 0.
-**Пропозиція:** внести рішення memlog у spine — або окремим AD, або другим Rule у AD-6: «`OriginalActivity` несе `UtcOffsetSeconds`, прочитаний з `ActivityMesg` Оригіналу (`local_timestamp − timestamp`), інакше 0; оболонка й CLI не обчислюють його самі, бо тоді API і CLI дадуть різні файли (FR-12)». Це також потребує поля в моделі — тобто стосується AD-2.
-
-### F-04 `[medium]` — немає джерела істини для контракту API ↔ TS
-**Де:** Consistency Conventions (рядок «Дані й формати»), Structural Seed → Поверхня API.
-**Проблема:** AD-5/AD-6 задають *форму* (паралельні масиви, SI, `null` у прогалинах), але не сказано, **де живе контракт** і як типи TS лишаються узгодженими: рукописні `web/src/api/types.ts`, OpenAPI-генерація (`Microsoft.AspNetCore.OpenApi` + `openapi-typescript`), чи «як вийде». Імена полів — camelCase за `System.Text.Json`, тобто TS-сторона дзеркалить C#-рекорди руками. Виконавці фронтенд- і API-сторі розійдуться на першому ж перейменуванні поля, і зламається це в рантаймі, а не на збірці.
-**Пропозиція:** один рядок рішення: DTO-рекорди у `src/FitFix.Api/Contracts/`, TS-типи рукописні у `web/src/api/types.ts`, і інтеграційний тест, що порівнює набір імен полів зі зафіксованим снапшотом — **або** OpenAPI + генерація на `npm run gen`. Будь-який варіант, але названий.
-
-### F-05 `[medium]` — хто володіє іменем вихідного файлу (FR-11)
-**Де:** Capability map (FR-11), Поверхня API.
-**Проблема:** FR-11 вимагає `<назва_оригіналу>_fixed.fit`. API віддає FIT у base64 у JSON — тобто ім'я мусить зібрати клієнт, бо сервер назву файлу знати не повинен (AD-9 забороняє її логувати, але не передавати — двозначність). CLI уже виводить ім'я сам (`src/FitFix.Cli/Program.cs:54-57`). Виконавець Api-сторі може додати `Content-Disposition` або поле `fileName` у JSON — і тоді з'явиться другий спосіб іменування.
-**Пропозиція:** додати рядок у «Поверхня API»: «відповідь `/api/repair` не містить імені файлу; ім'я складає клієнт зі свого `File.name` (FR-11); CLI — зі шляху аргументу».
-
-### F-06 `[medium]` — зовнішні залежності рантайму (тайли карти, шрифти) не названі
-**Де:** Stack, AD-9, Пакування й середовища.
-**Проблема:** DESIGN.md/EXPERIENCE.md вимагають темну підкладку CARTO, CLAUDE.md згадує `@fontsource/unbounded` + `@fontsource/manrope`, але Stack не містить ні тайл-провайдера, ні шрифтових пакетів. Наслідки архітектурного рівня, не косметика: (а) тайли — це **вихідні запити з координатами користувача на сторонній CDN**, що прямо суперечить духу AD-9 («GPS-дані користувачів в Україні чутливі»); (б) `local-docker` без інтернету не покаже карту — а це єдине цільове середовище MVP; (в) шрифти з CDN проти самохостингу — різні Dockerfile.
-**Пропозиція:** AD «Зовнішні залежності рантайму»: тайли — тільки CARTO dark із зафіксованим URL-шаблоном, без ключів API; шрифти — самохост через `@fontsource/*` у образі; у AD-9 додати речення: «тайли карти неминуче відкривають стороннім сервісам приблизний регіон активності — це свідомий компроміс, не збирати більше нічого»; у Deferred додати «офлайн-тайли / власний tile-сервер».
-
-### F-07 `[medium]` — реалізація логування не вибрана
-**Де:** Consistency Conventions (рядок «Логи»), AD-9.
-**Проблема:** «Структуровані, без геоданих» описує **вміст**, але не носій: вбудований `Microsoft.Extensions.Logging` + `JsonConsoleFormatter` чи Serilog. Це залежність у csproj і формат виводу — рівно та дрібниця, через яку два виконавці дають два різні конвеєри логів.
-**Пропозиція:** назвати: «вбудований `ILogger` + `AddJsonConsole()`, без сторонніх логерів» (достатньо для одного локального екземпляра і узгоджено з Deferred «спостережуваність поза логами»).
+Findings: 5 high, 7 medium, 6 low. The numbering F-01…F-18 is used in all sections. (The review itself later numbers up to F-22.)
 
 ---
 
-## 2. Чи кожне правило придатне до виконання і чи справді запобігає заявленому?
+## 1. Does the spine fix the real points of divergence for the level below?
 
-**Вердикт: PARTIAL — 8 із 13 AD придатні як є; AD-4, AD-10, AD-11, AD-12 потребують правок, AD-1 — уточнення.**
+**Verdict: PARTIAL — most points are taken, eight are missed, four of them high.**
 
-| AD | Enforceable | Prevents справді? | Коментар |
+Taken correctly and in substance (these really are the places where two implementers would diverge): the direction of dependencies (AD-1), "source → a core model" instead of a second way of assembling an activity (AD-2), the ban on temporary storage between `/api/inspect` and `/api/repair` (AD-3 — the most obvious "optimisation" someone would make), codes instead of texts (AD-4), shared indexing of the series for hover synchronisation (AD-5 — without it the map and the chart fall out of step, and that is visible only in the UI), SI units (AD-6), pauses as intervals and not a flag (AD-7 — the classic two competing models), monotonicity as an invariant (AD-8), thresholds as data (AD-10), synchronicity (AD-11), one origin (AD-12), the boundary of validation shell/core (AD-13).
+
+Missed points of divergence:
+
+### F-01 `[high]` — there is no taxonomy of error codes and no carrier of the code
+**Where:** AD-4, AD-13, Consistency Conventions (the row "Codes and keys").
+**Problem:** AD-4 demands "stable `SCREAMING_SNAKE` codes" from the API, AD-13 — "domain exceptions that the shell maps into `ProblemDetails` with a `code` field". But in the code the domain exceptions **carry no code** — only Ukrainian text: `InvalidFitFileException("Це не схоже на FIT-файл.")` (`src/FitFix.Core/Fit/FitDecoder.cs:17`), `InvalidTrackFileException("Не вдалося розпізнати формат треку…")` (`src/FitFix.Core/Tracks/TrackReader.cs:64`), and `ReferenceTrack.FromPoints` throws a non-domain `ArgumentException` altogether (`src/FitFix.Core/ReferenceTrack.cs:53`). `RepairWarnings` (`src/FitFix.Core/Alignment.cs:7`) declares only the **warnings** (four), not the errors. The implementer of the Api epic will have a choice: map codes by exception type, by message text (a horror), or add a `switch` in the shell — three different incompatible decisions. Additionally: AD-4 literally says "human strings exist only in `web/src/i18n/uk.ts`", while the core and the CLI are already full of Ukrainian strings.
+**Proposal:** add an AD: a base `FitFixException(string Code)` in the core; all domain exceptions carry a code; the list of error codes lives beside `RepairWarnings` (for example `NOT_A_FIT_ACTIVITY`, `FIT_CORRUPTED`, `TRACK_TOO_SHORT`, `UNKNOWN_TRACK_FORMAT`, `FILE_TOO_LARGE`); the shell maps **only** `exception.Code → ProblemDetails.code`, never the text. Clarify in AD-4: "the core does not form texts for the user; the texts in exceptions are diagnostics for the developer, do not reach the HTTP response; the CLI has its own minimal dictionary".
+
+### F-02 `[high]` — the structure of the written FIT is fixed by no AD, although SM-2 is in `binds`
+**Where:** the frontmatter `binds: [… SM-2 …]`, the Capability map (the FR-6 row), the Stack.
+**Problem:** SM-2 ("100 % of generated files pass a re-parse and contain correct session/lap/activity") is not bound to any AD. The sequence of messages that Strava expects (`file_id → event(start) → record × N → event(stop_all) → lap → session → activity`) is fixed in the **spike** and in the code (`src/FitFix.Core/Fit/FitActivityWriter.cs:31-38`), but the spine does not ratify it. This is exactly the point where the implementer of the "carrying over laps" story could rewrite the order of messages or compute `total_timer_time` differently — and Strava accepts such files "almost right", so the defect will not be seen at once.
+**Proposal:** AD-14 "The structure of the written FIT is fixed": the order of messages as above; `total_elapsed_time` = the Original's elapsed time (±1 s), `total_timer_time` = elapsed minus pauses (AD-7), `total_distance` = the length of the track; the session totals = the sum of the laps; enforcement — the existing test `Repaired_file_contains_the_messages_strava_needs` (`tests/FitFix.Core.Tests/FitRoundTripTests.cs`). Prevents: a new story changing the order/totals and breaking the Strava import unnoticed.
+
+### F-03 `[high]` — the local-time offset (`activity.local_timestamp`) was lost during distillation from the memlog
+**Where:** AD-6, the Capability map (FR-6), the API surface.
+**Problem:** the `.memlog.md` has a direct decision: "The local-time offset for `activity.local_timestamp` of the repaired file is taken from the original's `ActivityMesg` (`local_timestamp - timestamp`), otherwise 0 — so that Strava shows the right time". It is not in the spine, and AD-6 says only "time is UTC ISO-8601". In the code `FitActivityWriter.Write(..., int utcOffsetSeconds = 0)` — the parameter exists, but the CLI does not pass it, so it is always 0 now. Three implementers will do three different things: take it from the Original, take it from the user's browser, leave 0.
+**Proposal:** put the memlog decision into the spine — either as a separate AD or as a second Rule in AD-6: "`OriginalActivity` carries `UtcOffsetSeconds`, read from the Original's `ActivityMesg` (`local_timestamp − timestamp`), otherwise 0; the shell and the CLI do not compute it themselves, because then the API and the CLI would give different files (FR-12)". This also needs a field in the model — so it concerns AD-2.
+
+### F-04 `[medium]` — there is no source of truth for the API ↔ TS contract
+**Where:** Consistency Conventions (the row "Data and formats"), Structural Seed → the API surface.
+**Problem:** AD-5/AD-6 set the *shape* (parallel arrays, SI, `null` in gaps), but it is not said **where the contract lives** and how the TS types stay consistent: a hand-written `web/src/api/types.ts`, OpenAPI generation (`Microsoft.AspNetCore.OpenApi` + `openapi-typescript`), or "whatever comes out". The field names are camelCase by `System.Text.Json`, so the TS side mirrors the C# records by hand. The implementers of the front-end and API stories will diverge on the very first field rename, and it will break at runtime, not at build.
+**Proposal:** one line of decision: the DTO records in `src/FitFix.Api/Contracts/`, the TS types hand-written in `web/src/api/types.ts`, and an integration test that compares the set of field names with a fixed snapshot — **or** OpenAPI + generation on `npm run gen`. Either variant, but named.
+
+### F-05 `[medium]` — who owns the name of the output file (FR-11)
+**Where:** the Capability map (FR-11), the API surface.
+**Problem:** FR-11 requires `<original name>_fixed.fit`. The API returns the FIT in base64 in JSON — so the name must be assembled by the client, because the server should not know the file's name (AD-9 forbids logging it, but not passing it — an ambiguity). The CLI already prints the name itself (`src/FitFix.Cli/Program.cs:54-57`). The implementer of the Api story may add `Content-Disposition` or a `fileName` field in the JSON — and then a second way of naming appears.
+**Proposal:** add a line to the "API surface": "the response of `/api/repair` contains no file name; the name is composed by the client from its own `File.name` (FR-11); the CLI — from the argument's path".
+
+### F-06 `[medium]` — the runtime's external dependencies (map tiles, fonts) are not named
+**Where:** the Stack, AD-9, Packaging and environments.
+**Problem:** DESIGN.md/EXPERIENCE.md require a dark CARTO basemap, CLAUDE.md mentions `@fontsource/unbounded` + `@fontsource/manrope`, but the Stack contains neither a tile provider nor font packages. These have architecture-level consequences, not cosmetic ones: (a) tiles are **outgoing requests carrying the user's coordinates to a third-party CDN**, which directly contradicts the spirit of AD-9 ("users' GPS data in Ukraine is sensitive"); (b) `local-docker` without the internet will not show the map — and that is the only target environment of the MVP; (c) fonts from a CDN versus self-hosting are different Dockerfiles.
+**Proposal:** an AD "External runtime dependencies": tiles — only CARTO dark with a fixed URL template, no API keys; fonts — self-hosted through `@fontsource/*` in the image; add a sentence to AD-9: "map tiles inevitably reveal the approximate region of an activity to third-party services — this is a deliberate compromise, collect nothing more"; add "offline tiles / our own tile server" to Deferred.
+
+### F-07 `[medium]` — the logging implementation is not chosen
+**Where:** Consistency Conventions (the row "Logs"), AD-9.
+**Problem:** "Structured, with no geodata" describes the **content**, but not the carrier: the built-in `Microsoft.Extensions.Logging` + `JsonConsoleFormatter` or Serilog. That is a dependency in the csproj and an output format — exactly the detail through which two implementers produce two different log pipelines.
+**Proposal:** name it: "the built-in `ILogger` + `AddJsonConsole()`, no third-party loggers" (enough for one local instance and consistent with the Deferred "observability beyond logs").
+
+---
+
+## 2. Is every rule enforceable and does it really prevent what is claimed?
+
+**Verdict: PARTIAL — 8 of the 13 ADs are fit as they are; AD-4, AD-10, AD-11, AD-12 need fixes, AD-1 a clarification.**
+
+| AD | Enforceable | Really prevents? | Comment |
 |---|---|---|---|
-| AD-1 | так (помилка збірки) | так | формулювання «Core → нічого» буквально неправдиве — див. F-08 |
-| AD-2 | так (підпис `RepairService.Repair`) | так | сильний AD: майбутня Strava справді стає мапером |
-| AD-3 | так (ревʼю + відсутність I/O у Api) | так | найкорисніший AD документа |
-| AD-4 | **ні як написано** | частково | немає носія коду — F-01 |
-| AD-5 | так (тест на довжини серій) | так | варто прямо зажадати тест «усі серії мають довжину N» |
-| AD-6 | так | так | — |
-| AD-7 | так | частково | не сказано, що відбувається з **позицією** і швидкістю в межах паузи — F-11 |
-| AD-8 | так (тест `Distance_is_monotonically_non_decreasing`) | так | «закінчується точно на довжині треку» конфліктує з FR-6 ±0,5 % і з OQ-1 PRD — F-12 |
-| AD-9 | так (ревʼю) | так | тайли — дірка в тій самій приватності, F-06 |
-| AD-10 | **ні — уже порушено кодом** | так, якби виконувалось | F-09 |
-| AD-11 | частково | так | бюджет вимірюється лише в ядрі, не на HTTP — F-13 |
-| AD-12 | так, але шкодить | так | SPA-fallback накриє `/api/*` — F-10 |
-| AD-13 | так | так | залежить від F-01 (код у винятку) |
+| AD-1 | yes (a build error) | yes | the wording "Core → nothing" is literally untrue — see F-08 |
+| AD-2 | yes (the signature of `RepairService.Repair`) | yes | a strong AD: the future Strava really becomes a mapper |
+| AD-3 | yes (review + no I/O in Api) | yes | the most useful AD of the document |
+| AD-4 | **no, as written** | partly | there is no carrier of the code — F-01 |
+| AD-5 | yes (a test on the series' lengths) | yes | it is worth directly demanding a test "all series have length N" |
+| AD-6 | yes | yes | — |
+| AD-7 | yes | partly | it does not say what happens to the **position** and the speed within a pause — F-11 |
+| AD-8 | yes (the test `Distance_is_monotonically_non_decreasing`) | yes | "ends exactly at the length of the track" conflicts with FR-6 ±0.5 % and with PRD OQ-1 — F-12 |
+| AD-9 | yes (review) | yes | tiles are a hole in the same privacy, F-06 |
+| AD-10 | **no — already violated by the code** | yes, if it were kept | F-09 |
+| AD-11 | partly | yes | the budget is measured only in the core, not over HTTP — F-13 |
+| AD-12 | yes, but harmful | yes | the SPA fallback will cover `/api/*` — F-10 |
+| AD-13 | yes | yes | depends on F-01 (the code in the exception) |
 
-### F-08 `[medium-high]` — AD-1 і таблиця шарів суперечать коду: ядро робить файловий ввід-вивід
-**Де:** Design Paradigm (таблиця шарів), AD-1.
-**Проблема:** таблиця каже про ядро «без стану, без вводу-виводу поза переданим `Stream`», а в ядрі є `FitActivityReader.ReadFile(path)` (`src/FitFix.Core/Fit/FitActivityReader.cs:53`), `TrackReader.ReadReferenceTrackFile(path)` (`src/FitFix.Core/Tracks/TrackReader.cs:43`), `FitActivityWriter.WriteFile(path, …)` (`src/FitFix.Core/Fit/FitActivityWriter.cs:42`) — і саме їх викликає CLI. Крім того «Core → нічого» неправдиве: Core залежить від `Garmin.FIT.Sdk` 21.222.0. Виконавець, який читатиме spine буквально, або почне виносити ці перевантаження в CLI (зламавши CLI-сторі), або вважатиме, що правило — порожнє.
-**Пропозиція:** переформулювати: «Core не залежить від ASP.NET Core і від жодного проєкту репозиторію; залежності на пакети форматів (`Garmin.FIT.Sdk`) дозволені. Файлові перевантаження `*File(path)` дозволені як тонкі обгортки над `Stream`-варіантом і не містять іншої логіки». Так правило лишається перевірним і перестає суперечити коду.
+### F-08 `[medium-high]` — AD-1 and the layers table contradict the code: the core does file I/O
+**Where:** the Design Paradigm (the layers table), AD-1.
+**Problem:** the table says of the core "no state, no I/O beyond the `Stream` passed in", yet the core has `FitActivityReader.ReadFile(path)` (`src/FitFix.Core/Fit/FitActivityReader.cs:53`), `TrackReader.ReadReferenceTrackFile(path)` (`src/FitFix.Core/Tracks/TrackReader.cs:43`), `FitActivityWriter.WriteFile(path, …)` (`src/FitFix.Core/Fit/FitActivityWriter.cs:42`) — and these are exactly what the CLI calls. Besides, "Core → nothing" is untrue: Core depends on `Garmin.FIT.Sdk` 21.222.0. An implementer reading the spine literally will either start moving these overloads into the CLI (breaking the CLI story) or conclude that the rule is empty.
+**Proposal:** reformulate: "Core does not depend on ASP.NET Core or on any project of the repository; dependencies on format packages (`Garmin.FIT.Sdk`) are allowed. The file overloads `*File(path)` are allowed as thin wrappers over the `Stream` variant and contain no other logic". That keeps the rule verifiable and stops it contradicting the code.
 
-### F-09 `[medium-high]` — AD-10 уже порушено в наявному коді, і правило не названо як «треба привести у відповідність»
-**Де:** AD-10, Capability map (FR-4, FR-5).
-**Проблема:** «усі пороги живуть у `AlignmentOptions`» — а в коді поза `AlignmentOptions` лежать: `RepairService.DeviceDistanceStallWindowSeconds = 10` і `SpeedWindowRecords = 3` (`src/FitFix.Core/RepairService.cs:11-14`), літерал `0.5` м у `KeepPower`, `minSpacingMeters = 0.3` як типовий аргумент у `ReferenceTrack.FromPoints` і `TrackReader.ReadReferenceTrack`. Тобто AD, що існує саме проти розповзання магічних чисел, уже порушений у трьох місцях — і spine цього не фіксує, тож виконавець вважатиме, що так і треба. Друга двозначність: Conventions кажуть «конфігурація лише через `FITFIX_*`» — чи означає це, що `AlignmentOptions` перевизначається зі змінних середовища? Один виконавець зробить `FITFIX_ANCHOR_TOLERANCE`, інший — ні.
-**Пропозиція:** (а) у Rule додати явний борг: «пороги `KeepPower`, вікно оцінки швидкості і `minSpacingMeters` переносяться в `AlignmentOptions` у першій сторі епіка ядра»; (б) дописати: «`AlignmentOptions` не конфігурується ззовні — ні env, ні API-параметром; зміна порога — зміна коду й тесту (SM-C1)».
+### F-09 `[medium-high]` — AD-10 is already violated in the existing code, and the rule is not named as "must be brought into line"
+**Where:** AD-10, the Capability map (FR-4, FR-5).
+**Problem:** "all thresholds live in `AlignmentOptions`" — yet in the code, outside `AlignmentOptions` lie: `RepairService.DeviceDistanceStallWindowSeconds = 10` and `SpeedWindowRecords = 3` (`src/FitFix.Core/RepairService.cs:11-14`), the literal `0.5` m in `KeepPower`, `minSpacingMeters = 0.3` as a default argument in `ReferenceTrack.FromPoints` and `TrackReader.ReadReferenceTrack`. That is, an AD that exists precisely against the spreading of magic numbers is already violated in three places — and the spine does not record this, so an implementer will think that is how it should be. A second ambiguity: the Conventions say "configuration only through `FITFIX_*`" — does that mean `AlignmentOptions` is overridden from environment variables? One implementer will make `FITFIX_ANCHOR_TOLERANCE`, another will not.
+**Proposal:** (a) add an explicit debt to the Rule: "the thresholds of `KeepPower`, the speed-estimation window and `minSpacingMeters` move into `AlignmentOptions` in the first story of the core epic"; (b) add: "`AlignmentOptions` is not configured from outside — neither by env nor by an API parameter; changing a threshold is changing code and a test (SM-C1)".
 
-### F-10 `[medium]` — SPA-fallback у AD-12 ламає контракт помилок AD-4
-**Де:** AD-12.
-**Проблема:** «невідомі шляхи віддають `index.html`». Буквально виконане, це означає, що `POST /api/repir` (друкарська помилка) або знятий ендпоінт повернуть HTML зі статусом 200, і клієнт отримає HTML там, де чекає `ProblemDetails`. Діагностувати це на фронтенді боляче.
-**Пропозиція:** дописати в Rule: «fallback не застосовується до `/api/*` і `/health` — там невідомий шлях дає 404 із `ProblemDetails`».
+### F-10 `[medium]` — the SPA fallback in AD-12 breaks the error contract of AD-4
+**Where:** AD-12.
+**Problem:** "unknown paths return `index.html`". Executed literally, it means that `POST /api/repir` (a typo) or a removed endpoint will return HTML with status 200, and the client will get HTML where it expects `ProblemDetails`. Diagnosing this on the front end is painful.
+**Proposal:** add to the Rule: "the fallback does not apply to `/api/*` and `/health` — there an unknown path gives a 404 with `ProblemDetails`".
 
-### F-11 `[medium]` — AD-7 не доводить модель пауз до позиції й швидкості
-**Де:** AD-7, Capability map (FR-5).
-**Проблема:** Rule забороняє нараховувати дистанцію в межах інтервалу, але не каже, що відбувається з **координатою** (стоїть на місці — це єдине послідовне прочитання, але воно не написане), зі `speed` у записах паузи (0 чи згладжене значення) і чи попадають паузи в `total_timer_time`. Виконавець, який просто «виріже час паузи з інтерполяції», отримає стрибок позиції на виході з паузи; інший заморозить позицію. Обидва пройдуть тест монотонності.
-**Пропозиція:** додати до Rule два речення: «в межах паузи дистанція, а отже й позиція, не змінюються; `speed` = 0; `total_timer_time` = елапс мінус сума інтервалів».
+### F-11 `[medium]` — AD-7 does not carry the pause model through to position and speed
+**Where:** AD-7, the Capability map (FR-5).
+**Problem:** the Rule forbids accruing distance within an interval, but does not say what happens to the **coordinate** (it stays in place — the only consistent reading, but it is not written), to the `speed` in the records of a pause (0 or a smoothed value) and whether pauses enter `total_timer_time`. An implementer who simply "cuts the pause time out of the interpolation" will get a jump of position on leaving the pause; another will freeze the position. Both pass the monotonicity test.
+**Proposal:** add two sentences to the Rule: "within a pause the distance, and hence the position, do not change; `speed` = 0; `total_timer_time` = elapsed minus the sum of the intervals".
 
-### F-12 `[low-medium]` — «точно довжина треку» (AD-8) проти ±0,5 % (FR-6) і проти OQ-1 PRD
-**Де:** AD-8.
-**Проблема:** AD-8 вимагає «закінчується точно на довжині Еталонного треку», FR-6 допускає ±0,5 %, а PRD §8 OQ-1 питає, що робити, якщо трек довший за реальний рух. Код реалізує «точно» (`EnforceMonotonicity` ставить `distances[^1] = trackLength`). Суперечності в наслідках немає (точно ⊂ ±0,5 %), але є в сенсі: «точно» означає, що зайве намальоване коло користувача стане дистанцією активності — це продуктове рішення, і воно зараз неявне.
-**Пропозиція:** лишити правило, але додати речення: «надлишкова довжина треку свідомо переноситься в результат — FitFix не вирішує за користувача, що трек неправильний (PRD OQ-1 відкрите)».
+### F-12 `[low-medium]` — "exactly the length of the track" (AD-8) against ±0.5 % (FR-6) and against PRD OQ-1
+**Where:** AD-8.
+**Problem:** AD-8 requires "ends exactly at the length of the Reference track", FR-6 allows ±0.5 %, and PRD §8 OQ-1 asks what to do if the track is longer than the real movement. The code implements "exactly" (`EnforceMonotonicity` sets `distances[^1] = trackLength`). There is no contradiction in the consequences (exactly ⊂ ±0.5 %), but there is in the meaning: "exactly" means that the user's extra drawn lap will become the activity's distance — that is a product decision, and it is implicit now.
+**Proposal:** keep the rule but add a sentence: "an excess of the track's length is deliberately carried into the result — TrackBack does not decide for the user that the track is wrong (PRD OQ-1 is open)".
 
-### F-13 `[low]` — бюджет AD-11 не вимірюється на тому рівні, про який AD говорить
-**Де:** AD-11, Conventions (рядок «Тести»).
-**Проблема:** у ядрі тест бюджету є (`Repair_of_a_two_hour_activity_takes_less_than_three_seconds`), але AD-11 говорить про `/api/repair`, де до алгоритму додаються парсинг multipart, base64 і серіалізація ~7200 × N точок серій (кілька МБ JSON). Умова «якщо бюджет колись перестане виконуватись» не має спостережуваного тригера на рівні API, тож правило не спрацює — його просто не помітять.
-**Пропозиція:** назвати enforcement: інтеграційний тест `/api/repair` на двогодинній синтетичній фікстурі в межах 3 с, і додати рядок «відповіді стискаються (`ResponseCompression`, brotli/gzip)», бо це частина того самого бюджету.
-
----
-
-## 3. Чи нема серед Deferred чогось, що дозволило б двом виконавцям розійтися?
-
-**Вердикт: PARTIAL — 6 із 8 рядків відкладено чисто; два дозволяють розходження, один із них на фактичній помилці.**
-
-Чисто відкладено: Strava (AD-2 справді робить це маперним завданням), публічний хостинг / rate limiting, E2E Playwright, англійська локалізація (AD-4 дійсно робить її механічною), малювання маршруту, спостережуваність.
-
-### F-14 `[high]` — «Перенесення кіл (laps)» відкладено з неправильним обґрунтуванням, і це дозволяє дві моделі кіл
-**Де:** Deferred, рядок «Перенесення кіл (laps) Оригіналу».
-**Проблема:** два дефекти в одному рядку. (а) **Фактична помилка:** «модель уже вміє нести інтервали (AD-7)» — AD-7 описує `Pauses`, тобто паузи, а не кола; у коді ні `Laps`, ні `Pauses` взагалі немає (`src/FitFix.Core/Models.cs`), а writer пише **одне** коло на всю активність (`BuildLap`, `src/FitFix.Core/Fit/FitActivityWriter.cs:36`). (б) **Це не робота «в межах записувача»:** кола треба прочитати з Оригіналу → покласти в модель (`OriginalActivity.Laps`) → перерахувати дистанції з Вирівнювання → записати, плюс session-тотали мусять зійтися з сумою кіл. Отже рішення торкається AD-2 (поверхня моделі) і AD-14 з F-02. Два виконавці розійдуться передбачувано: один перевикористає список інтервалів `Pauses` під кола, інший додасть окремий `Laps`; один порахує тотали кола з `RepairedRecord`, інший — з Вирівнювання. Додатково: FR-6 має кола в **MVP**-скоупі, а стовпець «чому може чекати» подає це як косметику.
-**Пропозиція:** винести з Deferred і дати AD: «`OriginalActivity.Laps` — список `(Start, End)`, окремий від `Pauses`; дистанції кіл перераховуються з функції «час → дистанція»; session-тотали = сума кіл». Якщо кола все ж лишають на кінець епіка — у Deferred написати «вимога MVP (FR-6), відкладено в межах епіка ядра; модель `Laps` додається тією самою сторі, що й паузи».
-
-### F-15 `[low]` — «Вибір найдовшого ланцюжка Якорів (DP/LIS)» відкладено, але PRD вимагає його в MVP
-**Де:** Deferred, рядок «Вибір найдовшого ланцюжка Якорів».
-**Проблема:** PRD §4.2 прямо пише, що система «обирає з них найдовший правдоподібний ланцюжок», а spine відкладає це, лишаючи жадібний набір (`src/FitFix.Core/Aligner.cs` — лінійний прохід). Твердження «не змінює жодного AD» слушне, але дельту до PRD не зафіксовано; спайк уже назвав ризик (трек-петля з повторним проходом). Ризик розходження помірний: виконавець сторі FR-4, читаючи PRD, може переписати `Aligner` на DP посеред епіка, поки інший покладається на поведінку жадібного варіанта в тестах.
-**Пропозиція:** дописати: «MVP їде на жадібному монотонному наборі; наслідок FR-4 звужується до «монотонний ланцюжок з обмеженням швидкості». Заміна на DP/LIS — окрема сторі після SM-1 на реальних файлах». Це дельта до PRD — варто згадати в Open Questions (F-17).
+### F-13 `[low]` — the AD-11 budget is not measured at the level the AD speaks about
+**Where:** AD-11, Conventions (the row "Tests").
+**Problem:** in the core the budget test exists (`Repair_of_a_two_hour_activity_takes_less_than_three_seconds`), but AD-11 speaks about `/api/repair`, where multipart parsing, base64 and the serialisation of ~7200 × N points of series (several MB of JSON) are added to the algorithm. The condition "if the budget ever stops being met" has no observable trigger at the API level, so the rule will not fire — it will simply not be noticed.
+**Proposal:** name the enforcement: an integration test of `/api/repair` on a two-hour synthetic fixture within 3 s, and add a line "responses are compressed (`ResponseCompression`, brotli/gzip)", because that is part of the same budget.
 
 ---
 
-## 4. Чи ратифікує spine наявну кодову базу?
+## 3. Is there anything in Deferred that would let two implementers diverge?
 
-**Вердикт: MOSTLY YES — усе, що spine називає з наявного, існує з тими самими іменами; суперечностей чотири, усі локальні.**
+**Verdict: PARTIAL — 6 of 8 rows are deferred cleanly; two allow divergence, one of them on a factual error.**
 
-Перевірено фактично (збігається): проєкти `src/FitFix.Core`, `src/FitFix.Cli`, тека `tests/FitFix.Core.Tests`, підтеки `Core/Fit`, `Core/Tracks`, `tests/fixtures/private/`; типи `Geo`, `ReferenceTrack`, `Aligner`, `GpsStallDetector`, `RepairService`, `AlignmentOptions` (+ `ForSport` з 7/25/15 м/с), `RepairReport`, `RepairWarnings`, `FitActivityReader`, `FitActivityWriter`, `FitTrackReader`, `GpxTrackReader`, `TcxTrackReader`, `TrackReader`; CLI-рядок `fitfix repair ORIGINAL TRACK -o OUT` (`AssemblyName=fitfix`); версії `net10.0`, `Garmin.FIT.Sdk 21.222.0`, `xunit 2.9.3`, `global.json` 10.0.x. Прописані в spine, але ще не існують (і це нормально для прескриптивної частини): `src/FitFix.Api`, `web/`, `tests/FitFix.Api.Tests`, `Dockerfile`, `compose.yaml`, GitHub Actions (`.github/` відсутня).
+Deferred cleanly: Strava (AD-2 really makes it a mapper task), public hosting / rate limiting, Playwright E2E, English localisation (AD-4 really makes it mechanical), drawing a route, observability.
 
-Суперечності коду: **F-08** (файловий I/O у ядрі), **F-09** (пороги поза `AlignmentOptions`), **F-01** (українські рядки в ядрі й CLI проти AD-4). Плюс:
+### F-14 `[high]` — "Carrying over the laps" is deferred with a wrong rationale, and this allows two models of laps
+**Where:** Deferred, the row "Carrying over the Original's laps".
+**Problem:** two defects in one row. (a) **A factual error:** "the model can already carry intervals (AD-7)" — AD-7 describes `Pauses`, that is pauses, not laps; in the code there is neither `Laps` nor `Pauses` at all (`src/FitFix.Core/Models.cs`), and the writer writes **one** lap for the whole activity (`BuildLap`, `src/FitFix.Core/Fit/FitActivityWriter.cs:36`). (b) **This is not work "inside the writer":** the laps must be read from the Original → put into the model (`OriginalActivity.Laps`) → their distances recomputed from the Alignment → written, and the session totals must agree with the sum of the laps. So the decision touches AD-2 (the model's surface) and AD-14 from F-02. Two implementers will diverge predictably: one will reuse the `Pauses` interval list for the laps, another will add a separate `Laps`; one will compute a lap's totals from `RepairedRecord`, another from the Alignment. Additionally: FR-6 has laps in the **MVP** scope, and the "why it can wait" column presents this as cosmetics.
+**Proposal:** take it out of Deferred and give an AD: "`OriginalActivity.Laps` is a list of `(Start, End)`, separate from `Pauses`; lap distances are recomputed from the "time → distance" function; the session totals = the sum of the laps". If laps are still left for the end of the epic — write in Deferred "an MVP requirement (FR-6), deferred within the core epic; the `Laps` model is added by the same story as the pauses".
 
-### F-16 `[medium]` — не видно, який AD ратифікує код, а який вимагає його змінити
-**Де:** усі AD-2…AD-13 (статус має лише AD-1 `[ADOPTED]`).
-**Проблема:** AD-1, AD-2, AD-8, AD-10 (частково) описують наявний код; AD-7 (`Pauses`) вимагає зміни моделі; AD-3, AD-4, AD-11, AD-12, AD-13 стосуються проєкту `FitFix.Api`, якого ще немає. Для виконавця сторі це різні класи роботи («не зламай» проти «побудуй»), а документ подає їх однаково. Ризик: AD-7 прочитають як опис наявного й не зроблять.
-**Пропозиція:** позначити кожен AD `[ADOPTED]` / `[PLANNED]`, і для `[ADOPTED]` дати один доказ (файл або тест), наприклад AD-8 → `RepairServiceTests.Distance_is_monotonically_non_decreasing`.
-
-### F-17 `[low]` — конвенція «Один тип — один файл» уже порушена наявним кодом
-**Де:** Consistency Conventions, рядок «Іменування (C#)»; також рядок «Тести».
-**Проблема:** `Models.cs` містить 5 типів; `Alignment.cs` — `Anchor`, `RepairWarnings`, `Alignment`; `InvalidFitFileException` живе у `FitDecoder.cs`; `InvalidTrackFileException` — у `GpxTrackReader.cs`; `TrackPosition`/`TrackProjection` — у `ReferenceTrack.cs`. Конвенція, порушена в день написання, перетворюється на шум у ревʼю. Окремо: тестові методи звуться `Distance_is_monotonically_non_decreasing` — конвенція «члени PascalCase» їх формально забороняє, хоча стиль гарний і усталений.
-**Пропозиція:** замінити на «один **публічний** тип ядра — один файл; супутні `record struct`/`enum` можуть лежати в файлі власника; винятки — в окремому файлі `Exceptions.cs`» і додати рядок «тести: `Що_робить_система_у_такому_разі`, підкреслення дозволені».
+### F-15 `[low]` — "Choosing the longest Anchor chain (DP/LIS)" is deferred, but the PRD demands it in the MVP
+**Where:** Deferred, the row "Choosing the longest Anchor chain".
+**Problem:** PRD §4.2 says directly that the system "chooses the longest plausible chain among them", and the spine defers this, leaving a greedy set (`src/FitFix.Core/Aligner.cs` — a linear pass). The claim "does not change a single AD" is fair, but the delta to the PRD is not recorded; the spike has already named the risk (a loop track with a repeated pass). The risk of divergence is moderate: the implementer of the FR-4 story, reading the PRD, may rewrite `Aligner` into a DP in the middle of the epic while another relies on the behaviour of the greedy variant in the tests.
+**Proposal:** add: "the MVP goes on a greedy monotonic set; the FR-4 consequence is narrowed to 'a monotonic chain with a speed limit'. Replacing it with a DP/LIS is a separate story after SM-1 on real files". This is a delta to the PRD — worth mentioning in Open Questions (F-17).
 
 ---
 
-## 5. Чи покриває spine FR-1…FR-12 і чи є вони в Capability → Architecture Map?
+## 4. Does the spine ratify the existing codebase?
 
-**Вердикт: YES на рівні FR — усі дванадцять є в таблиці; NO на рівні наслідків — чотири testable consequences без адреси.**
+**Verdict: MOSTLY YES — everything the spine names from what exists exists with the same names; there are four contradictions, all local.**
 
-Покриття: FR-1, FR-2 → `Api` + `Core/Fit`, `Core/Tracks` (AD-2, AD-13); FR-3 → `Core/Aligner` (AD-10); FR-4, FR-5 → `Core/Aligner`, `Core/RepairService` (AD-7, AD-8, AD-10); FR-6 → `Core/Fit/FitActivityWriter`; FR-7…FR-10 → `web/` + `Core/RepairReport` (AD-4, AD-5, AD-6); FR-11 → `Api` → `web/`; FR-12 → `Cli`. Пакування теж має рядок. Неявна поверхня `/api/inspect` (вимога EXPERIENCE.md, не FR) живе в рядку FR-1/FR-2 — припустимо, але варто згадати.
+Checked in fact (matches): the projects `src/FitFix.Core`, `src/FitFix.Cli`, the folder `tests/FitFix.Core.Tests`, the subfolders `Core/Fit`, `Core/Tracks`, `tests/fixtures/private/`; the types `Geo`, `ReferenceTrack`, `Aligner`, `GpsStallDetector`, `RepairService`, `AlignmentOptions` (+ `ForSport` with 7/25/15 m/s), `RepairReport`, `RepairWarnings`, `FitActivityReader`, `FitActivityWriter`, `FitTrackReader`, `GpxTrackReader`, `TcxTrackReader`, `TrackReader`; the CLI line `fitfix repair ORIGINAL TRACK -o OUT` (`AssemblyName=fitfix`); the versions `net10.0`, `Garmin.FIT.Sdk 21.222.0`, `xunit 2.9.3`, `global.json` 10.0.x. Written in the spine but not yet existing (and that is normal for the prescriptive part): `src/FitFix.Api`, `web/`, `tests/FitFix.Api.Tests`, `Dockerfile`, `compose.yaml`, GitHub Actions (`.github/` is absent).
 
-Непокриті наслідки: ворота підтвердження FR-3 (F-18), кола FR-6 (F-14), локальний час FR-6 (F-03), ім'я файлу FR-11 (F-05), `file_id` FR-6/OQ-3 (F-19).
+Contradictions of the code: **F-08** (file I/O in the core), **F-09** (thresholds outside `AlignmentOptions`), **F-01** (Ukrainian strings in the core and the CLI against AD-4). Plus:
 
-### F-18 `[medium-high]` — ворота «не дає завантажити без підтвердження» (FR-3 / UJ-1 edge case) не мають власника
-**Де:** Capability map, рядок FR-3; AD-4.
-**Проблема:** PRD UJ-1 edge case: «якщо трек явно не збігається з оригіналом, FitFix попереджає **і не дає завантажити без підтвердження**». У spine FR-3 живе лише в `Core/Aligner`, а в коді це просто попередження `TRACK_FAR_FROM_ORIGINAL` у звіті (`src/FitFix.Core/Aligner.cs:22`). Хто ставить ворота — відкрито: ядро/API могли б відмовити у виправленні (422), UI міг би показати діалог підтвердження. Це класичне розходження «валідація проти UX-воріт», і зроблене по-різному дає або непотрібну 422, або тихо завантажений сміттєвий файл.
-**Пропозиція:** додати Rule (до AD-4 або окремим AD): «попередження ніколи не блокують обробку — API завжди повертає результат; блокування завантаження — виключно UI-ворота на `TRACK_FAR_FROM_ORIGINAL`. Ядро не відмовляє за географією». І в Capability map рядок FR-3 → `Core/Aligner` + `web/`.
+### F-16 `[medium]` — it is not visible which AD ratifies the code and which requires changing it
+**Where:** all of AD-2…AD-13 (only AD-1 has the status `[ADOPTED]`).
+**Problem:** AD-1, AD-2, AD-8, AD-10 (partly) describe the existing code; AD-7 (`Pauses`) requires a change of the model; AD-3, AD-4, AD-11, AD-12, AD-13 concern the project `FitFix.Api`, which does not exist yet. For a story's implementer these are different classes of work ("do not break" versus "build"), and the document presents them the same way. The risk: AD-7 will be read as a description of what exists and will not be done.
+**Proposal:** mark each AD `[ADOPTED]` / `[PLANNED]`, and for `[ADOPTED]` give one piece of evidence (a file or a test), for example AD-8 → `RepairServiceTests.Distance_is_monotonically_non_decreasing`.
 
-### F-19 `[low]` — доля `file_id` Оригіналу (пристрій у Strava) не вирішена
-**Де:** Capability map (FR-6); PRD §8 OQ-3.
-**Проблема:** writer зашиває `Manufacturer.Development`, `Product 0`, `SerialNumber 0x12345678` (`src/FitFix.Core/Fit/FitActivityWriter.cs:56-64`) — отже у Strava активність втратить пристрій. PRD ставить це як відкрите питання, spine мовчить. Виконавець сторі writer-а може «вгадати» й почати переносити виробника з Оригіналу — зміна видимої користувачу поведінки без рішення.
-**Пропозиція:** зафіксувати в Open Questions із запропонованим дефолтом: «лишаємо `Manufacturer.Development` у MVP (чесно: файл згенеровано), перенесення `file_id` Оригіналу — після рішення продукту».
-
----
-
-## 6. Чи кожен вимір цієї висоти вирішено / відкладено / позначено відкритим?
-
-**Вердикт: PARTIAL — операційний конверт описано наполовину; один вимір (Open Questions) промовчано повністю.**
-
-Вирішено явно й на правильній висоті: парадигма й межі модулів, напрямок залежностей, модель даних контракту, одиниці, формат помилок, стан, два середовища (dev / local-docker), multi-stage образ і порт 8080, `/health` для healthcheck, конфігурація лише через `FITFIX_*`, вміст логів, стратегія тестів і CI, повний пін версій стеку (рідкість — це сильна сторона документа).
-
-Відкладено коректно: публічне середовище, rate limiting, метрики/трейси, E2E.
-
-### F-20 `[high]` — у spine немає розділу Open Questions, і три відкриті питання PRD §8 просто зникли
-**Де:** структура документа (між Capability map і Deferred).
-**Проблема:** чеклист вимагає, щоб кожен вимір був або вирішений, або відкладений, або позначений відкритим. Третьої категорії в документі не існує як розділу — тож питання, які не можна закрити на цій висоті, нікуди не записані. Фактично втрачені: OQ-1 «трек довший/коротший за реальний рух» (прямо конфліктує з AD-8 — F-12), OQ-2 «режим довіряти часу з треку», OQ-3 «чи зберігати `file_id`» (F-19). Плюс дельта до PRD з F-15 (жадібний ланцюжок проти «найдовшого»). Dev-агент, який читає лише spine як build-substrate, не дізнається про них узагалі.
-**Пропозиція:** додати розділ `## Open Questions` із рядками: питання / чому не вирішується зараз / що станеться, коли вирішиться (який AD зміниться) / тригер. Мінімум: OQ-1, OQ-2, OQ-3 PRD, дельта FR-4, конфігурованість `AlignmentOptions` (F-09).
-
-### F-21 `[medium]` — операційний конверт: збірка й випуск образу, інвентар env-змінних, рантайм контейнера
-**Де:** «Пакування й середовища», Consistency Conventions (рядки «Конфігурація», «Тести»).
-**Проблема:** три прогалини в одному вимірі.
-1. **Випуск образу.** CI описано як «`dotnet test` на кожен push»; хто **збирає** образ, як він тегується (`latest`? версія? SHA?), чи збирається взагалі в CI — не сказано. `.github/` у репозиторії ще немає, тож це не ратифікація, а прогалина.
-2. **Інвентар `FITFIX_*`.** Префікс названо, змінних — нуль. Невідомо, чи конфігурується ліміт 20 МБ (AD-13), URL тайлів (F-06), рівень логів. Два виконавці додадуть різні ключі в різних місцях.
-3. **Рантайм контейнера.** Немає рішень щодо non-root користувача, `ASPNETCORE_HTTP_PORTS`/`ASPNETCORE_URLS` для порту 8080, інтервалу healthcheck у `compose.yaml`, ліміту пам'яті (а обробка синхронна й тримає обидва файли та всі серії в пам'яті — AD-11 + AD-3).
-**Пропозиція:** додати маленьку таблицю «Операційний конверт»: змінні середовища з дефолтами (`FITFIX_MAX_UPLOAD_BYTES=20971520`, `FITFIX_LOG_LEVEL=Information`, `FITFIX_TILE_URL=…`); рядок «образ збирається локально `docker compose build`; CI в MVP лише тестує — публікація образу відкладена разом із публічним хостингом»; рядок «контейнер працює під non-root, слухає 8080 через `ASPNETCORE_HTTP_PORTS`».
-
-### F-22 `[medium]` — ненадійний вхід: немає рішення щодо парсингу XML і меж пам'яті
-**Де:** AD-13.
-**Проблема:** AD-13 покриває розмір і тип вмісту, але не **безпеку розбору**. Треки GPX/TCX читаються `XDocument.Load(stream)` (`src/FitFix.Core/Tracks/GpxTrackReader.cs:12`) без явних `XmlReaderSettings` — питання DTD/зовнішніх сутностей і розширення сутностей лишається на дефолтах рантайму, а не на рішенні. Додатково `TrackReader.EnsureSeekable` копіює весь потік у `MemoryStream`, тобто 20 МБ × 2 файли × N одночасних запитів — межа не названа (а AD-11 робить обробку синхронною в запиті). Для локального запуску це терпимо, але Deferred-рядок про публічний хостинг саме на ці рішення й спирається.
-**Пропозиція:** додати Rule до AD-13: «XML треку читається через `XmlReader` з `DtdProcessing.Prohibit` і `XmlResolver = null`; оболонка буферизує завантаження в межах `FITFIX_MAX_UPLOAD_BYTES` і не приймає більше `FITFIX_MAX_CONCURRENT_REPAIRS` одночасних виправлень». Якщо свідомо не зараз — рядок у Deferred разом із anti-abuse.
+### F-17 `[low]` — the convention "One type — one file" is already violated by the existing code
+**Where:** Consistency Conventions, the row "Naming (C#)"; also the row "Tests".
+**Problem:** `Models.cs` contains 5 types; `Alignment.cs` — `Anchor`, `RepairWarnings`, `Alignment`; `InvalidFitFileException` lives in `FitDecoder.cs`; `InvalidTrackFileException` — in `GpxTrackReader.cs`; `TrackPosition`/`TrackProjection` — in `ReferenceTrack.cs`. A convention violated on the day of writing turns into noise in review. Separately: the test methods are named `Distance_is_monotonically_non_decreasing` — the convention "members are PascalCase" formally forbids them, although the style is good and established.
+**Proposal:** replace with "one **public** type of the core — one file; accompanying `record struct`/`enum` may lie in the owner's file; exceptions — in a separate file `Exceptions.cs`" and add a row "tests: `What_the_system_does_in_this_case`, underscores allowed".
 
 ---
 
-## Зведена таблиця знахідок
+## 5. Does the spine cover FR-1…FR-12 and are they in the Capability → Architecture Map?
 
-| # | Сер. | Де | Суть |
+**Verdict: YES at the FR level — all twelve are in the table; NO at the level of consequences — four testable consequences have no address.**
+
+Coverage: FR-1, FR-2 → `Api` + `Core/Fit`, `Core/Tracks` (AD-2, AD-13); FR-3 → `Core/Aligner` (AD-10); FR-4, FR-5 → `Core/Aligner`, `Core/RepairService` (AD-7, AD-8, AD-10); FR-6 → `Core/Fit/FitActivityWriter`; FR-7…FR-10 → `web/` + `Core/RepairReport` (AD-4, AD-5, AD-6); FR-11 → `Api` → `web/`; FR-12 → `Cli`. Packaging has a row too. The implicit surface `/api/inspect` (a requirement of EXPERIENCE.md, not an FR) lives in the FR-1/FR-2 row — acceptable, but worth mentioning.
+
+Uncovered consequences: the confirmation gate of FR-3 (F-18), the laps of FR-6 (F-14), the local time of FR-6 (F-03), the file name of FR-11 (F-05), the `file_id` of FR-6/OQ-3 (F-19).
+
+### F-18 `[medium-high]` — the gate "does not let it be downloaded without confirmation" (FR-3 / the UJ-1 edge case) has no owner
+**Where:** the Capability map, the FR-3 row; AD-4.
+**Problem:** PRD UJ-1 edge case: "if the track clearly does not match the original, TrackBack warns **and does not let it be downloaded without confirmation**". In the spine FR-3 lives only in `Core/Aligner`, and in the code it is simply the warning `TRACK_FAR_FROM_ORIGINAL` in the report (`src/FitFix.Core/Aligner.cs:22`). Who puts up the gate is open: the core/API could refuse the repair (422), the UI could show a confirmation dialog. It is the classic divergence "validation versus a UX gate", and done differently it gives either an unnecessary 422 or a garbage file quietly downloaded.
+**Proposal:** add a Rule (to AD-4 or as a separate AD): "warnings never block processing — the API always returns a result; blocking the download is exclusively a UI gate on `TRACK_FAR_FROM_ORIGINAL`. The core does not refuse on geography". And in the Capability map the FR-3 row → `Core/Aligner` + `web/`.
+
+### F-19 `[low]` — the fate of the Original's `file_id` (the device in Strava) is not decided
+**Where:** the Capability map (FR-6); PRD §8 OQ-3.
+**Problem:** the writer hard-codes `Manufacturer.Development`, `Product 0`, `SerialNumber 0x12345678` (`src/FitFix.Core/Fit/FitActivityWriter.cs:56-64`) — so in Strava the activity will lose its device. The PRD puts this as an open question, the spine is silent. The implementer of the writer's story may "guess" and start carrying the maker over from the Original — a change of user-visible behaviour with no decision.
+**Proposal:** record it in Open Questions with a proposed default: "we leave `Manufacturer.Development` in the MVP (honestly: the file is generated), carrying the Original's `file_id` over — after a product decision".
+
+---
+
+## 6. Is every dimension of this altitude decided / deferred / marked open?
+
+**Verdict: PARTIAL — the operational envelope is half described; one dimension (Open Questions) is passed over entirely.**
+
+Decided explicitly and at the right altitude: the paradigm and the module boundaries, the direction of dependencies, the contract's data model, units, the error format, state, two environments (dev / local-docker), the multi-stage image and port 8080, `/health` for the healthcheck, configuration only through `FITFIX_*`, the content of logs, the strategy of tests and CI, the full pin of the stack's versions (a rarity — this is a strong side of the document).
+
+Deferred correctly: the public environment, rate limiting, metrics/traces, E2E.
+
+### F-20 `[high]` — the spine has no Open Questions section, and the three open questions of PRD §8 simply vanished
+**Where:** the structure of the document (between the Capability map and Deferred).
+**Problem:** the checklist requires every dimension to be either decided, or deferred, or marked open. The third category does not exist in the document as a section — so questions that cannot be closed at this altitude are written nowhere. Actually lost: OQ-1 "a track longer/shorter than the real movement" (directly conflicts with AD-8 — F-12), OQ-2 "a mode of trusting the time from the track", OQ-3 "whether to keep `file_id`" (F-19). Plus the delta to the PRD from F-15 (a greedy chain against "the longest"). A dev agent that reads only the spine as a build substrate will not learn of them at all.
+**Proposal:** add a section `## Open Questions` with rows: the question / why it is not decided now / what happens when it is decided (which AD will change) / the trigger. At least: OQ-1, OQ-2, OQ-3 of the PRD, the FR-4 delta, the configurability of `AlignmentOptions` (F-09).
+
+### F-21 `[medium]` — the operational envelope: building and releasing the image, the inventory of env variables, the container runtime
+**Where:** "Packaging and environments", Consistency Conventions (the rows "Configuration", "Tests").
+**Problem:** three gaps in one dimension.
+1. **Releasing the image.** CI is described as "`dotnet test` on every push"; who **builds** the image, how it is tagged (`latest`? a version? a SHA?), whether it is built in CI at all — not said. `.github/` does not exist in the repository yet, so this is not a ratification but a gap.
+2. **The inventory of `FITFIX_*`.** The prefix is named, the variables — zero. It is unknown whether the 20 MB limit is configurable (AD-13), the tile URL (F-06), the log level. Two implementers will add different keys in different places.
+3. **The container runtime.** There are no decisions on a non-root user, `ASPNETCORE_HTTP_PORTS`/`ASPNETCORE_URLS` for port 8080, the healthcheck interval in `compose.yaml`, a memory limit (and processing is synchronous and holds both files and all the series in memory — AD-11 + AD-3).
+**Proposal:** add a small "Operational envelope" table: the environment variables with defaults (`FITFIX_MAX_UPLOAD_BYTES=20971520`, `FITFIX_LOG_LEVEL=Information`, `FITFIX_TILE_URL=…`); a row "the image is built locally with `docker compose build`; CI in the MVP only tests — publishing the image is deferred together with public hosting"; a row "the container runs as non-root, listens on 8080 through `ASPNETCORE_HTTP_PORTS`".
+
+### F-22 `[medium]` — untrusted input: there is no decision on XML parsing and memory limits
+**Where:** AD-13.
+**Problem:** AD-13 covers the size and the content type, but not the **safety of parsing**. GPX/TCX tracks are read with `XDocument.Load(stream)` (`src/FitFix.Core/Tracks/GpxTrackReader.cs:12`) with no explicit `XmlReaderSettings` — the question of DTDs/external entities and entity expansion is left to the runtime's defaults, not to a decision. Additionally `TrackReader.EnsureSeekable` copies the whole stream into a `MemoryStream`, so 20 MB × 2 files × N simultaneous requests — the limit is not named (and AD-11 makes processing synchronous in the request). For a local run this is tolerable, but the Deferred row about public hosting rests on exactly these decisions.
+**Proposal:** add a Rule to AD-13: "the track's XML is read through an `XmlReader` with `DtdProcessing.Prohibit` and `XmlResolver = null`; the shell buffers the upload within `FITFIX_MAX_UPLOAD_BYTES` and accepts no more than `FITFIX_MAX_CONCURRENT_REPAIRS` simultaneous repairs". If consciously not now — a line in Deferred together with anti-abuse.
+
+---
+
+## Summary table of findings
+
+| # | Sev. | Where | Essence |
 |---|---|---|---|
-| F-01 | high | AD-4, AD-13 | немає таксономії кодів помилок і носія коду у винятках; українські тексти в ядрі |
-| F-02 | high | binds SM-2, FR-6 | структура записаного FIT і правила тоталів не зафіксовані жодним AD |
-| F-03 | high | AD-6 / FR-6 | рішення про `activity.local_timestamp` втрачено з memlog; writer дефолтить 0 |
-| F-14 | high | Deferred (laps) | обґрунтування хибне (AD-7 про паузи), кола торкаються моделі; дві моделі кіл |
-| F-20 | high | структура | немає розділу Open Questions; OQ-1…OQ-3 PRD зникли |
-| F-08 | med-high | AD-1 / таблиця шарів | ядро робить файловий I/O; «Core → нічого» неправдиве |
-| F-09 | med-high | AD-10 | пороги вже лежать поза `AlignmentOptions`; конфігурованість двозначна |
-| F-18 | med-high | FR-3 | ворота підтвердження завантаження без власника |
-| F-04 | medium | Conventions / API | немає джерела істини для контракту API ↔ TS |
-| F-06 | medium | Stack, AD-9 | тайли CARTO і шрифти не названі; приватність і офлайн |
-| F-07 | medium | Conventions (логи) | не вибрано реалізацію логування |
-| F-10 | medium | AD-12 | SPA-fallback накриє `/api/*` і зламає контракт помилок |
-| F-11 | medium | AD-7 | модель пауз не доведена до позиції, швидкості, `total_timer_time` |
-| F-16 | medium | усі AD | не видно `[ADOPTED]` проти `[PLANNED]` |
-| F-21 | medium | Пакування, Conventions | випуск образу, інвентар `FITFIX_*`, рантайм контейнера |
-| F-22 | medium | AD-13 | парсинг XML і межі пам'яті не вирішені |
-| F-05 | low-med | FR-11 | хто складає ім'я вихідного файлу |
-| F-12 | low-med | AD-8 | «точно довжина треку» проти ±0,5 % і OQ-1 |
-| F-13 | low | AD-11 | бюджет SM-3 не вимірюється на HTTP; стиснення відповіді |
-| F-15 | low | Deferred (DP/LIS) | дельта до FR-4 не зафіксована |
-| F-17 | low | Conventions | «один тип — один файл» уже порушено кодом; стиль імен тестів |
-| F-19 | low | FR-6 / OQ-3 | доля `file_id` Оригіналу |
+| F-01 | high | AD-4, AD-13 | no taxonomy of error codes and no carrier of the code in exceptions; Ukrainian texts in the core |
+| F-02 | high | binds SM-2, FR-6 | the structure of the written FIT and the rules of totals are fixed by no AD |
+| F-03 | high | AD-6 / FR-6 | the decision on `activity.local_timestamp` lost from the memlog; the writer defaults to 0 |
+| F-14 | high | Deferred (laps) | the rationale is wrong (AD-7 is about pauses), laps touch the model; two models of laps |
+| F-20 | high | structure | no Open Questions section; OQ-1…OQ-3 of the PRD vanished |
+| F-08 | med-high | AD-1 / the layers table | the core does file I/O; "Core → nothing" is untrue |
+| F-09 | med-high | AD-10 | thresholds already lie outside `AlignmentOptions`; configurability is ambiguous |
+| F-18 | med-high | FR-3 | the download confirmation gate has no owner |
+| F-04 | medium | Conventions / API | no source of truth for the API ↔ TS contract |
+| F-06 | medium | Stack, AD-9 | CARTO tiles and fonts are not named; privacy and offline |
+| F-07 | medium | Conventions (logs) | the logging implementation is not chosen |
+| F-10 | medium | AD-12 | the SPA fallback will cover `/api/*` and break the error contract |
+| F-11 | medium | AD-7 | the pause model is not carried to position, speed, `total_timer_time` |
+| F-16 | medium | all ADs | `[ADOPTED]` against `[PLANNED]` is not visible |
+| F-21 | medium | Packaging, Conventions | releasing the image, the inventory of `FITFIX_*`, the container runtime |
+| F-22 | medium | AD-13 | XML parsing and memory limits are not decided |
+| F-05 | low-med | FR-11 | who composes the name of the output file |
+| F-12 | low-med | AD-8 | "exactly the track's length" against ±0.5 % and OQ-1 |
+| F-13 | low | AD-11 | the SM-3 budget is not measured over HTTP; response compression |
+| F-15 | low | Deferred (DP/LIS) | the delta to FR-4 is not recorded |
+| F-17 | low | Conventions | "one type — one file" already violated by the code; the style of test names |
+| F-19 | low | FR-6 / OQ-3 | the fate of the Original's `file_id` |
 
-## Що зробити перед нарізкою епіків
+## What to do before cutting the epics
 
-1. AD на коди помилок із носієм у винятку (F-01) — без цього епіки Api і web розійдуться на першій помилці.
-2. AD на структуру записаного FIT і тотали (F-02) + модель кіл (F-14) — обидва epic-критичні для FR-6/SM-2.
-3. Внести рішення про локальний час з memlog (F-03).
-4. Додати розділ Open Questions із OQ-1…OQ-3 і дельтою FR-4 (F-20, F-15).
-5. Привести AD-1, AD-10, AD-12 у відповідність із кодом і з контрактом помилок (F-08, F-09, F-10), позначити статуси AD (F-16).
-6. Дописати операційний конверт (F-21) і зовнішні залежності рантайму (F-06).
+1. An AD on error codes with a carrier in the exception (F-01) — without it the Api and web epics will diverge on the first error.
+2. An AD on the structure of the written FIT and the totals (F-02) + the laps model (F-14) — both are epic-critical for FR-6/SM-2.
+3. Bring in the decision on local time from the memlog (F-03).
+4. Add an Open Questions section with OQ-1…OQ-3 and the FR-4 delta (F-20, F-15).
+5. Bring AD-1, AD-10, AD-12 into line with the code and with the error contract (F-08, F-09, F-10), mark the statuses of the ADs (F-16).
+6. Complete the operational envelope (F-21) and the runtime's external dependencies (F-06).
