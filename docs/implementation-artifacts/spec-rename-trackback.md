@@ -12,7 +12,7 @@ The name a visitor reads is **TrackBack** (chosen 2026-11-30 by Ілля over «
 ## What changed
 
 - Wordmark `Track` + accent `Back`; `<title>`, favicon label, the GPX `creator` the browser writes, the CLI help and usage (`trackback repair`), README and `docs/PRIVACY.md` heading and text, `CLAUDE.md` heading.
-- Not changed on purpose: the repository, the projects and namespaces (`FitFix.*`), the image and compose service (`fitfix`), the Cloud Run service and its URL, the planning artifacts written before today (history), the URL of the issues link (GitHub redirects the old name; it is updated with the repository rename).
+- Not changed on purpose: the repository, the projects and namespaces (`FitFix.*`), the image and compose service (`fitfix`), the Cloud Run service and its URL, the planning artifacts written before today (history), nothing else about the repository name except the two issues links, which now point at `illia-miatka/TrackBack` (the repository was renamed on 2026-11-30).
 - `uk.howItWorks`, `uk.privacy` have no brand name in them and are unchanged.
 
 ## Order of the real rename (so deploy keeps working)

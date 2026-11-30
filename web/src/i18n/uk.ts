@@ -217,7 +217,7 @@ export const uk = {
     ],
     contact: 'Щось не так або є питання —',
     contactLabel: 'напиши в issues',
-    contactHref: 'https://github.com/illia-miatka/FitFix/issues',
+    contactHref: 'https://github.com/illia-miatka/TrackBack/issues',
     mapIssue: 'Помилка на самій карті — стежка не та, назва неправильна —',
     mapIssueLabel: 'повідом OpenStreetMap',
     mapIssueHref: 'https://www.openstreetmap.org/fixthemap',

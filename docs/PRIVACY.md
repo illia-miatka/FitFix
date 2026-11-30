@@ -53,7 +53,7 @@ company and there is no support desk.
 
 ## Questions, or something wrong
 
-Open an issue: <https://github.com/illia-miatka/FitFix/issues>. Something wrong with the *map*
+Open an issue: <https://github.com/illia-miatka/TrackBack/issues>. Something wrong with the *map*
 itself — a missing path, a wrong name — belongs with OpenStreetMap instead:
 <https://www.openstreetmap.org/fixthemap>.
 
