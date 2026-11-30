@@ -70,11 +70,12 @@ development_status:
   epic-8: in-progress
   8-1-the-version-quietly-at-the-bottom: done
   8-2-an-original-in-gpx-or-tcx: done
-  8-3-design-the-front-door: backlog
+  8-3-design-the-front-door: done
   8-4-one-question-at-a-time: backlog
   8-5-a-design-pass: done
   8-6-the-service-remembers-its-totals: backlog
   8-7-the-running-line-of-numbers: backlog
+  8-8-the-result-as-a-poster: backlog
   epic-8-retrospective: optional
 action_items:
   - id: "epic-3-retro-item-1-add-web-prettierrc-with-singlequote-and"

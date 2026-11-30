@@ -1272,3 +1272,25 @@ So that I know it is not abandoned.
 **When** the page is shown
 **Then** the numbers are a static line, and the line is reachable and readable by a screen reader without waiting for it to scroll
 
+### Story 8.8: The result as a poster
+
+As an athlete whose run was just repaired,
+I want the result to read like a race poster,
+So that what changed is the first thing I see and the file is one press away.
+
+*Added 2026-11-30 from the UX update with Ілля (8.3): the result screen follows the first screen's poster style. Builds from `DESIGN.md` and `EXPERIENCE.md` and `mockups/result-1.html`.*
+
+**Acceptance Criteria:**
+
+**Given** a repaired activity
+**When** the result is shown
+**Then** it opens with the tag «ГОТОВО · <file>», the poster headline «Трек повернуто», and a scoreboard of distance, pace, time and heart rate where a changed value shows the old one struck through and the new one large and slanted in the accent, and an unchanged one in plain text
+
+**Given** the result
+**When** its actions are read
+**Then** the download is the one primary action, Strava (soon) and start-again are secondary, and the map and the chart follow as numbered sections `01 Маршрут` and `02 Темп і пульс`
+
+**Given** the screen at 375 px and with a screen reader
+**When** it is used
+**Then** nothing overflows, slanted values stay legible, and the numbers are read with their labels
+
