@@ -1017,3 +1017,100 @@ So that I do not look for a button that is not there.
 **When** the page cannot show the map
 **Then** the track zone stays usable and the failure is named, never swallowed
 
+---
+
+## Epic 7: Several broken stretches in one repair
+
+*Groomed 2026-11-29 from the Epic 5 and 6 retrospectives, without a grooming conversation: the decisions below are proposals for Ілля to overturn, not agreements.*
+
+Today one repair redraws one stretch. The map lets the athlete choose which broken stretch to draw (PR #50) and the entry map draws one before the first repair (Epic 6), but a file whose GPS broke twice, or broke and returned, can have only one stretch repaired: drawing a second one replaces the first, because a fragment is a single span in the core (AD-27) and `redrawn` is a single span in the contract. This epic lets the athlete draw every broken stretch and send them in one repair.
+
+**Proposed decisions:**
+- One request, several drawn lines. The track the browser sends is a GPX with one `<trkseg>` per drawn stretch, in the order they are run; the core attaches each segment by its own two ends, exactly as AD-27 attaches one.
+- **Rejected:** repairing the repaired file again for the second stretch. It would need no core change, but a repaired file carries no pauses and no per-lap sensors (deferred story 1.10), so each round would lose more of the original.
+- The contract's `redrawn` (one span) becomes `redrawnSpans` (a list, possibly of one). The web app and the service ship the change together, so no old reader meets the new shape.
+- Out of scope: drawing more than the broken stretches, snapping, overlapping stretches (two segments that claim the same seconds are a refusal with a code).
+
+**FRs:** FR2, FR4, FR5 · **AD:** AD-5, AD-14, AD-16, AD-18, AD-26, AD-27 (extended: a fragment is one or more spans), AD-28 · **UX-DR:** 5, 11, 15
+
+### Story 7.1: The core attaches every segment of a fragment
+
+As a runner whose GPS broke twice,
+I want the repair to redraw both broken stretches from the drawn lines,
+So that I do not have to repair the file twice.
+
+**Acceptance Criteria:**
+
+**Given** a track of two segments, each covering one broken stretch of the activity
+**When** the repair runs
+**Then** each segment attaches by its own two ends and the zones are measured, estimated, measured, estimated, measured, in order
+**And** everything outside the two spans keeps the watch's own coordinates, altitude and distance (AD-26)
+
+**Given** segments whose spans overlap or arrive out of the order they are run in
+**When** the repair runs
+**Then** it is a refusal with a declared code, never a guess
+
+**Given** a track of one segment
+**When** the repair runs
+**Then** the result is byte-identical to today's (the real 5 km pair's pinned numbers do not move)
+
+**Given** the smoothing and the measured-geometry bridging
+**When** several spans exist
+**Then** each is clipped at its own span, exactly as one is today
+
+### Story 7.2: The service reports every redrawn stretch
+
+As a runner,
+I want to be told which seconds of my run are drawn lines,
+So that I know how much of the file I am vouching for.
+
+**Acceptance Criteria:**
+
+**Given** a repair with N redrawn spans
+**When** the service answers
+**Then** `redrawnSpans` lists each with its seconds and the metres drawn there, in order, and no derived total travels (AD-14)
+
+**Given** a repair with no fragment
+**When** the service answers
+**Then** `redrawnSpans` is empty
+
+**Given** a GPX of several `<trkseg>`
+**When** `/api/inspect` and `/api/repair` read it as the track
+**Then** the segments are kept apart and a track of one segment reads as before
+
+### Story 7.3: The result names every redrawn stretch
+
+As a runner,
+I want to see each stretch that was drawn,
+So that none of them passes as the watch's own.
+
+*Depends on Story 7.2.*
+
+**Acceptance Criteria:**
+
+**Given** several redrawn spans
+**When** the result is shown
+**Then** the redrawn-stretch card lists each with its time range and length, and the download gate of Story 5.2 still holds until the athlete answers
+
+### Story 7.4: Draw every broken stretch before confirming
+
+As a runner whose GPS broke more than once,
+I want to draw each broken stretch and repair once,
+So that the second drawing does not undo the first.
+
+*Depends on Story 7.1 and Story 7.2; both maps (the entry map and the result map) use it.*
+
+**Acceptance Criteria:**
+
+**Given** two or more broken stretches
+**When** the athlete draws
+**Then** each stretch holds its own drawing, the chooser shows which have points, and switching stretch keeps the points of the one left (today switching drops them)
+
+**Given** points on some stretches and none on others
+**When** the athlete confirms
+**Then** one repair is requested, with one segment per stretch that has points, in the order they are run
+
+**Given** keyboard-only drawing
+**When** the athlete works
+**Then** every action still has its inverse, per stretch, as in Story 5.4
+

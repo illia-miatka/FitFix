@@ -59,6 +59,13 @@ development_status:
   6-2-draw-the-broken-stretch-before-the-first-repair: done
   6-3-say-plainly-when-there-is-nothing-to-draw-from: done
   epic-6-retrospective: done
+
+  epic-7: backlog
+  7-1-the-core-attaches-every-segment-of-a-fragment: backlog
+  7-2-the-service-reports-every-redrawn-stretch: backlog
+  7-3-the-result-names-every-redrawn-stretch: backlog
+  7-4-draw-every-broken-stretch-before-confirming: backlog
+  epic-7-retrospective: optional
 action_items:
   - id: "epic-3-retro-item-1-add-web-prettierrc-with-singlequote-and"
     epic: 3
