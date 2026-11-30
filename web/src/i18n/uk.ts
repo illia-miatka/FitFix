@@ -247,8 +247,6 @@ export const uk = {
   brand: {
     /** What the service does, in the words of the people it is for: the jamming is named, not hidden. */
     tagline: 'РЕБ збиває GPS. Ми повертаємо трек.',
-    /** The ticker band at the top (2026-11-30): the tagline cut into the pieces it repeats. */
-    ticker: ['РЕБ збиває GPS', 'Ми повертаємо трек', 'Kyiv / Ukraine'],
   },
 
   /**

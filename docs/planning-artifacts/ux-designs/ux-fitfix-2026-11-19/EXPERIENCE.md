@@ -24,7 +24,7 @@ sources:
 
 One page, asking **one thing at a time** (Story 8.4).
 
-1. **First screen.** Ticker band, header, the poster block, then:
+1. **First screen.** Top band, header, the poster block, then:
    - **Step 1 · Original** — the only thing asked at first.
    - **Step 2 · Route** — appears only once the original is accepted: a route-file dropzone, and under it the draw link where the original has a stretch to draw. *Reason: Ілля chose one file zone with a secondary link over two equal cards — the file is the usual way, drawing the exception.*
    - **The repair button** — appears only once there is a route (a file accepted, or a drawing confirmed on the entry map).
@@ -73,16 +73,16 @@ Every state of the first minute (Story 8.3), and what the page says in it. Mocku
 
 - A dropzone is a `button` with an `aria-label`; the answer is a live region.
 - A step that appears is announced: focus moves to its heading, so a screen reader hears «Крок 2 з 2 · Маршрут».
-- The ticker is decorative repetition: it is `aria-hidden`, and the tagline is said once in the header for assistive technology.
+- The tagline is written once, beside the logo in the header; the top band is a wordless line, decorative and `aria-hidden`.
 - The hero line and step numbers are decorative (`aria-hidden`); the step label carries the order in words.
 - Slant never touches text people have to read (DESIGN.md, Shapes); scoreboard values stay legible at −8°.
 - Zone colours are doubled by words in a legend; nothing is told by colour alone.
-- No motion is used for dynamism; `prefers-reduced-motion` still switches every transition off globally.
+- The one motion on the page is the line in the top band; it starts only under `prefers-reduced-motion: no-preference`, and a reader who asked for less gets the finished drawing (a solid line, the spike, the dots), standing still. A test pins that every animation sits inside that query.
 - Map and chart keyboard support as before (arrows pan, zoom buttons, focusable start and finish; the chart has a table view).
 
 ## Responsive & Platform
 
-- **Checked at 375 px on 2026-11-30 (stories 8.4, 8.8).** Below 768 px: the poster headline is 48 px over two lines on the first screen and 40 px on the result; the hero line is not drawn (it would sit under the text); a step's number sits above its zone; the scoreboard is two by two with values at 24 px; slants stay on the button and the values; the ticker is one line, clipped. Nothing scrolls sideways.
+- **Checked at 375 px on 2026-11-30 (stories 8.4, 8.8).** Below 768 px: the poster headline is 48 px over two lines on the first screen and 40 px on the result; the hero line is not drawn (it would sit under the text); a step's number sits above its zone; the scoreboard is two by two with values at 24 px; slants stay on the button and the values; the header's tagline drops under the logo; the top band is the same line across the width. Nothing scrolls sideways.
 
 ## Key Flows
 

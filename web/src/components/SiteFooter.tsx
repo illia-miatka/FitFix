@@ -25,7 +25,8 @@ export function SiteFooter() {
           <span className="block h-2 w-5 bg-ua-yellow" />
         </span>
         <span>
-          {line} <strong className="font-semibold text-text">{slogan}</strong>
+          {line}
+          <strong className="mt-1 block font-semibold text-text">{slogan}</strong>
         </span>
       </p>
       <BuildLine />

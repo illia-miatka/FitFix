@@ -13,6 +13,12 @@ describe('the solidarity footer', () => {
     expect(document.body.textContent).toContain(uk.solidarity.line);
   });
 
+  it('puts the slogan on a line of its own, under the sentence', () => {
+    render(<SiteFooter />);
+
+    expect(screen.getByText(uk.solidarity.slogan)).toHaveClass('block');
+  });
+
   it('links the state’s fundraising platform apart, telling it nothing about this page', () => {
     render(<SiteFooter />);
 

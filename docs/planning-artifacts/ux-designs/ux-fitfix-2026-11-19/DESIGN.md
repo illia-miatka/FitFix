@@ -12,7 +12,7 @@ colors:
   border: "#262B33"
   text: "#F2F4F7"
   text-muted: "#8A93A3"
-  accent: "#C8F135"        # repaired track, the primary action, positive deltas, the ticker band
+  accent: "#C8F135"        # repaired track, the primary action, positive deltas, the top band
   accent-ink: "#0B0D10"    # text on accent
   original: "#7C8594"      # the original (broken) GPS — always dashed; struck-through "before" values
   estimated: "#F5B83D"     # the estimated zone
@@ -66,7 +66,7 @@ components:
     color: "{colors.accent-ink}"
     rounded: "{rounded.pill}"
     transform: "skewX({slant.action})"
-  ticker:
+  top-band:
     background: "{colors.accent}"
     color: "{colors.accent-ink}"
     typography: "{typography.label}"
@@ -98,9 +98,9 @@ components:
 
 TrackBack repairs workouts whose GPS was jammed. The tagline names the jamming: «РЕБ збиває GPS. Ми повертаємо трек.»
 
-**Register (2026-11-30): a poster, not a dashboard.** The first screen and the result read like a sports poster — huge uppercase headlines, a ticker band, big numbers with tiny labels, hairline dividers, hard black-and-white contrast. The inspiration is the poster language of the Kyiv club site 01cycling.club, taken for its structure only: its colours are not used and nothing is copied. *Reason: Ілля found the earlier page flat — "everything blends, there are no accents" — and wanted dynamism.*
+**Register (2026-11-30): a poster, not a dashboard.** The first screen and the result read like a sports poster — huge uppercase headlines, a top band, big numbers with tiny labels, hairline dividers, hard black-and-white contrast. The inspiration is the poster language of the Kyiv club site 01cycling.club, taken for its structure only: its colours are not used and nothing is copied. *Reason: Ілля found the earlier page flat — "everything blends, there are no accents" — and wanted dynamism.*
 
-**Dynamism is contrast and slant, never animation.** Nothing moves on its own; energy comes from scale, black against white, and a few deliberate tilts (see Shapes). *Reason: Ілля's call, and it costs nothing under `prefers-reduced-motion`.*
+**Dynamism is contrast and slant, with one exception that moves.** Energy comes from scale, black against white, and a few deliberate tilts (see Shapes). The one thing that moves is the line in the top band (see Components) — *Ілля's call, 2026-11-30, after first ruling animation out*. Under `prefers-reduced-motion` it is the finished drawing, standing still: the animation is added only for those who have not asked for less.
 
 **The hero is the line.** There are no photos of people; the picture is the route itself — the dotted grey broken GPS turning into a solid lime line that arrives.
 
@@ -109,7 +109,7 @@ Anti-references: Strava orange (we are not Strava), a dashboard of twenty widget
 ## Colors
 
 - The palette is unchanged by the 2026-11-30 update. The poster surfaces (first screen, result) sit on pure black `bg-poster` for maximum contrast; everything else keeps `bg`.
-- `accent` means **repaired**: the restored track, the primary action, a positive delta, and the ticker band that carries the tagline. Never decoration elsewhere; no more than about a tenth of the screen apart from the ticker.
+- `accent` means **repaired**: the restored track, the primary action, a positive delta, and the top band. Never decoration elsewhere; no more than about a tenth of the screen apart from the ticker.
 - `original` is always dashed on the map and the chart, and is the colour of a struck-through "before" value on the scoreboard. A series never differs by hue alone: the repaired line is solid, the original dashed, each with a direct label.
 - `estimated` is the estimated zone and only it.
 - **Exception (2026-11-30): the flag of Ukraine.** `ua-blue` and `ua-yellow` for the solidarity strip and the small flag beside the footer line, and nothing else: never data, never a state, never the chart or the map.
@@ -126,7 +126,7 @@ Anti-references: Strava orange (we are not Strava), a dashboard of twenty widget
 
 ## Layout & Spacing
 
-- Desktop container 1200 px. First screen: ticker band, header row (logo, «Як це працює»), poster block (tag, headline, lede, the hero line crossing the block diagonally behind the text), then the steps, each a row under a hairline with its big number on the left and its zone on the right.
+- Desktop container 1200 px. First screen: top band, header row (logo, «Як це працює»), poster block (tag, headline, lede, the hero line crossing the block diagonally behind the text), then the steps, each a row under a hairline with its big number on the left and its zone on the right.
 - After step 1 is answered the poster headline stays, reduced to one compact line, so the steps rise without the brand leaving the screen.
 - Result: tag, poster headline, lede, a four-cell scoreboard between hairlines, the actions row, then numbered sections `01 Маршрут` (legend, warnings, map) and `02 Темп і пульс` (chart and zone band), each under a hairline.
 - Below both: the privacy note, «Як це працює» and the solidarity footer as they are today (unchanged in this pass, at Ілля's request).
@@ -143,7 +143,7 @@ No drop shadows. Depth is `surface` → `surface-raised` and a thin `border`; on
 
 ## Components
 
-- **Ticker band:** a full-width `accent` band at the very top with the tagline repeated — «РЕБ ЗБИВАЄ GPS · МИ ПОВЕРТАЄМО ТРЕК · KYIV / UKRAINE». Static. Replaces the thin solidarity strip only if it reads as clearly Ukrainian; otherwise the strip stays above it.
+- **Top band (2026-11-30, Ілля):** a full-width `accent` band at the very top with no words in it — only a line in `accent-ink` that **runs, crashes and goes on as dots**: a solid line draws left to right, a small glitch spike appears where it breaks, and the rest is a dotted line that reveals itself; then the loop holds and restarts (7 s). It is the product in one gesture. Decoration, `aria-hidden`. The tagline «РЕБ збиває GPS. Ми повертаємо трек.» stands beside the logo in the header, in `body`, muted — the one place the sentence is written.
 - **Poster headline:** «ПОВЕРНИ СВІЙ ТРЕК» with the tag «ДЛЯ ТИХ, ХТО ТРЕНУЄТЬСЯ ПІД РЕБ» above; the result uses «ТРЕК ПОВЕРНУТО» with the tag «ГОТОВО · <file name>».
 - **Step:** hairline above, the `label` «КРОК n З 2 · <ROLE>», the number `0n` in `poster` (white while open, `accent` once answered), and the step's content to the right.
 - **Dropzone:** icon tile (lucide `Watch` for the original, `FileUp` for the route), title, formats and role in one line, upload glyph. Dragover outlines it in `accent`; a refusal turns the edge `danger` with the sentence under it.
@@ -159,6 +159,6 @@ Mockups (spines win on conflict): [directions](mockups/directions-1.html), [disp
 - Do: show numbers big and explanations small under them.
 - Do: always say which part of the track was estimated.
 - Do: keep one primary action per screen — the button appears only when it can be pressed.
-- Don't: use `accent` for decoration outside the ticker band.
-- Don't: slant text people have to read, or animate anything to look "dynamic".
+- Don't: use `accent` for decoration outside the top band.
+- Don't: slant text people have to read, or add a second moving thing: the line in the top band is the only motion on the page.
 - Don't: show raw JSON or technical codes without the human sentence.

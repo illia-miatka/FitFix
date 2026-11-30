@@ -165,6 +165,73 @@
 }
 
 /*
+ * The line in the lime band at the top (TopBand): it draws, crashes, and goes on as dots. The
+ * finished drawing is the default, so it is what anybody sees under `prefers-reduced-motion` and
+ * before the animation starts; the motion is added only for those who have not asked for less.
+ */
+.band-dots {
+  background-image: radial-gradient(circle, currentColor 1.6px, transparent 2.2px);
+  background-size: 10px 6px;
+  background-repeat: repeat-x;
+}
+
+@keyframes band-solid {
+  0% {
+    transform: scaleX(0);
+  }
+  30%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes band-crash {
+  0%,
+  29% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  31% {
+    opacity: 1;
+    transform: translateX(-3px);
+  }
+  34% {
+    transform: translateX(3px);
+  }
+  37%,
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes band-dots {
+  0%,
+  36% {
+    clip-path: inset(0 100% 0 0);
+  }
+  62%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .band-solid {
+    transform-origin: left center;
+    animation: band-solid 7s ease-out infinite;
+  }
+
+  .band-crash {
+    animation: band-crash 7s steps(1, end) infinite;
+  }
+
+  .band-dots {
+    animation: band-dots 7s linear infinite;
+  }
+}
+
+/*
  * The route map (Story 3.2). Leaflet writes its lines and markers as plain SVG and DOM, so the
  * colours reach them by class and never as a value in code: the repaired track is the accent and
  * solid, the original is muted and dashed, so a series never differs by hue alone.

@@ -86,11 +86,17 @@ describe('the empty state', () => {
     }
   });
 
-  it('says what the service does in the words of the people it is for, beside the name', () => {
-    render(<App />);
+  it('says what the service does beside the name, and leaves the green band to its line', () => {
+    const { container } = render(<App />);
 
     expect(screen.getByText(uk.brand.tagline)).toBeInTheDocument();
     expect(document.querySelector('header')).toHaveTextContent(`TrackBack${uk.brand.tagline}`);
+
+    // The band at the top is decoration only: no words in it, and hidden from a screen reader.
+    const band = container.querySelector('.bg-accent');
+    expect(band).not.toBeNull();
+    expect(band).toHaveAttribute('aria-hidden', 'true');
+    expect(band!.textContent).toBe('');
   });
 
   it('carries the solidarity footer and, once there is a result, still does', async () => {
