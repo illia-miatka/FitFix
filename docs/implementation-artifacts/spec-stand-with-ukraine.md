@@ -7,6 +7,9 @@ route: 'oneshot'
 review_loop_iteration: 0
 ---
 
+> **Superseded in part (2026-11-30):** the thin blue and yellow strip across the top was removed at Ілля's request (the flag stays beside the footer line), and the footer sentence no longer names РЕБ: it now reads «Зроблено в Україні — для тих, хто тренується попри тривоги й обстріли, через які GPS бреше.» The text below is kept as written.
+
+
 <frozen-after-approval reason="human-owned intent — do not modify unless human renegotiates">
 
 ## Intent

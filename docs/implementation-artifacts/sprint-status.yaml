@@ -1,57 +1,57 @@
-# Sprint status for FitFix — generated from docs/planning-artifacts/epics.md
+# Sprint status for TrackBack (written as FitFix) — generated from docs/planning-artifacts/epics.md
 # Statuses: epic = backlog | in-progress | done
 #           story = backlog | ready-for-dev | in-progress | review | done
 #           retrospective = optional | done
-# bmad-build оновлює цей файл автоматично, коли бере сторі в роботу.
+# bmad-build updates this file automatically when it takes a story into work.
 
 generated: 11-19-2026 23:03
 last_updated: 11-30-2026 19:12
-project: FitFix
+project: TrackBack
 project_key: NOKEY
 tracking_system: file-system
 story_location: "docs/implementation-artifacts"
 
 development_status:
   epic-1: in-progress
-  1-1-регресії-алгоритму-ловить-ci: done
-  1-2-кожна-відмова-ядра-має-код: done
-  1-3-жодного-порога-поза-опціями: done
-  1-4-сміття-не-потрапляє-ні-в-розрахунок-ні-на-карту: done
-  1-5-паузи-не-нарощують-дистанцію: done
-  1-6-кола-оригіналу-переживають-виправлення: done
-  1-7-підсумки-рахує-одне-місце: done
-  1-8-задовгий-трек-не-завищує-темп: done
-  1-9-зони-стають-явними-інтервалами: done
-  1-10-виправлений-файл-має-сталу-структуру-і-правильний-локальний: backlog
-  1-11-cli-показує-повний-звіт: backlog
-  1-12-оригінальні-координати-лишаються-там-де-вони-правильні: done
+  1-1-regressions-of-the-algorithm-are-caught-by-ci: done
+  1-2-every-refusal-of-the-core-has-a-code: done
+  1-3-no-threshold-outside-the-options: done
+  1-4-garbage-gets-into-neither-the-calculation-nor-the-map: done
+  1-5-pauses-do-not-inflate-the-distance: done
+  1-6-the-originals-laps-survive-the-repair: done
+  1-7-one-place-computes-the-totals: done
+  1-8-an-over-long-track-does-not-inflate-the-pace: done
+  1-9-zones-become-explicit-intervals: done
+  1-10-the-repaired-file-has-a-stable-structure-and-the-right-local-time: backlog
+  1-11-the-cli-shows-the-full-report: backlog
+  1-12-the-original-coordinates-stay-where-they-are-right: done
   epic-1-retrospective: optional
 
   epic-2: done
-  2-1-будь-яка-помилка-приходить-у-вигляді-який-інтерфейс-зможе-по: done
-  2-2-сервіс-розповідає-про-щойно-вибраний-файл: done
-  2-3-сервіс-повертає-виправлену-активність: done
-  2-4-сторінка-яка-пояснює-себе-за-десять-секунд: done
-  2-5-дві-зони-які-показують-що-саме-я-вибрав: done
-  2-6-забрати-виправлений-файл: done
-  2-7-помилки-говорять-людською-мовою: done
-  2-8-усе-піднімається-однією-командою: done
+  2-1-any-error-arrives-in-a-form-the-interface-can-show: done
+  2-2-the-service-tells-about-the-file-just-chosen: done
+  2-3-the-service-returns-the-repaired-activity: done
+  2-4-a-page-that-explains-itself-in-ten-seconds: done
+  2-5-two-zones-that-show-what-exactly-i-chose: done
+  2-6-take-the-repaired-file: done
+  2-7-errors-speak-human-language: done
+  2-8-everything-comes-up-with-one-command: done
   epic-2-retrospective: optional
 
   epic-3: done
-  3-1-побачити-що-змінилось-за-дві-секунди: done
-  3-2-побачити-справжній-маршрут-на-карті: done
-  3-3-побачити-де-gps-брехав: done
-  3-4-знайти-на-карті-те-що-бачу-на-графіку: done
-  3-5-зрозуміти-попередження-і-вирішити-щодо-довгого-треку: done
-  3-6-подивитись-результат-із-телефона: done
+  3-1-see-what-changed-in-two-seconds: done
+  3-2-see-the-real-route-on-a-map: done
+  3-3-see-where-the-gps-lied: done
+  3-4-find-on-the-map-what-i-see-on-the-chart: done
+  3-5-understand-the-warnings-and-decide-about-a-long-track: done
+  3-6-look-at-the-result-from-a-phone: done
   epic-3-retrospective: done
 
   epic-5: done
-  5-1-трек-коротший-за-активність-лагодить-свою-ділянку: done
-  5-2-сервіс-питає-перш-ніж-вважати-трек-фрагментом: done
-  5-3-видно-яку-саме-ділянку-перемальовано: done
-  5-4-домалювати-зниклу-ділянку-на-карті: done
+  5-1-a-track-shorter-than-the-activity-repairs-its-own-stretch: done
+  5-2-the-service-asks-before-treating-a-track-as-a-fragment: done
+  5-3-it-is-visible-which-stretch-was-redrawn: done
+  5-4-draw-the-vanished-stretch-on-the-map: done
   epic-5-retrospective: optional
 
   epic-6: done

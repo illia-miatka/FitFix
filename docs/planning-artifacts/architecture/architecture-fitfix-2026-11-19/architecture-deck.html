@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FitFix — архітектура</title>
+<title>TrackBack — architecture</title>
 <style>
   :root{
     --bg:#0B0D10; --surface:#14171C; --raised:#1B1F26; --border:#262B33;
@@ -96,59 +96,59 @@
   <div class="stage" id="stage">
 
     <section class="slide on">
-      <div class="kicker">Architecture spine · 19 листопада 2026</div>
-      <h1>FitFix</h1>
-      <p class="lead">Сервіс, що повертає пробіжкам із битим GPS правдиву дистанцію й темп.
-      Це контракт узгодженості: він фіксує лише те, у чому два незалежні виконавці можуть розійтися.</p>
+      <div class="kicker">Architecture spine · 19 November 2026</div>
+      <h1>TrackBack</h1>
+      <p class="lead">A service that gives runs with broken GPS their true distance and pace back.
+      This is a consistency contract: it fixes only what two independent implementers could diverge on.</p>
       <div class="row">
-        <span class="pill"><b>24</b> інваріанти</span>
-        <span class="pill"><b>5</b> компонентів</span>
-        <span class="pill">парадигма <b>чисте ядро + тонка оболонка</b></span>
+        <span class="pill"><b>24</b> invariants</span>
+        <span class="pill"><b>5</b> components</span>
+        <span class="pill">paradigm <b>a pure core + a thin shell</b></span>
         <span class="pill">MVP <b>FR-1…FR-12</b></span>
       </div>
-      <p class="sub" style="margin-top:28px">Стрілки ← → або пробіл для навігації</p>
+      <p class="sub" style="margin-top:28px">Arrow keys ← → or space to navigate</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Задача</div>
-      <h2>Годинник втратив супутники на 22-й хвилині</h2>
-      <p class="sub">Реальний кейс 19.11.2026, з якого народився проєкт. Пульс тримався 150–159 до кінця,
-      а дистанція «замерзла». FitFix бере час і сенсори з Оригіналу, геометрію — з правильного треку.</p>
+      <div class="kicker">The problem</div>
+      <h2>The watch lost its satellites at minute 22</h2>
+      <p class="sub">The real case of 2026-11-19 that the project was born from. The heart rate held at 150–159 to the end,
+      while the distance "froze". TrackBack takes time and sensors from the Original, geometry from a correct track.</p>
       <div class="hero">
         <div class="grid g3">
-          <div class="metric"><span class="was">3,91 км</span><span class="now">6,54 км</span><span class="lbl">дистанція</span></div>
-          <div class="metric"><span class="was">9:13</span><span class="now">5:32 /км</span><span class="lbl">темп</span></div>
-          <div class="metric"><span class="now">36:02</span><span class="lbl">час — без змін, як в Оригіналі</span></div>
+          <div class="metric"><span class="was">3.91 km</span><span class="now">6.54 km</span><span class="lbl">distance</span></div>
+          <div class="metric"><span class="was">9:13</span><span class="now">5:32 /km</span><span class="lbl">pace</span></div>
+          <div class="metric"><span class="now">36:02</span><span class="lbl">time — unchanged, as in the Original</span></div>
         </div>
       </div>
       <ul class="clean" style="margin-top:22px">
-        <li><b>Чесний час.</b> Там, де GPS ще збігався з треком, беремо справжнє положення в часі.</li>
-        <li><b>Нічого не губиться.</b> Пульс, потужність, каденс, кола й паузи переносяться з Оригіналу.</li>
-        <li><b>Прозорість.</b> Користувач бачить, яка частина виміряна, а яка розрахована — до завантаження.</li>
+        <li><b>Honest time.</b> Where the GPS still matched the track, we take the real position in time.</li>
+        <li><b>Nothing is lost.</b> Heart rate, power, cadence, laps and pauses are carried over from the Original.</li>
+        <li><b>Transparency.</b> The user sees which part is measured and which is calculated — before downloading.</li>
       </ul>
     </section>
 
     <section class="slide">
-      <div class="kicker">Парадигма</div>
-      <h2>Чисте ядро, тонка оболонка</h2>
-      <p class="sub">Виправлення — детермінована функція: однакові входи дають однаковий вихід.
-      Усе, що залежить від середовища, живе в оболонці. Напрямок залежностей — односторонній, і це правило збірки, а не стиль.</p>
-      <svg viewBox="0 0 900 290" role="img" aria-label="Схема залежностей: SPA і CLI залежать від оболонок, оболонки від ядра, ядро ні від чого">
+      <div class="kicker">Paradigm</div>
+      <h2>A pure core, a thin shell</h2>
+      <p class="sub">Repair is a deterministic function: the same inputs give the same output.
+      Everything that depends on the environment lives in the shell. The direction of dependencies is one-way, and this is a build rule, not a style.</p>
+      <svg viewBox="0 0 900 290" role="img" aria-label="Dependency diagram: the SPA and the CLI depend on the shells, the shells on the core, the core on nothing">
         <rect x="14" y="96" width="150" height="76" rx="16" fill="#14171C" stroke="#262B33"/>
         <text x="89" y="128" class="st" fill="#F2F4F7" text-anchor="middle">web/ (SPA)</text>
         <text x="89" y="148" class="sm" text-anchor="middle">React · Leaflet</text>
         <rect x="248" y="22" width="166" height="76" rx="16" fill="#14171C" stroke="#262B33"/>
         <text x="331" y="54" class="st" fill="#F2F4F7" text-anchor="middle">FitFix.Api</text>
-        <text x="331" y="74" class="sm" text-anchor="middle">DTO · ліміти · логи</text>
+        <text x="331" y="74" class="sm" text-anchor="middle">DTOs · limits · logs</text>
         <rect x="248" y="178" width="166" height="76" rx="16" fill="#14171C" stroke="#262B33"/>
         <text x="331" y="210" class="st" fill="#F2F4F7" text-anchor="middle">FitFix.Cli</text>
         <text x="331" y="230" class="sm" text-anchor="middle">fitfix repair</text>
         <rect x="500" y="88" width="214" height="92" rx="18" fill="#1B1F26" stroke="#C8F135" stroke-width="1.5"/>
         <text x="607" y="122" class="st" fill="#C8F135" text-anchor="middle">FitFix.Core</text>
-        <text x="607" y="142" class="sm" text-anchor="middle">Вирівнювання · Відновлення</text>
-        <text x="607" y="160" class="sm" text-anchor="middle">парсери · записувач</text>
+        <text x="607" y="142" class="sm" text-anchor="middle">Alignment · Repair</text>
+        <text x="607" y="160" class="sm" text-anchor="middle">parsers · writer</text>
         <rect x="770" y="104" width="116" height="60" rx="14" fill="none" stroke="#262B33" stroke-dasharray="4 4"/>
-        <text x="828" y="139" class="sm" text-anchor="middle">нічого</text>
+        <text x="828" y="139" class="sm" text-anchor="middle">nothing</text>
         <path d="M164 134 L246 70" stroke="#8A93A3" stroke-width="1.5" marker-end="url(#a)"/>
         <path d="M414 60 L498 118" stroke="#8A93A3" stroke-width="1.5" marker-end="url(#a)"/>
         <path d="M414 216 L498 152" stroke="#8A93A3" stroke-width="1.5" marker-end="url(#a)"/>
@@ -157,16 +157,16 @@
         <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
           <path d="M0 0 L10 5 L0 10 z" fill="#8A93A3"/></marker></defs>
       </svg>
-      <p class="sub" style="margin-top:18px">Портів і DI на все свідомо немає: один сценарій, один розробник.
-      Розширюваність дає не інтерфейс, а те, що ядро приймає <b>модель</b>, а не байти — тому Strava колись стане ще одним мапером.</p>
+      <p class="sub" style="margin-top:18px">There are deliberately no ports and DI for everything: one scenario, one developer.
+      Extensibility comes not from an interface but from the core accepting a <b>model</b>, not bytes — so Strava will one day be just one more mapper.</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Потік даних</div>
-      <h2>Два запити, нуль стану</h2>
-      <svg viewBox="0 0 900 250" role="img" aria-label="Потік: файли на inspect і repair, ядро мапить у моделі, вирівнює, пише FIT, віддає JSON">
+      <div class="kicker">Data flow</div>
+      <h2>Two requests, zero state</h2>
+      <svg viewBox="0 0 900 250" role="img" aria-label="Flow: files go to inspect and repair, the core maps them into models, aligns, writes the FIT, returns JSON">
         <rect x="8" y="92" width="128" height="66" rx="14" fill="#14171C" stroke="#262B33"/>
-        <text x="72" y="120" class="st" fill="#F2F4F7" text-anchor="middle">2 файли</text>
+        <text x="72" y="120" class="st" fill="#F2F4F7" text-anchor="middle">2 files</text>
         <text x="72" y="139" class="sm" text-anchor="middle">FIT + FIT/GPX/TCX</text>
         <rect x="178" y="24" width="150" height="56" rx="14" fill="#14171C" stroke="#262B33"/>
         <text x="253" y="48" class="st" fill="#F2F4F7" text-anchor="middle">/api/inspect</text>
@@ -175,17 +175,17 @@
         <text x="253" y="142" class="st" fill="#F2F4F7" text-anchor="middle">/api/repair</text>
         <text x="253" y="160" class="sm" text-anchor="middle">multipart</text>
         <rect x="372" y="96" width="156" height="60" rx="14" fill="#1B1F26" stroke="#262B33"/>
-        <text x="450" y="121" class="st" fill="#F2F4F7" text-anchor="middle">моделі ядра</text>
+        <text x="450" y="121" class="st" fill="#F2F4F7" text-anchor="middle">core models</text>
         <text x="450" y="140" class="sm" text-anchor="middle">OriginalActivity · Track</text>
         <rect x="566" y="96" width="140" height="60" rx="14" fill="#1B1F26" stroke="#C8F135"/>
-        <text x="636" y="121" class="st" fill="#C8F135" text-anchor="middle">Вирівнювання</text>
-        <text x="636" y="140" class="sm" text-anchor="middle">Якорі → дистанція</text>
+        <text x="636" y="121" class="st" fill="#C8F135" text-anchor="middle">Alignment</text>
+        <text x="636" y="140" class="sm" text-anchor="middle">Anchors → distance</text>
         <rect x="744" y="36" width="148" height="52" rx="14" fill="#14171C" stroke="#262B33"/>
         <text x="818" y="59" class="st" fill="#F2F4F7" text-anchor="middle">FIT (base64)</text>
-        <text x="818" y="77" class="sm" text-anchor="middle">SM-2: читається назад</text>
+        <text x="818" y="77" class="sm" text-anchor="middle">SM-2: reads back</text>
         <rect x="744" y="156" width="148" height="56" rx="14" fill="#14171C" stroke="#262B33"/>
-        <text x="818" y="180" class="st" fill="#F2F4F7" text-anchor="middle">звіт + серії</text>
-        <text x="818" y="198" class="sm" text-anchor="middle">коди, не тексти</text>
+        <text x="818" y="180" class="st" fill="#F2F4F7" text-anchor="middle">report + series</text>
+        <text x="818" y="198" class="sm" text-anchor="middle">codes, not texts</text>
         <path d="M136 112 L176 58" stroke="#8A93A3" stroke-width="1.4" marker-end="url(#b)"/>
         <path d="M136 136 L176 146" stroke="#8A93A3" stroke-width="1.4" marker-end="url(#b)"/>
         <path d="M328 146 L370 128" stroke="#8A93A3" stroke-width="1.4" marker-end="url(#b)"/>
@@ -199,77 +199,77 @@
             <path d="M0 0 L10 5 L0 10 z" fill="#C8F135"/></marker>
         </defs>
       </svg>
-      <p class="sub" style="margin-top:16px">Кожен файл летить на сервер двічі — на інспект і на виправлення.
-      Це не недогляд, а плата за обіцянку нічого не зберігати: тимчасове сховище між запитами заборонене прямо (AD-3).</p>
+      <p class="sub" style="margin-top:16px">Every file flies to the server twice — for inspect and for repair.
+      This is not an oversight but the price of the promise to store nothing: temporary storage between requests is directly forbidden (AD-3).</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Найважчі рішення</div>
-      <h2>Чотири місця, де був справжній вибір</h2>
+      <div class="kicker">The hardest decisions</div>
+      <h2>Four places where there was a real choice</h2>
       <div class="grid g2">
-        <div class="card"><h3>Файл вантажиться двічі</h3>
-          <p>Альтернатива — тримати його на сервері між inspect і repair. Це найочевидніша «оптимізація»,
-          яка тихо ламає stateless із PRD. Файли дрібні, сервер локальний — платимо трафіком.</p></div>
-        <div class="card"><h3>Повні серії, без проріджування на сервері</h3>
-          <p>7200 точок на дві години. Проріджений сервером відповідь була б крихітною, але деталі потім
-          нізвідки взяти: stateless забороняє зберігати, тож другий запит означав би повторну обробку.</p></div>
-        <div class="card"><h3>Довгий трек — питання до користувача</h3>
-          <p>Намальоване зайве коло дало б 7,7 км і темп 4:40 — тобто FitFix «покращив» би результат.
-          Але й автообрізання вгадувало б. Тому попереджаємо й даємо вибір; типово беремо обрізану довжину.</p></div>
-        <div class="card"><h3>Синхронна обробка</h3>
-          <p>Бюджет SM-3 — 3 с на дві години; спайк дає 0,1 с на 36 хвилинах. Черга й воркер потребували б
-          стану й зламали б AD-3. Якщо бюджет колись не влізе — це нове явне рішення, а не тихий воркер.</p></div>
+        <div class="card"><h3>The file is uploaded twice</h3>
+          <p>The alternative is to keep it on the server between inspect and repair. That is the most obvious "optimisation",
+          which quietly breaks the stateless rule of the PRD. The files are small, the server is local — we pay with traffic.</p></div>
+        <div class="card"><h3>Full series, no thinning on the server</h3>
+          <p>7200 points for two hours. A response thinned by the server would be tiny, but the detail then
+          has nowhere to come from: stateless forbids storing, so a second request would mean processing again.</p></div>
+        <div class="card"><h3>A long track — a question for the user</h3>
+          <p>An extra drawn lap would give 7.7 km and a 4:40 pace — that is, TrackBack would "improve" the result.
+          But automatic trimming would also guess. So we warn and give a choice; by default the trimmed length is taken.</p></div>
+        <div class="card"><h3>Synchronous processing</h3>
+          <p>The SM-3 budget is 3 s for two hours; the spike gives 0.1 s on 36 minutes. A queue and a worker would need
+          state and would break AD-3. If the budget ever stops fitting — that is a new explicit decision, not a quiet worker.</p></div>
       </div>
     </section>
 
     <section class="slide">
-      <div class="kicker">Інваріанти</div>
-      <h2>24 правила, які не вичитати з коду</h2>
-      <p class="sub">Натисни на картку, щоб побачити, яке розходження правило зупиняє.</p>
+      <div class="kicker">Invariants</div>
+      <h2>24 rules that cannot be read off the code</h2>
+      <p class="sub">Click a card to see which divergence the rule stops.</p>
       <div class="tabs" id="tabs"></div>
       <div class="ads" id="ads"></div>
     </section>
 
     <section class="slide">
-      <div class="kicker">Межа ядра</div>
-      <h2>Що ядро знає — і чого не знає ніколи</h2>
+      <div class="kicker">The core boundary</div>
+      <h2>What the core knows — and what it never knows</h2>
       <div class="grid g2">
-        <div class="card"><h3 style="color:var(--accent)">Знає</h3>
+        <div class="card"><h3 style="color:var(--accent)">Knows</h3>
           <ul class="clean">
-            <li>Формати файлів: FIT, GPX, TCX — і визначає їх <b>за вмістом</b>, не за розширенням</li>
-            <li>Геометрію, Якорі, паузи, кола, згладжування, монотонність</li>
-            <li>Усі підсумки активності — середні, максимуми, час у руху</li>
-            <li>Реєстр кодів попереджень і помилок разом із рівнем</li>
+            <li>The file formats: FIT, GPX, TCX — and detects them <b>by content</b>, not by extension</li>
+            <li>Geometry, Anchors, pauses, laps, smoothing, monotonicity</li>
+            <li>All the activity totals — averages, maxima, moving time</li>
+            <li>The registry of warning and error codes together with the level</li>
           </ul></div>
-        <div class="card"><h3 style="color:var(--original)">Не знає</h3>
+        <div class="card"><h3 style="color:var(--original)">Does not know</h3>
           <ul class="clean warn">
-            <li>HTTP, <code>HttpContext</code>, <code>IFormFile</code>, ASP.NET — узагалі</li>
-            <li>Змінних середовища й конфігурації</li>
-            <li>Української мови: винятки несуть <b>код</b>, а не текст</li>
-            <li>Хто його викликав — API, CLI чи тест</li>
+            <li>HTTP, <code>HttpContext</code>, <code>IFormFile</code>, ASP.NET — at all</li>
+            <li>Environment variables and configuration</li>
+            <li>The Ukrainian language: exceptions carry a <b>code</b>, not text</li>
+            <li>Who called it — the API, the CLI or a test</li>
           </ul></div>
       </div>
-      <p class="sub" style="margin-top:22px">Саме через цю межу Strava-інтеграція не зачепить алгоритм:
-      Streams API віддає не файл, а серії — вони мапляться в ту саму <code>OriginalActivity</code>.</p>
+      <p class="sub" style="margin-top:22px">It is because of this boundary that the Strava integration will not touch the algorithm:
+      the Streams API returns not a file but series — they are mapped into the same <code>OriginalActivity</code>.</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Стек</div>
-      <h2>Версії звірені з реєстрами, не з пам'яті</h2>
+      <div class="kicker">Stack</div>
+      <h2>The versions are checked against registries, not from memory</h2>
       <div class="grid g2">
         <div>
           <table>
-            <tr><th>Бекенд</th><th></th></tr>
+            <tr><th>Backend</th><th></th></tr>
             <tr><td>.NET SDK (LTS)</td><td class="v">10.0.404</td></tr>
             <tr><td>ASP.NET Core</td><td class="v">10.0</td></tr>
             <tr><td>Garmin.FIT.Sdk</td><td class="v">21.222.0</td></tr>
             <tr><td>xunit</td><td class="v">2.9.3</td></tr>
-            <tr><td>Node (лише збірка)</td><td class="v">26 LTS</td></tr>
+            <tr><td>Node (build only)</td><td class="v">26 LTS</td></tr>
           </table>
         </div>
         <div>
           <table>
-            <tr><th>Фронтенд</th><th></th></tr>
+            <tr><th>Frontend</th><th></th></tr>
             <tr><td>React / react-dom</td><td class="v">19.3.1</td></tr>
             <tr><td>Vite</td><td class="v">8.3.8</td></tr>
             <tr><td>TypeScript</td><td class="v">7.0.2</td></tr>
@@ -278,15 +278,15 @@
           </table>
         </div>
       </div>
-      <p class="sub" style="margin-top:20px">Головний аргумент за .NET — <b>офіційний Garmin FIT SDK</b>:
-      найризикованіша частина проєкту (запис файлу, який приймає Strava) стоїть на першоджерелі, а не на сторонній бібліотеці.
-      TypeScript 7 — уже нативний компілятор.</p>
+      <p class="sub" style="margin-top:20px">The main argument for .NET is the <b>official Garmin FIT SDK</b>:
+      the riskiest part of the project (writing a file that Strava accepts) stands on a primary source, not on a third-party library.
+      TypeScript 7 is already the native compiler.</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Пакування</div>
-      <h2>Один образ, один origin</h2>
-      <svg viewBox="0 0 900 200" role="img" aria-label="Multi-stage збірка: node будує фронт, dotnet publish, фінальний образ aspnet alpine на порту 8080">
+      <div class="kicker">Packaging</div>
+      <h2>One image, one origin</h2>
+      <svg viewBox="0 0 900 200" role="img" aria-label="Multi-stage build: node builds the front end, dotnet publish, the final aspnet alpine image on port 8080">
         <rect x="10" y="24" width="190" height="64" rx="14" fill="#14171C" stroke="#262B33"/>
         <text x="105" y="48" class="st" fill="#F2F4F7" text-anchor="middle">node:26-alpine</text>
         <text x="105" y="67" class="sm" text-anchor="middle">tsc --noEmit · vite build</text>
@@ -295,11 +295,11 @@
         <text x="105" y="155" class="sm" text-anchor="middle">dotnet publish</text>
         <rect x="266" y="68" width="170" height="64" rx="14" fill="#1B1F26" stroke="#262B33"/>
         <text x="351" y="92" class="st" fill="#F2F4F7" text-anchor="middle">publish/ + wwwroot/</text>
-        <text x="351" y="111" class="sm" text-anchor="middle">статика поруч з API</text>
+        <text x="351" y="111" class="sm" text-anchor="middle">static files beside the API</text>
         <rect x="502" y="60" width="196" height="80" rx="16" fill="#1B1F26" stroke="#C8F135"/>
         <text x="600" y="88" class="st" fill="#C8F135" text-anchor="middle">aspnet:10.0-alpine</text>
-        <text x="600" y="107" class="sm" text-anchor="middle">користувач app</text>
-        <text x="600" y="124" class="sm" text-anchor="middle">ФС лише для читання</text>
+        <text x="600" y="107" class="sm" text-anchor="middle">user app</text>
+        <text x="600" y="124" class="sm" text-anchor="middle">read-only file system</text>
         <rect x="764" y="68" width="126" height="64" rx="14" fill="#14171C" stroke="#262B33"/>
         <text x="827" y="92" class="st" fill="#F2F4F7" text-anchor="middle">:8080</text>
         <text x="827" y="111" class="sm" text-anchor="middle">docker compose up</text>
@@ -314,93 +314,93 @@
             <path d="M0 0 L10 5 L0 10 z" fill="#C8F135"/></marker>
         </defs>
       </svg>
-      <p class="sub" style="margin-top:16px">Статика роздається тим самим ASP.NET Core, що й <code>/api/*</code> —
-      тому CORS не налаштовується взагалі. Файлова система контейнера змонтована лише для читання, і це можливо
-      саме завдяки stateless. Публічного середовища в MVP немає.</p>
+      <p class="sub" style="margin-top:16px">The static files are served by the same ASP.NET Core as <code>/api/*</code> —
+      so CORS is not configured at all. The container's file system is mounted read-only, and this is possible
+      precisely thanks to stateless. There was no public environment in the MVP (a Cloud Run deployment exists since; see the runbook).</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Чесний список</div>
-      <h2>Що ще не вирішено</h2>
+      <div class="kicker">An honest list</div>
+      <h2>What is still undecided</h2>
       <div class="grid g2">
-        <div class="card"><h3 style="color:var(--estimated)">Блокує сторі</h3>
+        <div class="card"><h3 style="color:var(--estimated)">Blocks a story</h3>
           <ul class="clean warn">
-            <li><b>file_id Оригіналу.</b> Зараз записувач зашиває <code>Manufacturer.Development</code>,
-            тож Strava покаже активність без пристрою. Рішення потрібне до сторі записувача.</li>
-            <li><b>Борг AD-10.</b> Правило вимагає всі пороги в <code>AlignmentOptions</code>, а код тримає
-            чотири константи й параметр за замовчуванням. Правило — цільовий стан, код ще не відповідає.</li>
+            <li><b>The Original's file_id.</b> The writer currently hard-codes <code>Manufacturer.Development</code>,
+            so Strava will show the activity with no device. A decision is needed before the writer's story.</li>
+            <li><b>The AD-10 debt.</b> The rule demands all thresholds in <code>AlignmentOptions</code>, while the code holds
+            four constants and a default parameter. The rule is a target state, the code does not match it yet.</li>
           </ul></div>
-        <div class="card"><h3>Може чекати</h3>
+        <div class="card"><h3>Can wait</h3>
           <ul class="clean">
-            <li><b>Режим «довіряти часу з треку»</b> — інший сценарій, не інша архітектура.</li>
-            <li><b>DP/LIS для ланцюжка Якорів</b> — заміна всередині <code>Aligner</code>, жодного AD не змінює.</li>
-            <li><b>Strava, публічний хостинг, E2E, англійська</b> — кожне з них новий епік.</li>
+            <li><b>A "trust the time from the track" mode</b> — a different scenario, not a different architecture.</li>
+            <li><b>DP/LIS for the Anchor chain</b> — a replacement inside <code>Aligner</code>, changes no AD.</li>
+            <li><b>Strava, public hosting, E2E, English</b> — each of them is a new epic.</li>
           </ul></div>
       </div>
-      <p class="sub" style="margin-top:20px">Три незалежні рецензії знайшли 22 діри, серед них 4 критичні:
-      контракт API був не визначений, агрегати мали двох власників, <code>/api/inspect</code> ховав два контракти
-      під одним шляхом. Усі закриті новими правилами AD-14…AD-24.</p>
+      <p class="sub" style="margin-top:20px">Three independent reviews found 22 holes, 4 of them critical:
+      the API contract was not defined, aggregates had two owners, <code>/api/inspect</code> hid two contracts
+      under one path. All are closed by the new rules AD-14…AD-24. (Written at the time of the spine, 2026-11-19; the later state is in the spine.)</p>
     </section>
 
     <section class="slide">
-      <div class="kicker">Далі</div>
-      <h1 style="font-size:clamp(28px,4.4vw,52px)">Нарізка епіків</h1>
-      <p class="lead">Spine готовий як підмурок для <code>bmad-create-epics-and-stories</code>.
-      Кожен епік цитує AD, які його зв'язують, а статус роботи вестиме <code>sprint-status.yaml</code> —
-      той самий файл, який читає dev-агент.</p>
+      <div class="kicker">Next</div>
+      <h1 style="font-size:clamp(28px,4.4vw,52px)">Cutting the epics</h1>
+      <p class="lead">The spine is ready as a foundation for <code>bmad-create-epics-and-stories</code>.
+      Every epic cites the ADs that bind it, and the status of the work is kept by <code>sprint-status.yaml</code> —
+      the same file the dev agent reads.</p>
       <div class="row">
-        <span class="pill">ядро: паузи, кола, підсумки</span>
-        <span class="pill">API: контракт і ліміти</span>
-        <span class="pill">фронт: три стани</span>
-        <span class="pill">пакування й CI</span>
+        <span class="pill">the core: pauses, laps, totals</span>
+        <span class="pill">API: the contract and limits</span>
+        <span class="pill">front end: three states</span>
+        <span class="pill">packaging and CI</span>
       </div>
     </section>
 
   </div>
   <div class="foot">
-    <span>FitFix · architecture spine · 24 інваріанти</span>
+    <span>TrackBack · architecture spine · 24 invariants</span>
     <span class="nav">
-      <button id="prev" aria-label="Назад">←</button>
+      <button id="prev" aria-label="Back">←</button>
       <span id="num" style="min-width:58px;text-align:center;line-height:34px;font-variant-numeric:tabular-nums"></span>
-      <button id="next" aria-label="Далі">→</button>
+      <button id="next" aria-label="Next">→</button>
     </span>
   </div>
 </div>
 <script>
 const ADS = [
-  ["AD-1","Ядро не знає про оболонку","Межі","Веб-типи просочуються в алгоритм, і CLI з тестами стають неможливими без HTTP-контексту.","Core не посилається на ASP.NET. Залежності: Api→Core, Cli→Core, Core→нічого. Робота з файлом лише через явний *File(path)."],
-  ["AD-2","Джерело даних стає моделлю ядра","Межі","Strava Streams колись дадуть другий спосіб зібрати активність — в оболонці, і він розійдеться з файловим.","Кожне джерело мапиться в OriginalActivity/ReferenceTrack усередині Core. RepairService приймає лише моделі, ніколи байти."],
-  ["AD-13","Розмір перевіряє оболонка, формат — ядро","Межі","Або перевірка розміру розмазується, або оболонка відкидає валідний GPX через Content-Type: octet-stream.","Оболонка перевіряє лише розмір і кількість частин. Content-Type і розширення не впливають ні на що."],
-  ["AD-4","Коди, а не тексти","Контракт","Українські рядки живуть у двох місцях, і англійська версія стає неможливою.","API віддає стабільні SCREAMING_SNAKE коди. Тексти лише в i18n/uk.ts; ProblemDetails.detail ніколи не несе тексту винятку."],
-  ["AD-5","Серії індексуються записом Оригіналу","Контракт","Сервер прорідує одну серію й не прорідує іншу — hover на графіку показує на карті не ту точку.","Усі серії однакової довжини N. Індекс i = i-й запис. Прогалини — null. Сервер не прорідує."],
-  ["AD-6","Одиниці SI в контракті","Контракт","Кілометри в одному полі, метри в іншому; темп рядком, який неможливо порахувати.","Метри, секунди, м/с, °C, UTC ISO-8601. Темп і локальний час — лише у відрендереному UI."],
-  ["AD-14","Контракт пишеться руками","Контракт","Один серіалізує доменний звіт як є (протягуючи похідний темп), інший пише DTO у формі карток UI — і report.metrics виявляється undefined.","Рукописні record-DTO в Api/Contracts. Доменні типи не серіалізуються ніколи. Похідних значень у контракті немає. Енуми — рядками."],
-  ["AD-15","/api/inspect знає роль файлу","Контракт","FIT валідний і як Оригінал, і як трек — без ролі сервер вгадує, а дві стори чекають різні поля під одним шляхом.","Обов'язковий role (original/track), дискримінована відповідь. Усі числа через ті самі моделі ядра, що й у repair."],
-  ["AD-23","Проріджування лише в UI","Контракт","Клієнт прорідує для карти й графіка по-різному, hover переходить у другий простір індексів.","Проріджена точка зберігає оригінальний індекс. Відповідь стискається; перевищення бюджету — помилка конфігурації, не підстава прорідити на сервері."],
-  ["AD-7","Паузи — це інтервали","Алгоритм","Дві конкурентні моделі пауз (інтервали проти прапорця на записі) дають різну дистанцію.","Pauses — список (Start, End) з event timer stop/start. Під час пауз дистанція не нараховується. «Рухався» — похідне."],
-  ["AD-8","Монотонність — інваріант","Алгоритм","Нова евристика дає локальне спадання дистанції, і Strava рахує відрізки з від'ємним темпом.","Функція час→дистанція монотонно неспадна й закінчується точно на обраній довжині треку. Порушення — дефект, не компроміс."],
-  ["AD-10","Пороги — дані, не константи","Алгоритм","Магічні числа розповзаються; CLI і API беруть різні значення й дають різну дистанцію на тих самих файлах.","Кожен поріг — в AlignmentOptions, включно з дедуплікацією треку. Параметрів за замовчуванням у публічних підписах немає."],
-  ["AD-17","Використана довжина треку","Алгоритм","Зайве коло в треку дало б 7,7 км і темп 4:40 — FitFix «покращив» би результат. Автообрізання ж вгадувало б за користувача.","Ядро рахує і повну довжину, і UsedTrackLength. Типово — обрізана; за підтвердженням користувача клієнт повторює запит із trackLengthMode=full."],
-  ["AD-20","Зони — явні інтервали","Алгоритм","Межа Надійної зони з'являється у трьох місцях, а модель «зона = префікс» ламається, коли GPS відновлюється.","Zones — список (Start, End, Kind). Єдине джерело для смуги, карти й тексту. Припущення про префікс заборонене."],
-  ["AD-21","Згладжування не перетинає паузи","Алгоритм","Ковзне середнє розмазує рух углиб паузи: формально дистанція не зростає, але темп навколо паузи фальшивий.","Вікно обрізається межами пауз. Монотонність перевіряється після згладжування, а не замість нього."],
-  ["AD-16","Агрегати мають одного власника","Файл FIT","Записувач рахує середній пульс одним способом, прев'ю — іншим. Користувач бачить у FitFix 154, у Strava 152.","Усі підсумки рахує ядро в ActivitySummary. Записувач і DTO лише транскрибують. Тест порівнює session-значення зі звітом."],
-  ["AD-19","Структура записаного FIT — інваріант","Файл FIT","Файл, що імпортується сьогодні, перестає імпортуватись після рефакторингу — непомітно.","Порядок: file_id → timer start → records → stop_all → laps → session → activity. Підсумки й local_timestamp — за правилами; тест перевіряє і порядок, і числа."],
-  ["AD-24","Кола Оригіналу — частина моделі","Файл FIT","«Кола перерахує записувач», який структурно не має даних про кола, бо їх ніхто не прочитав.","OriginalActivity несе Laps. Ядро перераховує дистанції за Вирівнюванням; записувач транскрибує. Це MVP, не відкладене."],
-  ["AD-3","Stateless без винятків","Експлуатація","Тимчасове сховище між inspect і repair — найочевидніша оптимізація, яка тихо ламає обіцянку не зберігати файли.","Сервер не пише файли й не тримає їх між запитами. Жодних сесій, кешу результатів, черг. ФС контейнера — лише для читання."],
-  ["AD-9","У логах немає геоданих","Експлуатація","GPS-сліди користувачів потрапляють у логи, звідки їх ніхто не чистить.","Ніколи не логувати координати, вміст файлів та імена файлів. Можна: тривалість, розмір, кількість точок, коди."],
-  ["AD-11","Обробка синхронна","Експлуатація","Черга або воркер неминуче тягнуть за собою стан і ламають AD-3.","/api/repair обробляє синхронно в межах бюджету SM-3. Нова схема — новий AD, а не тихо доданий воркер."],
-  ["AD-12","Один образ, один origin","Експлуатація","Два деплої, конфігурація CORS, розбіжність шляхів між dev і prod.","Api роздає статику і /api/* з одного origin; невідомі шляхи → index.html. У dev Vite проксує /api. CORS не налаштовується."],
-  ["AD-18","Один реєстр кодів, код несе виняток","Експлуатація","Оболонці нічим заповнити ProblemDetails.code, бо винятки несуть лише українські рядки; три списки кодів розходяться.","Коди оголошені одним місцем разом із рівнем. Кожен виняток успадковує FitFixException і несе Code. Тест: коди = ключі словника."],
-  ["AD-22","Усі помилки виходять однаково","Експлуатація","413 від Kestrel повертає порожнє тіло без коду; попередження без рівня змушують UJ-2 проходити гейт, придуманий для UJ-1.","Кожна помилка — ProblemDetails із кодом, включно з FILE_TOO_LARGE (413) та INTERNAL_ERROR (500). Гейт завантаження — лише для рівня blocking."]
+  ["AD-1","The core knows nothing about the shell","Boundaries","Web types leak into the algorithm, and the CLI and tests become impossible without an HTTP context.","Core does not reference ASP.NET. Dependencies: Api→Core, Cli→Core, Core→nothing. Working with a file only through an explicit *File(path)."],
+  ["AD-2","A data source becomes a core model","Boundaries","Strava Streams will one day give a second way of assembling an activity — in the shell — and it will diverge from the file one.","Every source is mapped into OriginalActivity/ReferenceTrack inside Core. RepairService accepts only models, never bytes."],
+  ["AD-13","The shell checks the size, the core the format","Boundaries","Either the size check is smeared out, or the shell rejects a valid GPX because of Content-Type: octet-stream.","The shell checks only the size and the number of parts. Content-Type and the extension affect nothing."],
+  ["AD-4","Codes, not texts","Contract","Ukrainian strings live in two places, and an English version becomes impossible.","The API returns stable SCREAMING_SNAKE codes. Texts only in i18n/uk.ts; ProblemDetails.detail never carries the text of an exception."],
+  ["AD-5","Series are indexed by the Original's record","Contract","The server thins one series and not another — hovering the chart shows the wrong point on the map.","All series have the same length N. Index i = the i-th record. Gaps are null. The server does not thin."],
+  ["AD-6","SI units in the contract","Contract","Kilometres in one field, metres in another; a pace as a string that cannot be computed with.","Metres, seconds, m/s, °C, UTC ISO-8601. Pace and local time only in the rendered UI."],
+  ["AD-14","The contract is written by hand","Contract","One serialises the domain report as it is (dragging in a derived pace), another writes DTOs in the shape of UI cards — and report.metrics turns out undefined.","Hand-written record DTOs in Api/Contracts. Domain types are never serialised. No derived values in the contract. Enums as strings."],
+  ["AD-15","/api/inspect knows the file's role","Contract","A FIT is valid both as an Original and as a track — without a role the server guesses, and two stories expect different fields under one path.","A mandatory role (original/track), a discriminated response. All numbers through the same core models as in repair."],
+  ["AD-23","Thinning only in the UI","Contract","The client thins differently for the map and the chart, hover passes into a second index space.","A thinned point keeps the original index. The response is compressed; exceeding the budget is a configuration error, not a ground for thinning on the server."],
+  ["AD-7","Pauses are intervals","Algorithm","Two competing models of pauses (intervals against a flag on a record) give different distances.","Pauses is a list of (Start, End) from the timer stop/start events. During pauses no distance accrues. \"Was moving\" is derived."],
+  ["AD-8","Monotonicity is an invariant","Algorithm","A new heuristic gives a local decrease of distance, and Strava computes segments with a negative pace.","The time→distance function is monotonically non-decreasing and ends exactly at the chosen track length. A violation is a defect, not a compromise."],
+  ["AD-10","Thresholds are data, not constants","Algorithm","Magic numbers spread; the CLI and the API take different values and give different distances on the same files.","Every threshold lives in AlignmentOptions, including the track's de-duplication. There are no default parameters in public signatures."],
+  ["AD-17","The used length of the track","Algorithm","An extra lap in the track would give 7.7 km and a 4:40 pace — TrackBack would \"improve\" the result. Automatic trimming would guess for the user.","The core computes both the full length and UsedTrackLength. By default the trimmed one; with the user's confirmation the client repeats the request with trackLengthMode=full."],
+  ["AD-20","Zones are explicit intervals","Algorithm","The boundary of the Measured zone appears in three places, and the \"zone = prefix\" model breaks when the GPS recovers.","Zones is a list of (Start, End, Kind). The single source for the band, the map and the text. Assuming a prefix is forbidden."],
+  ["AD-21","Smoothing does not cross pauses","Algorithm","A moving average smears movement into the pause: formally the distance does not grow, but the pace around the pause is false.","The window is clipped by the boundaries of pauses. Monotonicity is checked after smoothing, not instead of it."],
+  ["AD-16","Aggregates have one owner","FIT file","The writer computes the average heart rate one way, the preview another. The user sees 154 in TrackBack and 152 in Strava.","All totals are computed by the core in ActivitySummary. The writer and the DTOs only transcribe. A test compares the session values with the report."],
+  ["AD-19","The structure of the written FIT is an invariant","FIT file","A file that imports today stops importing after a refactoring — unnoticed.","The order: file_id → timer start → records → stop_all → laps → session → activity. The totals and local_timestamp follow the rules; a test checks both the order and the numbers."],
+  ["AD-24","The Original's laps are part of the model","FIT file","\"The writer will recompute the laps\", which structurally has no data about laps because nobody read them.","OriginalActivity carries Laps. The core recomputes the distances by the Alignment; the writer transcribes. This is the MVP, not deferred."],
+  ["AD-3","Stateless, no exceptions","Operations","Temporary storage between inspect and repair is the most obvious optimisation, which quietly breaks the promise not to store files.","The server does not write files and does not hold them between requests. No sessions, no result cache, no queues. The container file system is read-only."],
+  ["AD-9","No geodata in logs","Operations","Users' GPS traces end up in logs, which nobody cleans.","Never log coordinates, file contents or file names. Allowed: duration, size, number of points, codes."],
+  ["AD-11","Processing is synchronous","Operations","A queue or a worker inevitably brings state and breaks AD-3.","/api/repair processes synchronously within the SM-3 budget. A new scheme is a new AD, not a quietly added worker."],
+  ["AD-12","One image, one origin","Operations","Two deployments, CORS configuration, a divergence of paths between dev and prod.","The Api serves static files and /api/* from one origin; unknown paths → index.html. In dev Vite proxies /api. CORS is not configured."],
+  ["AD-18","One registry of codes, the exception carries the code","Operations","The shell has nothing to fill ProblemDetails.code with because exceptions carry only Ukrainian strings; three lists of codes diverge.","Codes are declared in one place together with the level. Every exception inherits FitFixException and carries a Code. A test: codes = dictionary keys."],
+  ["AD-22","All errors come out the same way","Operations","A 413 from Kestrel returns an empty body with no code; warnings without a level force UJ-2 through a gate invented for UJ-1.","Every error is a ProblemDetails with a code, including FILE_TOO_LARGE (413) and INTERNAL_ERROR (500). The download gate applies only to level blocking."]
 ];
-const GROUPS = ["Усі","Межі","Контракт","Алгоритм","Файл FIT","Експлуатація"];
+const GROUPS = ["All","Boundaries","Contract","Algorithm","FIT file","Operations"];
 const tabs = document.getElementById('tabs'), ads = document.getElementById('ads');
-let group = "Усі";
+let group = "All";
 function renderTabs(){
   tabs.innerHTML = '';
   GROUPS.forEach(g=>{
     const b=document.createElement('button');
-    b.className='tab'; b.textContent = g==='Усі' ? `Усі · ${ADS.length}` : `${g} · ${ADS.filter(a=>a[2]===g).length}`;
+    b.className='tab'; b.textContent = g==='All' ? `All · ${ADS.length}` : `${g} · ${ADS.filter(a=>a[2]===g).length}`;
     b.setAttribute('aria-selected', g===group);
     b.onclick=()=>{group=g;renderTabs();renderAds()};
     tabs.appendChild(b);
@@ -408,11 +408,11 @@ function renderTabs(){
 }
 function renderAds(){
   ads.innerHTML='';
-  ADS.filter(a=>group==='Усі'||a[2]===group).forEach(([id,title,,prevents,rule])=>{
+  ADS.filter(a=>group==='All'||a[2]===group).forEach(([id,title,,prevents,rule])=>{
     const b=document.createElement('button');
     b.className='ad';
     b.innerHTML=`<span class="id">${id}</span><p class="t">${title}</p>
-      <div class="body"><div><span>Запобігає</span>${prevents}</div><div><span>Правило</span>${rule}</div></div>`;
+      <div class="body"><div><span>Prevents</span>${prevents}</div><div><span>Rule</span>${rule}</div></div>`;
     b.onclick=()=>b.classList.toggle('open');
     ads.appendChild(b);
   });

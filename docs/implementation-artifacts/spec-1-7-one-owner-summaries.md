@@ -13,7 +13,7 @@ context: ['{project-root}/docs/implementation-artifacts/epic-1-context.md']
 
 ## Intent
 
-**Problem:** Every summary the repaired file states is computed inside `FitActivityWriter`: the session's and each lap's average and maximum heart rate, power, cadence and speed, the distances, the timer times. The preview epic will need the same numbers and will compute them again, so FitFix will show one average heart rate and Strava another, and the preview stops being worth trusting. Nothing computes elevation gain at all, and the report's pace still divides by elapsed time while the file it writes divides by moving time, so the two already disagree.
+**Problem:** Every summary the repaired file states is computed inside `FitActivityWriter`: the session's and each lap's average and maximum heart rate, power, cadence and speed, the distances, the timer times. The preview epic will need the same numbers and will compute them again, so TrackBack will show one average heart rate and Strava another, and the preview stops being worth trusting. Nothing computes elevation gain at all, and the report's pace still divides by elapsed time while the file it writes divides by moving time, so the two already disagree.
 
 **Approach:** The core computes every summary once, for the activity and for each lap, and hands them over as data. The writer transcribes those values and performs no arithmetic over any series. Averages use moving time as their denominator, so a wait at a traffic light no longer dilutes them, and the report carries the finished numbers instead of computing paces on the way out.
 

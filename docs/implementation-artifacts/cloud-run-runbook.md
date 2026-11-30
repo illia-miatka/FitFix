@@ -1,4 +1,4 @@
-# Deploying FitFix to Cloud Run
+# Deploying TrackBack to Cloud Run
 
 Written 2026-11-28. The provider question of the public-beta plan (§5) was answered: **Google
 Cloud Run**. This is the runbook for getting the existing image there and keeping the bill
@@ -44,7 +44,7 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com
 ## 2. A place for the image
 
 ```bash
-gcloud artifacts repositories create fitfix --repository-format=docker --location=europe-central2 --description="FitFix container images"
+gcloud artifacts repositories create fitfix --repository-format=docker --location=europe-central2 --description="TrackBack container images"
 ```
 
 ```bash
@@ -115,7 +115,7 @@ protection is not the free tier. It is these, in order:
    threshold, so this tells you to go and turn something off.
 
 ```bash
-gcloud billing budgets create --billing-account=BILLING_ACCOUNT_ID --display-name="FitFix beta" --budget-amount=10USD --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0
+gcloud billing budgets create --billing-account=BILLING_ACCOUNT_ID --display-name="TrackBack beta" --budget-amount=10USD --threshold-rule=percent=0.5 --threshold-rule=percent=0.9 --threshold-rule=percent=1.0
 ```
 
 Find `BILLING_ACCOUNT_ID` with `gcloud billing accounts list`; the budget API

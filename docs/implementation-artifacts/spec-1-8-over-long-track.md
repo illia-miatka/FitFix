@@ -13,7 +13,7 @@ context: ['{project-root}/docs/implementation-artifacts/epic-1-context.md']
 
 ## Intent
 
-**Problem:** The repair always ends on the whole length of the reference track. A route editor that drew one lap too many therefore turns a 6.5 km run into 7.7 km at 4:40/km — FitFix "improving" the result, which the PRD promised it would not do. Trimming silently would be just as wrong: the track may be right and the original's GPS bad from the first second. Nobody is told, and nobody is asked.
+**Problem:** The repair always ends on the whole length of the reference track. A route editor that drew one lap too many therefore turns a 6.5 km run into 7.7 km at 4:40/km — TrackBack "improving" the result, which the PRD promised it would not do. Trimming silently would be just as wrong: the track may be right and the original's GPS bad from the first second. Nobody is told, and nobody is asked.
 
 **Approach:** The core computes two lengths — the track's whole length, and the part consistent with the original's own time at a plausible speed — and reports both. When they differ by more than the threshold, the report carries `TRACK_LONGER_THAN_ACTIVITY` as a blocking warning with both numbers, and the conservative length is what the repair uses, so a preview never shows an inflated pace first. A caller that has asked the user can repeat the repair in a mode that trusts the track's whole length, and the warning stays in the report either way.
 

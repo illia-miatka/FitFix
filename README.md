@@ -1,42 +1,50 @@
 # TrackBack
 
-> Раніше FitFix. Репозиторій, проєкти й простори імен у коді лишаються `FitFix.*`: змінилось те, що бачить відвідувач.
+> Formerly FitFix. The repository, the projects and the namespaces in the code keep the `FitFix.*` names; what changed is what a visitor sees.
 
-Виправляє тренування з битим GPS: час і сенсори з оригіналу (FIT, GPX або TCX) + геометрія з правильного треку (FIT/GPX/TCX) → коректний FIT для Strava.
+Repairs workouts whose GPS broke: **time and sensors** from your original activity (FIT, GPX or TCX) plus **geometry** from a correct route (FIT, GPX or TCX), or from a line you draw over the broken stretch on a map. The result is a clean FIT file that Strava accepts as it is.
 
-Навіщо: в умовах війни GPS в Україні часто працює погано, активності виходять зі зламаною дистанцією й темпом — і зникає мотивація тренуватись. FitFix повертає активності правдивий вигляд.
+**Why.** Under shelling, alarms and electronic warfare, GPS in Ukraine often lies: activities come out with a frozen distance and a wrong pace, and the motivation to train goes with them. TrackBack gives the activity its true shape back. It is built first of all for athletes who train in those conditions.
 
-Статус: планування за BMAD (brief, PRD, UX готові). Ядро, CLI, веб-API і сторінка працюють — сервіс піднімається одною командою. Деталі — у [CLAUDE.md](CLAUDE.md) і [спайку](docs/spikes/spike-dotnet-fit-sdk-2026-11-19.md).
+**Status.** The core, the command-line tool, the web API and the page work. The service runs publicly on Google Cloud Run and is deployed automatically after every green CI run on `main`. Nothing a person uploads is stored.
 
-## Запуск
+## What it does
 
-Усе одною командою: один образ віддає зібраний фронтенд і `/api/*` з одного origin.
+1. **Original first.** You give the activity with the broken GPS (FIT, GPX or TCX from a watch or from Strava). The service reads it, says what it understood (date, duration, distance, where the GPS broke) and keeps its time, heart rate, cadence and power.
+2. **Then the route.** Either a file with the correct line, or, where the original has a stretch to draw, a line you draw on a map over just the broken stretch. Several broken stretches can be drawn and repaired in one go.
+3. **Result.** A scoreboard of before and after (distance, pace, time, heart rate), the route on a map with the estimated stretches marked, a pace and heart-rate chart with a trust band, and a repaired FIT to download.
+
+The algorithm is deliberately cautious: positions that were measured are kept, only what the GPS lost is replaced, and the page says which part of the track was calculated.
+
+## Run it
+
+Everything with one command: one image serves the built front end and `/api/*` from one origin.
 
 ```bash
-docker compose up        # далі http://localhost:8080
+docker compose up        # then http://localhost:8080
 ```
 
-Розробка — два процеси, Vite проксює `/api` на Kestrel:
+For development, two processes; Vite proxies `/api` to Kestrel:
 
 ```bash
-dotnet run --project src/FitFix.Api                    # Kestrel на :5000
-npm --prefix web install && npm --prefix web run dev   # сторінка на http://localhost:5173
+dotnet run --project src/FitFix.Api                    # Kestrel on :5000
+npm --prefix web install && npm --prefix web run dev   # the page on http://localhost:5173
 ```
 
-Тести:
+Tests:
 
 ```bash
 dotnet test
 npm --prefix web run test
 ```
 
-CLI:
+### Command line
 
 ```bash
-dotnet run --project src/FitFix.Cli -- repair ОРИГІНАЛ.fit ТРЕК.gpx -o РЕЗУЛЬТАТ.fit
+dotnet run --project src/FitFix.Cli -- repair ORIGINAL.(fit|gpx|tcx) TRACK.(fit|gpx|tcx) -o RESULT.fit
 ```
 
-Приклад виводу:
+Sample output (the tool prints Ukrainian):
 
 ```
 Вид спорту:        Running
@@ -48,17 +56,24 @@ GPS завис на:      21:36
 Попередження:      GPS_STALL_DETECTED
 ```
 
-## Структура
+## Deploy
 
-| Шлях | Що це |
+The public service runs on Cloud Run in `europe-central2`. `.github/workflows/deploy.yml` builds the image and deploys it after every green CI run on `main`, with workload identity federation instead of a key. The footer of the page shows which build is running (the short commit and the day), taken from the image's build arguments and stated by `/health`. Setup, limits and rollback are in [the runbook](docs/implementation-artifacts/cloud-run-runbook.md); what the service does with your files is in [the privacy note](docs/PRIVACY.md).
+
+## Layout
+
+| Path | What it is |
 |---|---|
-| `src/FitFix.Core` | Ядро: геометрія, вирівнювання, читання/запис FIT, читачі оригіналу й треку в GPX і TCX |
-| `src/FitFix.Cli` | CLI `trackback repair` |
-| `src/FitFix.Api` | Minimal API: `/api/inspect`, `/api/repair`, контракт відмов, зібраний фронт із `wwwroot` |
-| `web/` | Фронтенд: React 19 + Vite + Tailwind 4, словник `src/i18n/uk.ts` |
-| `Dockerfile`, `compose.yaml` | Один образ: фронт збирається в Node, API публікується в SDK, працює на `aspnet:10.0-alpine` без root і з read-only ФС |
-| `tests/FitFix.Core.Tests` | xunit-тести + генератор синтетичної пробіжки з битим GPS |
-| `prototype/` | Початковий Python-прототип алгоритму (довідково) |
-| `docs/` | BMAD-артефакти: brief, PRD, UX, спайки |
+| `src/FitFix.Core` | The core: geometry, alignment, reading and writing FIT, readers of the original and of the route in FIT, GPX and TCX |
+| `src/FitFix.Cli` | The `trackback repair` command-line tool |
+| `src/FitFix.Api` | Minimal API: `/api/inspect`, `/api/repair`, `/health`, the failure contract, and the built front end from `wwwroot` |
+| `web/` | The front end: React 19, Vite, Tailwind 4; every string lives in `src/i18n/uk.ts` |
+| `Dockerfile`, `compose.yaml` | One image: the page is built in Node, the API is published in the SDK image, and it runs on `aspnet:10.0-alpine` as a non-root user with a read-only filesystem |
+| `tests/FitFix.Core.Tests`, `tests/FitFix.Api.Tests` | xunit tests: a generator of a synthetic run with broken GPS, and the API over real HTTP |
+| `prototype/` | The original Python prototype of the algorithm (for reference) |
+| `docs/` | BMAD artifacts: brief, PRD, UX, architecture, epics, specs, retrospectives, runbook, privacy note |
+| `docs/brand/` | The social preview image of the repository (`social-preview.png`, 1280×640) and its HTML source |
 
-Реальні файли з GPS-даними — лише в `tests/fixtures/private/` (не потрапляють у репозиторій).
+Real files with GPS data live only in `tests/fixtures/private/` and never reach the repository.
+
+More in [CLAUDE.md](CLAUDE.md) (project context for agents) and in [the architecture spine](docs/planning-artifacts/architecture/architecture-fitfix-2026-11-19/ARCHITECTURE-SPINE.md).

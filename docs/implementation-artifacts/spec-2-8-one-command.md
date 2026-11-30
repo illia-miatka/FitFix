@@ -13,7 +13,7 @@ context: ['{project-root}/docs/implementation-artifacts/epic-2-context.md']
 
 ## Intent
 
-**Problem:** The service exists in two halves that only meet on a developer's laptop: Kestrel on 5000 and Vite on 5173, joined by a dev-server proxy. There is no image, no `compose.yaml`, and the API serves no static file at all — so AD-12's one origin is a decision nobody has executed, and the only way to use FitFix is to run two commands in two terminals from a checkout.
+**Problem:** The service exists in two halves that only meet on a developer's laptop: Kestrel on 5000 and Vite on 5173, joined by a dev-server proxy. There is no image, no `compose.yaml`, and the API serves no static file at all — so AD-12's one origin is a decision nobody has executed, and the only way to use TrackBack is to run two commands in two terminals from a checkout.
 
 **Approach:** `FitFix.Api` serves the built SPA beside `/api/*`, and an unknown path outside `/api` answers with `index.html` so a reload of a deep link works. One multi-stage image builds the frontend in `node:26-alpine`, publishes the API with `dotnet/sdk:10.0`, and ships on `aspnet:10.0-alpine` as an unprivileged user with a read-only filesystem; `GET /health` is its healthcheck. `docker compose up` serves the whole thing on `localhost:8080`.
 
