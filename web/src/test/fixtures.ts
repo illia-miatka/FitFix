@@ -118,7 +118,7 @@ export function aReport(overrides: Partial<RepairReport> = {}): RepairReport {
       },
     },
     // Nothing was redrawn from a fragment: this pair is the whole route (AD-27).
-    redrawn: null,
+    redrawnSpans: [],
     warnings: [],
     // `FIT\u0001\u0002\u0003` — short, and its bytes are checked after the round trip.
     fitBase64: 'RklUAQID',
@@ -141,7 +141,7 @@ export const aFarTrack: Partial<RepairReport> = {
  * plain report, the same numbers with nothing left to ask.
  */
 export const aFragment = {
-  redrawn: { fromSeconds: 1612, toSeconds: 1976, distanceMeters: 1234 },
+  redrawnSpans: [{ fromSeconds: 1612, toSeconds: 1976, distanceMeters: 1234 }],
   warnings: [{ code: 'TRACK_IS_A_FRAGMENT', severity: 'blocking' }],
 } satisfies Partial<RepairReport>;
 
@@ -149,10 +149,10 @@ export const aFragment = {
  * What the service answers once the fragment is confirmed (Story 5.3): the same repair with the
  * warning gone and the span still stated, because confirming answers the question rather than
  * changing what was done (`FragmentTests.Confirming_the_fragment_changes_nothing_but_the_question`).
- * Modelling it as `redrawn: null` would hide the one screen that has to name the stretch.
+ * Modelling it as `redrawnSpans: []` would hide the one screen that has to name the stretch.
  */
 export const aConfirmedFragment = {
-  redrawn: aFragment.redrawn,
+  redrawnSpans: aFragment.redrawnSpans,
   warnings: [],
 } satisfies Partial<RepairReport>;
 

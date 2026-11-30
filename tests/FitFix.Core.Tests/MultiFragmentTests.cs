@@ -117,8 +117,6 @@ public class MultiFragmentTests
         Assert.Equal(2, report.RedrawnSpans.Count);
         Assert.Equal(track.Parts[0].Length, report.RedrawnSpans[0].DistanceMeters, 0.001);
         Assert.Equal(track.Parts[1].Length, report.RedrawnSpans[1].DistanceMeters, 0.001);
-        // The single span the contract still reads is the first of them.
-        Assert.Equal(report.RedrawnSpans[0], report.RedrawnSpan);
     }
 
     // --- Every span draws its own part.
@@ -312,7 +310,7 @@ public class MultiFragmentTests
         Assert.Equal(before.Report.RepairedDistanceMeters, after.Report.RepairedDistanceMeters);
         Assert.Equal(before.Records.Select(r => r.Distance), after.Records.Select(r => r.Distance));
         Assert.Equal(before.Records.Select(r => r.Latitude), after.Records.Select(r => r.Latitude));
-        Assert.Equal(before.Report.RedrawnSpan, after.Report.RedrawnSpan);
+        Assert.Equal(before.Report.RedrawnSpans, after.Report.RedrawnSpans);
         Assert.Single(after.Report.RedrawnSpans);
     }
 }

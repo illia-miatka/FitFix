@@ -55,7 +55,7 @@ public static class DiagnosticCodes
     /// <summary>
     /// The track was recognised as a <em>stretch</em> of the route rather than the whole of it, and
     /// one stretch of the activity was redrawn from it (AD-27). The repair happened; the report
-    /// names the span in <see cref="RepairReport.RedrawnSpan"/>, and the file waits until the user
+    /// names the span in <see cref="RepairReport.RedrawnSpans"/>, and the file waits until the user
     /// confirms — the client repeats the request with <c>trackCoverage=fragment</c>, exactly as
     /// <see cref="TrackLongerThanActivity"/> is confirmed with a length mode (AD-22).
     /// </summary>
@@ -218,6 +218,13 @@ public static class DiagnosticCodes
     /// </summary>
     public const string TrackCoverageModeInvalid = "TRACK_COVERAGE_MODE_INVALID";
 
+    /// <summary>
+    /// A repair request stated a way of reading the track's segments the service does not know, or
+    /// stated two (Story 7.2). Refused rather than guessed, like the other two modes: read as the
+    /// default it would repair one line where several stretches were drawn.
+    /// </summary>
+    public const string TrackSegmentsModeInvalid = "TRACK_SEGMENTS_MODE_INVALID";
+
     private static readonly Dictionary<string, DiagnosticSeverity> Severities = new(StringComparer.Ordinal)
     {
         // Warnings. A stalled GPS is the normal case this service exists for, and few anchors
@@ -262,7 +269,8 @@ public static class DiagnosticCodes
         [FileMissing] = DiagnosticSeverity.Blocking,
         [TooManyFiles] = DiagnosticSeverity.Blocking,
         [TrackLengthModeInvalid] = DiagnosticSeverity.Blocking,
-        [TrackCoverageModeInvalid] = DiagnosticSeverity.Blocking
+        [TrackCoverageModeInvalid] = DiagnosticSeverity.Blocking,
+        [TrackSegmentsModeInvalid] = DiagnosticSeverity.Blocking
     };
 
     /// <summary>Every declared code. The UI dictionary's key set must equal this set (AD-18).</summary>

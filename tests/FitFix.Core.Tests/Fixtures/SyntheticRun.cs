@@ -224,19 +224,27 @@ public sealed class SyntheticRun
     }
 
     /// <summary>
-    /// A reference track of several parts (Story 7.1): one slice of the course for each pair of
-    /// metres, in the order given, laid end to end by <see cref="ReferenceTrack.FromParts"/>.
+    /// The points of each part of a track of several (Stories 7.1, 7.2): one slice of the course for
+    /// each pair of metres, in the order given.
     /// </summary>
-    public ReferenceTrack ReferenceTrackOfParts(params (double FromMeters, double ToMeters)[] parts)
+    public IReadOnlyList<IReadOnlyList<TrackPoint>> TrackPartPoints(params (double FromMeters, double ToMeters)[] parts)
     {
         var cumulative = Cumulative([.. TrackPoints.Select(point => point.Position)]);
 
-        return ReferenceTrack.FromParts(
-            parts.Select(part => TrackPoints
+        return
+        [
+            .. parts.Select(part => (IReadOnlyList<TrackPoint>)TrackPoints
                 .Where((_, index) => cumulative[index] >= part.FromMeters && cumulative[index] <= part.ToMeters)
-                .ToArray()),
-            Options);
+                .ToArray())
+        ];
     }
+
+    /// <summary>
+    /// A reference track of several parts (Story 7.1): <see cref="TrackPartPoints"/> laid end to end
+    /// by <see cref="ReferenceTrack.FromParts"/>.
+    /// </summary>
+    public ReferenceTrack ReferenceTrackOfParts(params (double FromMeters, double ToMeters)[] parts) =>
+        ReferenceTrack.FromParts(TrackPartPoints(parts), Options);
 
     /// <summary>
     /// The same run and the same records with the reference track moved <paramref name="meters"/>

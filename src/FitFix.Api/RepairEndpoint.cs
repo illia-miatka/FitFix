@@ -37,6 +37,13 @@ public static class RepairEndpoint
     public const string TrackCoverageField = "trackCoverage";
 
     /// <summary>
+    /// The form field saying whether a GPX track's segments are read apart, one stretch of a fragment
+    /// each (Story 7.2). Absent means joined, the way every track was always read: a whole route
+    /// exported from a watch has a segment per pause.
+    /// </summary>
+    public const string TrackSegmentsField = "trackSegments";
+
+    /// <summary>
     /// The category of this endpoint's own log lines. Separate from the request line's, so a
     /// deployment can keep one and drop the other.
     /// </summary>
@@ -80,6 +87,7 @@ public static class RepairEndpoint
         // states two.
         var trackLengthMode = ModeFrom(form[TrackLengthModeField].ToString());
         var trackCoverage = CoverageFrom(form[TrackCoverageField].ToString());
+        var trackSegments = SegmentsFrom(form[TrackSegmentsField].ToString());
 
         // A third file is a mistake about the request rather than about either role, so it is
         // refused before the roles are looked for — otherwise a request carrying two originals and
@@ -105,10 +113,10 @@ public static class RepairEndpoint
 
         // The one composition of read, align and repair (AD-10). Every refusal it raises carries a
         // code and leaves through the failure handler, so this endpoint writes no status of its own.
-        var result = RepairPipeline.Repair(original, track, trackLengthMode, trackCoverage);
+        var result = RepairPipeline.Repair(original, track, trackLengthMode, trackCoverage, trackSegments);
         var answer = Transcribe(result);
 
-        Log(loggers.CreateLogger(LogCategory), result, trackLengthMode, trackCoverage);
+        Log(loggers.CreateLogger(LogCategory), result, trackLengthMode, trackCoverage, trackSegments);
 
         return Results.Ok(answer);
     }
@@ -177,6 +185,22 @@ public static class RepairEndpoint
     };
 
     /// <summary>
+    /// The way the track's segments are read. Absent is joined, the only reading a request that has
+    /// said nothing may inherit: separate segments turn one line into several stretches to redraw.
+    /// Anything else is refused rather than guessed, and two values joined by a comma name no mode.
+    /// </summary>
+    private static TrackSegmentsMode SegmentsFrom(string mode) => mode switch
+    {
+        "" => TrackSegmentsMode.Joined,
+        TrackSegmentsModes.Joined => TrackSegmentsMode.Joined,
+        TrackSegmentsModes.Separate => TrackSegmentsMode.Separate,
+        _ => throw new MalformedArgumentException(
+            DiagnosticCodes.TrackSegmentsModeInvalid,
+            $"A repair request states a track-segments mode of '{TrackSegmentsModes.Joined}' or "
+                + $"'{TrackSegmentsModes.Separate}', or none at all.")
+    };
+
+    /// <summary>
     /// The result as the contract states it. Transcription only: every number is read off the
     /// report or the summary the core settled (AD-16), and the derived values the core does carry —
     /// the paces and the measured share — are deliberately left behind (AD-14).
@@ -220,14 +244,13 @@ public static class RepairEndpoint
                 Kind: ZoneKindName.Of(zone.Kind),
                 FromSeconds: zone.FromSeconds,
                 ToSeconds: zone.ToSeconds))],
-            // Which seconds a fragment redrew, as the core settled them: null for a whole track,
-            // and never derived here from the zones or the reach (AD-16, AD-27).
-            Redrawn: report.RedrawnSpan is { } redrawn
-                ? new RedrawnSpanResponse(
-                    FromSeconds: redrawn.FromSeconds,
-                    ToSeconds: redrawn.ToSeconds,
-                    DistanceMeters: redrawn.DistanceMeters)
-                : null,
+            // Which seconds a fragment redrew, as the core settled them, in the order they are run:
+            // empty for a whole track, and never derived here from the zones or the reach (AD-16,
+            // AD-27).
+            RedrawnSpans: [.. report.RedrawnSpans.Select(redrawn => new RedrawnSpanResponse(
+                FromSeconds: redrawn.FromSeconds,
+                ToSeconds: redrawn.ToSeconds,
+                DistanceMeters: redrawn.DistanceMeters))],
             StartToTrackMeters: report.StartToTrackMeters,
             Series: SeriesOf(result),
             // The severity beside every code, so the interface decides the download gate from the
@@ -324,14 +347,15 @@ public static class RepairEndpoint
         ILogger logger,
         RepairResult result,
         TrackLengthMode trackLengthMode,
-        TrackCoverageMode trackCoverage)
+        TrackCoverageMode trackCoverage,
+        TrackSegmentsMode trackSegments)
     {
         var report = result.Report;
 
         logger.LogInformation(
             "Repaired an activity: {Sport}, {RecordCount} records, {ElapsedSeconds:F0} s, "
             + "{AnchorCount} anchors, {LapCount} laps, {TrackLengthMode} track length, "
-            + "{TrackCoverage} coverage, {DiscardedPositionCount} positions discarded, "
+            + "{TrackCoverage} coverage, {TrackSegments} segments, {DiscardedPositionCount} positions discarded, "
             + "codes {Codes}.",
             SportName.Of(result.Sport),
             result.Records.Count,
@@ -340,6 +364,7 @@ public static class RepairEndpoint
             report.LapCount,
             trackLengthMode,
             trackCoverage,
+            trackSegments,
             report.DiscardedPositionCount,
             report.Warnings.Count > 0 ? string.Join(' ', report.Warnings) : "-");
     }
