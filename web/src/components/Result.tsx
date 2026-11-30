@@ -98,7 +98,7 @@ export interface ResultProps {
    * Repeats the repair with the drawn line as the track (Story 5.4). Absent, the map offers no
    * drawing: a screen that cannot act on a drawing has no business inviting one.
    */
-  readonly onDrawStretch?: (line: Point[]) => Promise<CoverageAnswer>;
+  readonly onDrawStretch?: (lines: Point[][]) => Promise<CoverageAnswer>;
   /** Which length the athlete chose for an over-long track, or null while nothing is chosen. */
   readonly lengthDecision: TrackLengthMode | null;
   /** Answers the over-long track warning (Story 3.5); the page repeats the repair if it must. */
@@ -254,8 +254,8 @@ export function Result({
           onDraw={
             onDrawStretch === undefined
               ? undefined
-              : async (line) => {
-                  const answered = await onDrawStretch(line);
+              : async (lines) => {
+                  const answered = await onDrawStretch(lines);
                   // A refusal in the service's own words, like the fragment question; no code is a
                   // request that never arrived, and the map has a sentence of its own for that.
                   return answered.ok || answered.code === undefined

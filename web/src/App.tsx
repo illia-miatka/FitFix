@@ -2,7 +2,12 @@ import { lazy, Suspense, useCallback, useId, useMemo, useRef, useState } from 'r
 
 import type { Inspection, OriginalInspection } from './api/inspect';
 import { repair as askForRepair } from './api/repair';
-import type { RepairReport, TrackCoverageMode, TrackLengthMode } from './api/repair';
+import type {
+  RepairReport,
+  TrackCoverageMode,
+  TrackLengthMode,
+  TrackSegmentsMode,
+} from './api/repair';
 import { Dropzone } from './components/Dropzone';
 import { EntryMap } from './components/EntryMap';
 import { HowItWorks } from './components/HowItWorks';
@@ -65,7 +70,14 @@ export function App() {
   // because the memoised handlers below must not read a stale render, and the state beside it for
   // the screen, which has to show which length was chosen.
   const [lengthMode, setLengthMode] = useState<TrackLengthMode | null>(null);
-  const answered = useRef<{ length?: TrackLengthMode; coverage?: TrackCoverageMode }>({});
+  const answered = useRef<{
+    length?: TrackLengthMode;
+    coverage?: TrackCoverageMode;
+    // How the track the page holds is read: `separate` for stretches the athlete drew, and it has to
+    // travel with the file into every later answer, or a repeat would read several stretches as one
+    // line (Story 7.4).
+    segments?: TrackSegmentsMode;
+  }>({});
   const forgetAnswers = useCallback(() => {
     answered.current = {};
     setLengthMode(null);
@@ -132,7 +144,7 @@ export function App() {
    * not the one the drawing replaced.
    */
   const drawStretch = useCallback(
-    (line: Point[]) => answerCoverage('fragment', drawnTrackFile(line)),
+    (lines: Point[][]) => answerCoverage('fragment', drawnTrackFile(lines), 'separate'),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [original],
   );
@@ -140,17 +152,29 @@ export function App() {
   async function answerCoverage(
     coverage: TrackCoverageMode,
     replacement?: File,
+    segments?: TrackSegmentsMode,
   ): Promise<CoverageAnswer> {
     const chosen = replacement ?? track;
     if (original === null || chosen === null || running.current) return { ok: false };
 
     running.current = true;
-    const outcome = await askForRepair(original, chosen, answered.current.length, coverage);
+    // A new file brings its own reading; an answer about the file already held repeats the one it has.
+    const reading = replacement === undefined ? answered.current.segments : segments;
+    const outcome = await askForRepair(
+      original,
+      chosen,
+      answered.current.length,
+      coverage,
+      reading,
+    );
     running.current = false;
 
     if (outcome.status === 'repaired') {
       answered.current.coverage = coverage;
-      if (replacement !== undefined) setTrack(replacement);
+      if (replacement !== undefined) {
+        answered.current.segments = reading;
+        setTrack(replacement);
+      }
       setState({ status: 'repaired', report: outcome.report, originalName: original.name });
       return { ok: true };
     }
@@ -177,7 +201,13 @@ export function App() {
       if (original === null || track === null || running.current) return { ok: false };
 
       running.current = true;
-      const outcome = await askForRepair(original, track, mode, answered.current.coverage);
+      const outcome = await askForRepair(
+        original,
+        track,
+        mode,
+        answered.current.coverage,
+        answered.current.segments,
+      );
       running.current = false;
 
       if (outcome.status === 'repaired') {
@@ -306,8 +336,8 @@ export function App() {
             inspection={originalInspection}
             texts={uk.result.map}
             onClose={() => setEntryOpen(false)}
-            onDraw={async (line) => {
-              const answered = await drawStretch(line);
+            onDraw={async (lines) => {
+              const answered = await drawStretch(lines);
               return answered.ok || answered.code === undefined
                 ? { ok: answered.ok }
                 : { ok: false, message: codeText(uk.codes, answered.code).text };

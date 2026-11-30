@@ -17,7 +17,7 @@ import {
   DrawingLayer,
   DrawingToolbar,
   StretchChooser,
-  useDrawingHistory,
+  useStretchDrawings,
   type DrawAnswer,
 } from './StretchDrawing';
 
@@ -38,13 +38,14 @@ export function EntryMap({
 }: {
   readonly inspection: OriginalInspection;
   readonly texts: MapTexts;
-  readonly onDraw: (line: [number, number][]) => Promise<DrawAnswer>;
+  /** One line for each stretch that has points, in the order the stretches are run (Story 7.4). */
+  readonly onDraw: (lines: [number, number][][]) => Promise<DrawAnswer>;
   readonly onClose: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
-  const [history, dispatch] = useDrawingHistory();
+  const drawings = useStretchDrawings();
 
   const stretches = useMemo(() => stretchesOfInspection(inspection), [inspection]);
   const segments = useMemo(
@@ -58,13 +59,22 @@ export function EntryMap({
   const index = chosen !== null && chosen < stretches.length ? chosen : longestStretch(stretches);
   const ends = stretches[index]?.ends;
   if (ends === undefined) return null;
+  const history = drawings.historyOf(index);
+  const dispatch = drawings.dispatchFor(index);
   const line = drawnLine(ends, history.present);
+
+  // Every stretch with points is one line of the request, in the order they are run; the ones the
+  // athlete left alone are left to the watch (Story 7.4).
+  const lines = drawings.drawn.flatMap((i) => {
+    const stretch = stretches[i];
+    return stretch === undefined ? [] : [drawnLine(stretch.ends, drawings.pointsOf(i))];
+  });
 
   async function confirm() {
     if (busy) return;
     setBusy(true);
     setMessage(null);
-    const answer = await onDraw(line);
+    const answer = await onDraw(lines);
     setBusy(false);
     if (!answer.ok) setMessage(answer.message ?? texts.draw.failed);
   }
@@ -76,10 +86,8 @@ export function EntryMap({
           texts={texts.draw}
           stretches={stretches}
           chosen={index}
-          onChoose={(next) => {
-            setChosen(next);
-            dispatch({ type: 'reset' });
-          }}
+          counts={stretches.map((_, i) => drawings.pointsOf(i).length)}
+          onChoose={setChosen}
         />
       )}
       <div className="relative isolate mt-2">
@@ -103,6 +111,18 @@ export function EntryMap({
           {ends.finish !== undefined && (
             <Pin position={[...ends.finish]} icon={pins.end} label={texts.draw.finishEnd} />
           )}
+          {/* The drawings of the stretches not on screen stay on the map, as lines without points. */}
+          {stretches.map(
+            (stretch, i) =>
+              i !== index &&
+              drawings.pointsOf(i).length > 0 && (
+                <Polyline
+                  key={stretch.fromSeconds}
+                  positions={drawnLine(stretch.ends, drawings.pointsOf(i))}
+                  className="route-drawn"
+                />
+              ),
+          )}
           <DrawingLayer line={line} points={history.present} dispatch={dispatch} />
         </MapContainer>
         <div aria-hidden="true" className="route-crosshair" />
@@ -114,6 +134,7 @@ export function EntryMap({
         dispatch={dispatch}
         busy={busy}
         message={message}
+        confirmable={drawings.drawn.length > 0}
         onConfirm={() => void confirm()}
         onCancel={onClose}
       />

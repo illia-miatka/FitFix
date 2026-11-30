@@ -24,7 +24,7 @@ function show(
   onStartAgain = () => {},
   onConfirmFragment: () => Promise<CoverageAnswer> = async () => ({ ok: true }),
   onUseWholeRoute: () => Promise<CoverageAnswer> = async () => ({ ok: true }),
-  onDrawStretch?: (line: Point[]) => Promise<CoverageAnswer>,
+  onDrawStretch?: (lines: Point[][]) => Promise<CoverageAnswer>,
   lengthDecision: TrackLengthMode | null = null,
   onChooseLength: (mode: TrackLengthMode) => Promise<CoverageAnswer> = async () => ({ ok: true }),
 ) {
@@ -668,7 +668,7 @@ describe('drawing the missing stretch from the result (Story 5.4)', () => {
   });
 
   it('says it in the map’s own words when the repeat never arrived', async () => {
-    show(aReport(aRoute()), undefined, undefined, undefined, async (_line: Point[]) => ({
+    show(aReport(aRoute()), undefined, undefined, undefined, async (_lines: Point[][]) => ({
       ok: false,
     }));
     await userEvent.click(screen.getByRole('button', { name: draw.begin }));
@@ -680,7 +680,7 @@ describe('drawing the missing stretch from the result (Story 5.4)', () => {
   });
 
   it('says it in the service’s sentence when the repeat was refused with a code', async () => {
-    show(aReport(aRoute()), undefined, undefined, undefined, async (_line: Point[]) => ({
+    show(aReport(aRoute()), undefined, undefined, undefined, async (_lines: Point[][]) => ({
       ok: false,
       code: 'TRACK_TOO_FEW_POINTS',
     }));

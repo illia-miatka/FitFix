@@ -805,6 +805,8 @@ describe('drawing the missing stretch (Story 5.4)', () => {
     const body = (repairs[1] as [string, RequestInit])[1].body as FormData;
     expect((body.get('original') as File).name).toBe('Run_4k_Chabany.fit');
     expect(body.get('trackCoverage')).toBe('fragment');
+    // A drawn file is read as the stretches it holds, never as one line (Story 7.4).
+    expect(body.get('trackSegments')).toBe('separate');
     const gpx = await readText(body.get('track') as File);
     // The start end of the tail, the one point drawn: two positions and nothing else.
     expect(gpx.match(/<trkpt /g)).toHaveLength(2);
@@ -831,6 +833,63 @@ describe('drawing the missing stretch (Story 5.4)', () => {
     const body = (repairs[2] as [string, RequestInit])[1].body as FormData;
     expect((body.get('track') as File).name).toBe('drawn-stretch.gpx');
     expect(body.get('trackCoverage')).toBe('fragment');
+    // The reading travels with the file into the answer, or several stretches would be one line.
+    expect(body.get('trackSegments')).toBe('separate');
+  });
+
+  it('forgets how the drawn track was read when another track is chosen', async () => {
+    // A real GPX from a watch has a segment for every pause: an answer about it must never inherit
+    // `separate` from a drawing made before it was chosen.
+    let asks = 0;
+    const fetched = await atTheMap(() => {
+      asks += 1;
+      return answers(asks === 3 ? aReport({ ...aRoute(), ...aFragment }) : withMap);
+    });
+    await userEvent.click(screen.getByRole('button', { name: draw.confirm }));
+    await screen.findByRole('button', { name: draw.begin });
+
+    await userEvent.click(screen.getByRole('button', { name: uk.result.startAgain }));
+    await choose(uk.dropzones.original.pick, fitFile('Run_4k_Chabany.fit'));
+    await choose(uk.dropzones.track.pick, fitFile('route.gpx'));
+    await screen.findByText(uk.inspection.length);
+    await userEvent.click(screen.getByRole('button', { name: uk.repair.action }));
+    await userEvent.click(await screen.findByRole('button', { name: uk.result.confirmFragment }));
+    await waitFor(() =>
+      expect(fetched.mock.calls.filter(([url]) => url === '/api/repair')).toHaveLength(4),
+    );
+
+    const repairs = fetched.mock.calls.filter(([url]) => url === '/api/repair');
+    const answer = (repairs[3] as [string, RequestInit])[1].body as FormData;
+    expect((answer.get('track') as File).name).toBe('route.gpx');
+    expect(answer.get('trackCoverage')).toBe('fragment');
+    expect(answer.get('trackSegments')).toBeNull();
+  });
+
+  it('the length answer after a drawing repeats how the drawn track is read, too', async () => {
+    const overLong = aReport({
+      ...aRoute(),
+      track: { lengthMeters: 7400, usedLengthMeters: 6537.4 },
+      warnings: [{ code: 'TRACK_LONGER_THAN_ACTIVITY', severity: 'blocking' }],
+    });
+    let asks = 0;
+    const fetched = await atTheMap(() => {
+      asks += 1;
+      return answers(asks === 2 ? overLong : withMap);
+    });
+    await userEvent.click(screen.getByRole('button', { name: draw.confirm }));
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: uk.result.longTrack.trustTrack }),
+    );
+    await waitFor(() =>
+      expect(fetched.mock.calls.filter(([url]) => url === '/api/repair')).toHaveLength(3),
+    );
+
+    const repairs = fetched.mock.calls.filter(([url]) => url === '/api/repair');
+    const body = (repairs[2] as [string, RequestInit])[1].body as FormData;
+    expect(body.get('trackLengthMode')).toBe('full');
+    expect((body.get('track') as File).name).toBe('drawn-stretch.gpx');
+    expect(body.get('trackSegments')).toBe('separate');
   });
 
   it('a later answer repeats the drawn track and not the one it replaced', async () => {
@@ -960,6 +1019,7 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     expect((body.get('original') as File).name).toBe('Run_5k_Chabany.fit');
     expect((body.get('track') as File).name).toBe('drawn-stretch.gpx');
     expect(body.get('trackCoverage')).toBe('fragment');
+    expect(body.get('trackSegments')).toBe('separate');
 
     // It starts at the last trusted position, record 1299 of the fixture, and the GPS never came
     // back, so there is no finish end: that position, and the one point drawn.
@@ -968,6 +1028,36 @@ describe('drawing the broken stretch before any repair (Story 6.2)', () => {
     const first = /<trkpt lat="([^"]+)" lon="([^"]+)"/.exec(gpx);
     expect(Number(first?.[1])).toBeCloseTo(50.33 + 1299 * 0.00001, 6);
     expect(Number(first?.[2])).toBeCloseTo(30.38 + 1299 * 0.00001, 6);
+  });
+
+  it('sends one segment for each stretch that has points, and the answers after it repeat that', async () => {
+    const at = (i: number) => 50 + i * 0.01;
+    const on = new Set([0, 1, 2, 4, 5, 6]);
+    const twoBreaks = {
+      ...anOriginal,
+      recordCount: 10,
+      latitude: Array.from({ length: 10 }, (_, i) => (on.has(i) ? at(i) : null)),
+      longitude: Array.from({ length: 10 }, (_, i) => (on.has(i) ? 30 + i * 0.01 : null)),
+      secondsFromStart: Array.from({ length: 10 }, (_, i) => i),
+      brokenStretches: [
+        { kind: 'noPositions' as const, fromSeconds: 2, toSeconds: 4 },
+        { kind: 'froze' as const, fromSeconds: 6, toSeconds: 9 },
+      ],
+    };
+    const fetched = await withOriginalOnly(twoBreaks);
+    await userEvent.click(entryButton()!);
+    fireEvent.keyDown(screen.getByRole('region', { name: mapLabel }), { key: 'Enter' });
+    await userEvent.click(screen.getByRole('button', { name: `${draw.stretch} 1 · 0:02–0:04` }));
+    fireEvent.keyDown(screen.getByRole('region', { name: mapLabel }), { key: 'Enter' });
+
+    await userEvent.click(screen.getByRole('button', { name: draw.confirm }));
+
+    expect(await screen.findByRole('heading', { name: uk.result.title })).toBeInTheDocument();
+    const repairs = fetched.mock.calls.filter(([url]) => url === '/api/repair');
+    const body = (repairs[0] as [string, RequestInit])[1].body as FormData;
+    expect(body.get('trackSegments')).toBe('separate');
+    const gpx = await readText(body.get('track') as File);
+    expect(gpx.match(/<trkseg>/g)).toHaveLength(2);
   });
 
   it('a refusal keeps the map and its points and states the service’s sentence', async () => {

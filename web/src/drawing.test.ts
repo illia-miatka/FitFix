@@ -143,8 +143,10 @@ describe('drawnLine and drawnGpx', () => {
 
   it('writes one trkpt per point in order, with no time and no altitude', () => {
     const gpx = drawnGpx([
-      [50.1, 30.2],
-      [50.3, 30.4],
+      [
+        [50.1, 30.2],
+        [50.3, 30.4],
+      ],
     ]);
     const parsed = new DOMParser().parseFromString(gpx, 'application/xml');
 
@@ -237,5 +239,27 @@ describe('stretchesOfInspection', () => {
         inspection([true, false, false, false], [{ kind: 'froze', fromSeconds: 0, toSeconds: 3 }]),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('drawnGpx of several lines (Story 7.4)', () => {
+  it('writes one trkseg per line, in the order given, so the service can read them apart', () => {
+    const gpx = drawnGpx([
+      [
+        [50.1, 30.1],
+        [50.2, 30.2],
+      ],
+      [
+        [51.1, 31.1],
+        [51.2, 31.2],
+        [51.3, 31.3],
+      ],
+    ]);
+    const parsed = new DOMParser().parseFromString(gpx, 'application/xml');
+
+    expect(parsed.querySelector('parsererror')).toBeNull();
+    const segments = [...parsed.getElementsByTagName('trkseg')];
+    expect(segments.map((segment) => segment.getElementsByTagName('trkpt').length)).toEqual([2, 3]);
+    expect(segments[1]?.getElementsByTagName('trkpt')[0]?.getAttribute('lat')).toBe('51.1');
   });
 });
