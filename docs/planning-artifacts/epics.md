@@ -1114,3 +1114,161 @@ So that the second drawing does not undo the first.
 **When** the athlete works
 **Then** every action still has its inverse, per stretch, as in Story 5.4
 
+---
+
+## Epic 8: A front door worth walking through
+
+*Groomed 2026-11-30 from five ideas Ілля had while looking at the deployed page, without a grooming conversation. The two questions asked in chat went unanswered, so the decisions below are proposals to overturn, not agreements. Two stories (8.3, 8.4) are deliberately a design step first: Ілля asked for them to be worked through with the UX workflow.*
+
+The service is public now, and the first screen is two equal dropzones and a button. This epic makes the first minute better: more formats in, a front page that asks for one thing at a time, a design with more care in it, a line of honest numbers about what the service has done, and a version in the footer.
+
+**Proposed decisions:**
+- **Originals in GPX and TCX** are the first formats added (the exports Strava, Garmin Connect, Coros and Suunto give); the repaired file stays FIT. The track already reads FIT, GPX and TCX, so the pattern exists (AD-13: format from the bytes, never the name).
+- **The track zone stays hidden until the original is accepted.** Then the athlete is asked how the route will arrive: a file, or drawn on the map (Epic 6). The first screen therefore has one job.
+- **Honest numbers only.** The running line shows totals the service actually counted: files repaired, kilometres repaired, when the last repair was. Nothing invented, nothing seeded. Counting needs somewhere to keep a number between requests, and Cloud Run stops the only instance when idle, so it is a first piece of state and AD-3 ("no sessions, no cache, no queues") has to say what it still forbids. Proposal: aggregates only, never a file, a coordinate, a name or an address; the line is hidden until there is a number to show.
+- The version in the footer is the short commit and the build date the deploy already knows.
+
+**FRs:** FR1 (formats), FR9 · **AD:** AD-3 (to be refined by 8.6), AD-9, AD-13, AD-14, AD-18 · **UX-DR:** to be set by 8.3
+
+### Story 8.1: The version, quietly, at the bottom
+
+As someone looking at the page,
+I want to see which version I am on,
+So that a bug report can name it.
+
+**Acceptance Criteria:**
+
+**Given** a build made by the deploy workflow
+**When** the page is shown
+**Then** a footer line carries the short commit and the build date, in the muted type, never competing with the content
+
+**Given** a local build with no commit known
+**When** the page is shown
+**Then** the footer says so plainly rather than showing a made-up value
+
+**Given** the string
+**When** it is read from the build
+**Then** it comes from one place (a build argument through the image to the page and \`/health\`), and a test pins that the footer and the service state the same commit
+
+### Story 8.2: An original in GPX or TCX
+
+As a runner whose export is not a FIT file,
+I want to give the service my GPX or TCX activity,
+So that I need not hunt for the FIT.
+
+**Acceptance Criteria:**
+
+**Given** a GPX or TCX activity with times, heart rate and cadence in its usual extensions
+**When** it is offered as the original
+**Then** the inspection describes it like a FIT (sport, start, duration, distance, record count) and the repair keeps its time and sensors, writing a FIT as before
+
+**Given** a file the core cannot read as an activity
+**When** it is offered
+**Then** the refusal carries a declared code with its Ukrainian text, and a GPX with no timestamps says it has no time to keep
+
+**Given** the three formats
+**When** the format is decided
+**Then** it is decided from the bytes, in the core, once (AD-13), and the dropzone's wording no longer says FIT only
+
+**Given** the real Chabany original exported to GPX and to TCX
+**When** repaired with the same route
+**Then** the repaired distance and zones match the FIT's within the tolerance the story states from a measurement taken first
+
+### Story 8.3: Design the front door (UX workflow, then a spec)
+
+As Ілля,
+I want the first screens thought through before they are built,
+So that the page asks for one thing at a time and looks cared for.
+
+**Acceptance Criteria:**
+
+**Given** the UX workflow run with Ілля
+**When** it finishes
+**Then** \`EXPERIENCE.md\` and \`DESIGN.md\` carry the new first-minute flow (original first; then file or drawing for the route) and the visual changes Ілля asks for, each with the reason
+
+**Given** the flow
+**When** it is read
+**Then** every state a person can be in is named (nothing chosen, original reading, original refused, original accepted with and without a broken stretch, route chosen, route drawing), and what the page says in each
+
+*This story produces documents, not code; 8.4 and 8.5 build from it.*
+
+### Story 8.4: One question at a time
+
+As a first-time visitor,
+I want to be asked for my original first and then shown how to give the route,
+So that I am never looking at two empty boxes wondering which is which.
+
+*Depends on 8.3 and, for the two ways to give the route, on Epic 6.*
+
+**Acceptance Criteria:**
+
+**Given** nothing chosen
+**When** the page loads
+**Then** only the original's zone is shown, with the sentence that explains why
+
+**Given** an accepted original
+**When** the zone settles
+**Then** the route is asked for as a choice of two (a file, or drawn on the map where the original has a stretch to draw), as 8.3 specifies, and the repair button appears only once there is a route
+
+**Given** the original is cleared or replaced
+**When** the page responds
+**Then** the route step goes away again and nothing stale is left on screen
+
+### Story 8.5: A design pass
+
+As a visitor,
+I want the page to feel designed,
+So that I trust it with my run.
+
+*Depends on 8.3.* The scope is exactly what 8.3 writes into \`DESIGN.md\`: tokens stay in \`theme.css\` and strings in \`uk.ts\`, and no screen is restyled that the document does not name.
+
+**Acceptance Criteria:**
+
+**Given** the design document
+**When** the pass is done
+**Then** every item in it is visible on the page, checked in a real browser at phone and desktop widths, and the contrast and touch-target floors of Epic 3 still hold
+
+### Story 8.6: The service remembers its totals
+
+As the person running the service,
+I want it to keep a few honest totals between requests,
+So that the page can say what it has done.
+
+*Needs Ілля's decision on AD-3 before it starts.*
+
+**Acceptance Criteria:**
+
+**Given** a successful repair
+**When** it completes
+**Then** exactly three numbers change in one small store: files repaired, kilometres repaired, and the time of the last repair; nothing else is written, and no file, coordinate, name or address ever is (AD-9)
+
+**Given** the store is unavailable
+**When** a repair is asked for
+**Then** the repair still succeeds and the failure is logged without detail, because a counter must never be what stops a repair
+
+**Given** the spine
+**When** this story lands
+**Then** AD-3 says what it still forbids (files, sessions, per-person data) and what it now allows (aggregate totals), and a test pins that the endpoint writes nothing but those three numbers
+
+### Story 8.7: The running line of numbers
+
+As a visitor,
+I want to see that the service is alive and used,
+So that I know it is not abandoned.
+
+*Depends on 8.6.*
+
+**Acceptance Criteria:**
+
+**Given** totals that exist
+**When** the page is shown
+**Then** a slow line at the top moves through the real numbers (files repaired, kilometres repaired, when the last repair was, and whatever else 8.6 counted honestly), in the dictionary's words
+
+**Given** no total yet, or the service cannot give one
+**When** the page is shown
+**Then** the line is not there at all: no zero, no placeholder, no invented figure
+
+**Given** \`prefers-reduced-motion\`
+**When** the page is shown
+**Then** the numbers are a static line, and the line is reachable and readable by a screen reader without waiting for it to scroll
+

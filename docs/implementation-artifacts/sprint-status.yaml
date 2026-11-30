@@ -66,6 +66,16 @@ development_status:
   7-3-the-result-names-every-redrawn-stretch: review
   7-4-draw-every-broken-stretch-before-confirming: backlog
   epic-7-retrospective: optional
+
+  epic-8: backlog
+  8-1-the-version-quietly-at-the-bottom: backlog
+  8-2-an-original-in-gpx-or-tcx: backlog
+  8-3-design-the-front-door: backlog
+  8-4-one-question-at-a-time: backlog
+  8-5-a-design-pass: backlog
+  8-6-the-service-remembers-its-totals: backlog
+  8-7-the-running-line-of-numbers: backlog
+  epic-8-retrospective: optional
 action_items:
   - id: "epic-3-retro-item-1-add-web-prettierrc-with-singlequote-and"
     epic: 3
