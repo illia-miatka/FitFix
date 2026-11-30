@@ -215,24 +215,32 @@ export function drawnLine(ends: StretchEnds, points: readonly Point[]): Point[] 
 }
 
 /**
- * A GPX 1.1 track of the line. No time and no altitude: the repair takes its clock from the
- * Original, and a track without altitude is one the core already handles. Numbers only, so there
- * is nothing to escape.
+ * A GPX 1.1 track with one `<trkseg>` for each drawn line, in the order they are given (Story 7.4):
+ * the service reads them apart as the stretches of one fragment when the request says so. No time
+ * and no altitude: the repair takes its clock from the Original, and a track without altitude is
+ * one the core already handles. Numbers only, so there is nothing to escape.
  */
-export function drawnGpx(line: readonly Point[]): string {
-  const points = line
-    .map(([latitude, longitude]) => `<trkpt lat="${latitude}" lon="${longitude}"/>`)
+export function drawnGpx(lines: readonly (readonly Point[])[]): string {
+  const segments = lines
+    .map(
+      (line) =>
+        '<trkseg>' +
+        line
+          .map(([latitude, longitude]) => `<trkpt lat="${latitude}" lon="${longitude}"/>`)
+          .join('') +
+        '</trkseg>',
+    )
     .join('');
   return (
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<gpx version="1.1" creator="FitFix" xmlns="http://www.topografix.com/GPX/1/1">' +
-    `<trk><trkseg>${points}</trkseg></trk></gpx>`
+    `<trk>${segments}</trk></gpx>`
   );
 }
 
 /** The file the repair request carries. The name is never logged and never shown (AD-9). */
-export function drawnTrackFile(line: readonly Point[]): File {
-  return new File([drawnGpx(line)], 'drawn-stretch.gpx', {
+export function drawnTrackFile(lines: readonly (readonly Point[])[]): File {
+  return new File([drawnGpx(lines)], 'drawn-stretch.gpx', {
     type: 'application/gpx+xml',
   });
 }

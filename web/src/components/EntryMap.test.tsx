@@ -32,7 +32,7 @@ const twoBreaks: OriginalInspection = {
 
 function show(
   inspection: OriginalInspection = twoBreaks,
-  onDraw: (line: [number, number][]) => Promise<DrawAnswer> = async () => ({ ok: true }),
+  onDraw: (lines: [number, number][][]) => Promise<DrawAnswer> = async () => ({ ok: true }),
   onClose: () => void = () => {},
 ) {
   return render(
@@ -58,19 +58,23 @@ describe('the entry map', () => {
   });
 
   it('hands over the chosen stretch’s own ends around the points: a tail ends on the last point', async () => {
-    const onDraw = vi.fn(async (_line: [number, number][]): Promise<DrawAnswer> => ({ ok: true }));
+    const onDraw = vi.fn(async (_lines: [number, number][][]): Promise<DrawAnswer> => ({
+      ok: true,
+    }));
     show(twoBreaks, onDraw);
     place();
 
     await userEvent.click(confirm());
 
-    const line = onDraw.mock.calls[0]?.[0] ?? [];
+    const line = onDraw.mock.calls[0]?.[0]?.[0] ?? [];
     expect(line).toHaveLength(2);
     expect(line[0]).toEqual([at(6), 30.06]);
   });
 
-  it('a stretch the GPS came back from has a finish end, and choosing it drops the points drawn', async () => {
-    const onDraw = vi.fn(async (_line: [number, number][]): Promise<DrawAnswer> => ({ ok: true }));
+  it('a stretch the GPS came back from has a finish end, and the points of the one left stay', async () => {
+    const onDraw = vi.fn(async (_lines: [number, number][][]): Promise<DrawAnswer> => ({
+      ok: true,
+    }));
     show(twoBreaks, onDraw);
     place();
     expect(screen.getByText(`${draw.points} 1`)).toBeInTheDocument();
@@ -81,10 +85,60 @@ describe('the entry map', () => {
     expect(screen.getByRole('button', { name: draw.finishEnd })).toBeInTheDocument();
     place();
     await userEvent.click(confirm());
-    const line = onDraw.mock.calls[0]?.[0] ?? [];
-    expect(line).toHaveLength(3);
-    expect(line[0]).toEqual([at(2), 30.02]);
-    expect(line[2]).toEqual([at(4), 30.04]);
+
+    // Both stretches have points, so both go, in the order they are run (Story 7.4).
+    const lines = onDraw.mock.calls[0]?.[0] ?? [];
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toHaveLength(3);
+    expect(lines[0]?.[0]).toEqual([at(2), 30.02]);
+    expect(lines[0]?.[2]).toEqual([at(4), 30.04]);
+    expect(lines[1]?.[0]).toEqual([at(6), 30.06]);
+  });
+
+  it('says on the chooser how many points each stretch holds, and keeps them when switching back', async () => {
+    show();
+    place();
+    place();
+    await userEvent.click(first());
+    place();
+
+    expect(
+      screen.getByRole('button', { name: `${draw.stretch} 1 · 0:02–0:04 · ${draw.points} 1` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `${draw.stretch} 2 · 0:06–0:09 · ${draw.points} 2` }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: `${draw.stretch} 2 · 0:06–0:09 · ${draw.points} 2` }),
+    );
+    expect(screen.getByText(`${draw.points} 2`, { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it('confirms with the points on another stretch, and sends only the stretches that have any', async () => {
+    const onDraw = vi.fn(async (_lines: [number, number][][]): Promise<DrawAnswer> => ({
+      ok: true,
+    }));
+    show(twoBreaks, onDraw);
+    place();
+    await userEvent.click(first());
+
+    // Nothing on the stretch on screen, and the button is still there for the other one.
+    expect(screen.getByText(`${draw.points} 0`)).toBeInTheDocument();
+    expect(confirm()).toBeEnabled();
+
+    await userEvent.click(confirm());
+    expect(onDraw.mock.calls[0]?.[0]).toHaveLength(1);
+    expect(onDraw.mock.calls[0]?.[0]?.[0]?.[0]).toEqual([at(6), 30.06]);
+  });
+
+  it('keeps the drawings of the stretches not on screen as lines on the map', async () => {
+    const { container } = show();
+    place();
+    await userEvent.click(first());
+
+    // The line of the stretch on screen (its two ends) and the kept drawing of the one left: two.
+    expect(container.querySelectorAll('path.route-drawn')).toHaveLength(2);
   });
 
   it('offers no choice for one stretch', () => {

@@ -20,7 +20,7 @@ import {
   DrawingLayer,
   DrawingToolbar,
   StretchChooser,
-  useDrawingHistory,
+  useStretchDrawings,
   type DrawAnswer,
   type DrawTexts,
 } from './StretchDrawing';
@@ -198,7 +198,8 @@ export function RouteMap({
   readonly zones: readonly TrustZone[];
   readonly texts: MapTexts;
   readonly className?: string;
-  readonly onDraw?: (line: Point[]) => Promise<DrawAnswer>;
+  /** One line for each stretch that has points, in the order the stretches are run (Story 7.4). */
+  readonly onDraw?: (lines: Point[][]) => Promise<DrawAnswer>;
   /** The record the chart's pointer or keyboard is on, or null (Story 3.4). */
   readonly activeIndex?: number | null;
 }) {
@@ -207,7 +208,7 @@ export function RouteMap({
   const [drawing, setDrawing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [history, dispatch] = useDrawingHistory();
+  const drawings = useStretchDrawings();
   // The stretch the athlete picked, or none yet: the longest is offered until they choose.
   const [chosen, setChosen] = useState<number | null>(null);
 
@@ -250,20 +251,31 @@ export function RouteMap({
     chosen !== null && chosen < stretches.length ? chosen : longestStretch(stretches);
   const ends = stretches[stretchIndex]?.ends ?? null;
   const drawable = onDraw !== undefined && ends !== null;
-  const choosing = drawable && !drawing && stretches.length > 1;
+  // The choice stays on screen while drawing: switching stretch keeps the points of the one left
+  // (Story 7.4), so there is no reason to hide it.
+  const choosing = drawable && stretches.length > 1;
+  const history = drawings.historyOf(stretchIndex);
+  const dispatch = drawings.dispatchFor(stretchIndex);
   const line = ends === null ? [] : drawnLine(ends, history.present);
+
+  // Every stretch with points is one line of the request, in the order they are run; the ones the
+  // athlete left alone are left to the watch.
+  const lines = drawings.drawn.flatMap((i) => {
+    const stretch = stretches[i];
+    return stretch === undefined ? [] : [drawnLine(stretch.ends, drawings.pointsOf(i))];
+  });
 
   function stopDrawing() {
     setDrawing(false);
     setMessage(null);
-    dispatch({ type: 'reset' });
+    drawings.resetAll();
   }
 
   async function confirmDrawing() {
     if (onDraw === undefined || busy) return;
     setBusy(true);
     setMessage(null);
-    const answer = await onDraw(line);
+    const answer = await onDraw(lines);
     setBusy(false);
     if (answer.ok) stopDrawing();
     else setMessage(answer.message ?? texts.draw.failed);
@@ -358,6 +370,18 @@ export function RouteMap({
               )}
             </>
           )}
+          {/* The drawings of the stretches not on screen stay on the map, as lines without points. */}
+          {stretches.map(
+            (stretch, i) =>
+              i !== stretchIndex &&
+              drawings.pointsOf(i).length > 0 && (
+                <Polyline
+                  key={stretch.fromSeconds}
+                  positions={drawnLine(stretch.ends, drawings.pointsOf(i))}
+                  className="route-drawn"
+                />
+              ),
+          )}
           {drawing && ends !== null && (
             <DrawingLayer line={line} points={history.present} dispatch={dispatch} />
           )}
@@ -370,6 +394,7 @@ export function RouteMap({
           texts={texts.draw}
           stretches={stretches}
           chosen={stretchIndex}
+          counts={stretches.map((_, i) => drawings.pointsOf(i).length)}
           onChoose={setChosen}
         />
       )}
@@ -389,6 +414,7 @@ export function RouteMap({
           dispatch={dispatch}
           busy={busy}
           message={message}
+          confirmable={drawings.drawn.length > 0}
           onConfirm={() => void confirmDrawing()}
           onCancel={stopDrawing}
         />

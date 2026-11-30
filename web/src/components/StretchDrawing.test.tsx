@@ -32,7 +32,7 @@ const middleZones = [measured(0, 3), estimated(3, 6), measured(6, 9)];
 
 function show(
   zones: readonly TrustZone[] = tailZones,
-  onDraw: ((line: Point[]) => Promise<DrawAnswer>) | null = async () => ({ ok: true }),
+  onDraw: ((lines: Point[][]) => Promise<DrawAnswer>) | null = async () => ({ ok: true }),
 ) {
   const { series } = aRoute();
   return render(
@@ -185,7 +185,7 @@ describe('placing and taking back points', () => {
 
 describe('confirming', () => {
   it('hands over the line: the start end, the points, and the finish end of a middle stretch', async () => {
-    const onDraw = vi.fn(async (_line: Point[]): Promise<DrawAnswer> => ({ ok: true }));
+    const onDraw = vi.fn(async (_lines: Point[][]): Promise<DrawAnswer> => ({ ok: true }));
     show(middleZones, onDraw);
     await userEvent.click(begin());
     placeAtCentre();
@@ -196,21 +196,21 @@ describe('confirming', () => {
     const { series } = aRoute();
     const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
     expect(onDraw).toHaveBeenCalledTimes(1);
-    const line = onDraw.mock.calls[0]?.[0] as unknown as Point[];
+    const line = onDraw.mock.calls[0]?.[0]?.[0] as unknown as Point[];
     expect(line).toHaveLength(4);
     expect(line[0]).toEqual(route[3]);
     expect(line[3]).toEqual(route[7]);
   });
 
   it('a tail ends on the last point drawn', async () => {
-    const onDraw = vi.fn(async (_line: Point[]): Promise<DrawAnswer> => ({ ok: true }));
+    const onDraw = vi.fn(async (_lines: Point[][]): Promise<DrawAnswer> => ({ ok: true }));
     show(tailZones, onDraw);
     await userEvent.click(begin());
     placeAtCentre();
 
     await userEvent.click(confirm());
 
-    const line = onDraw.mock.calls[0]?.[0] as unknown as Point[];
+    const line = onDraw.mock.calls[0]?.[0]?.[0] as unknown as Point[];
     expect(line).toHaveLength(2);
   });
 
@@ -298,7 +298,7 @@ describe('choosing among several broken stretches', () => {
   });
 
   it('draws the longest stretch unless another is picked', async () => {
-    const onDraw = vi.fn(async (_line: Point[]): Promise<DrawAnswer> => ({ ok: true }));
+    const onDraw = vi.fn(async (_lines: Point[][]): Promise<DrawAnswer> => ({ ok: true }));
     show(twoStretches, onDraw);
     await userEvent.click(begin());
     placeAtCentre();
@@ -306,13 +306,13 @@ describe('choosing among several broken stretches', () => {
 
     const { series } = aRoute();
     const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
-    const line = onDraw.mock.calls[0]?.[0] as unknown as Point[];
+    const line = onDraw.mock.calls[0]?.[0]?.[0] as unknown as Point[];
     expect(line[0]).toEqual(route[5]);
     expect(line[line.length - 1]).toEqual(route[9]);
   });
 
   it('draws the stretch that was picked, between its own ends', async () => {
-    const onDraw = vi.fn(async (_line: Point[]): Promise<DrawAnswer> => ({ ok: true }));
+    const onDraw = vi.fn(async (_lines: Point[][]): Promise<DrawAnswer> => ({ ok: true }));
     show(twoStretches, onDraw);
     await userEvent.click(first());
     expect(first()).toHaveAttribute('aria-pressed', 'true');
@@ -324,7 +324,7 @@ describe('choosing among several broken stretches', () => {
 
     const { series } = aRoute();
     const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
-    const line = onDraw.mock.calls[0]?.[0] as unknown as Point[];
+    const line = onDraw.mock.calls[0]?.[0]?.[0] as unknown as Point[];
     expect(line[0]).toEqual(route[2]);
     expect(line[line.length - 1]).toEqual(route[4]);
   });
@@ -341,11 +341,94 @@ describe('choosing among several broken stretches', () => {
     expect(pins()[0]?.getAttribute('style')).not.toBe(before);
   });
 
-  it('shows the choice only until drawing begins', async () => {
+  it('keeps the choice on screen while drawing: switching stretch is part of drawing now', async () => {
     show(twoStretches);
     await userEvent.click(begin());
 
-    expect(screen.queryByRole('group', { name: choose })).toBeNull();
+    expect(screen.getByRole('group', { name: choose })).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: draw.toolbar })).toBeInTheDocument();
+  });
+
+  it('keeps the points of the stretch left, and says how many each holds', async () => {
+    show(twoStretches);
+    await userEvent.click(begin());
+    placeAtCentre();
+    await userEvent.click(first());
+    expect(screen.getByText(`${draw.points} 0`)).toBeInTheDocument();
+    placeAtCentre();
+    placeAtCentre();
+
+    expect(
+      screen.getByRole('button', { name: `${draw.stretch} 1 · 0:02–0:03 · ${draw.points} 2` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `${draw.stretch} 2 · 0:05–0:08 · ${draw.points} 1` }),
+    ).toBeInTheDocument();
+  });
+
+  it('sends one line for each stretch that has points, in the order they are run', async () => {
+    const onDraw = vi.fn(async (_lines: Point[][]): Promise<DrawAnswer> => ({ ok: true }));
+    show(twoStretches, onDraw);
+    await userEvent.click(begin());
+    placeAtCentre();
+    await userEvent.click(first());
+    placeAtCentre();
+
+    await userEvent.click(confirm());
+
+    const { series } = aRoute();
+    const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
+    const lines = onDraw.mock.calls[0]?.[0] as unknown as Point[][];
+    expect(lines).toHaveLength(2);
+    expect(lines[0]?.[0]).toEqual(route[2]);
+    expect(lines[1]?.[0]).toEqual(route[5]);
+  });
+
+  it('can confirm with points on another stretch and sends only that one', async () => {
+    const onDraw = vi.fn(async (_lines: Point[][]): Promise<DrawAnswer> => ({ ok: true }));
+    show(twoStretches, onDraw);
+    await userEvent.click(begin());
+    placeAtCentre();
+    await userEvent.click(first());
+
+    expect(confirm()).toBeEnabled();
+    await userEvent.click(confirm());
+
+    const { series } = aRoute();
+    const route = series.repaired.latitude.map((lat, i) => [lat, series.repaired.longitude[i]]);
+    const lines = onDraw.mock.calls[0]?.[0] as unknown as Point[][];
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.[0]).toEqual(route[5]);
+  });
+
+  it('keeps the drawing of a stretch not on screen as a line on the map', async () => {
+    show(twoStretches);
+    await userEvent.click(begin());
+    placeAtCentre();
+    // The stretch on screen draws its own line (the ends it joins); nothing else is drawn yet.
+    expect(document.querySelectorAll('path.route-drawn')).toHaveLength(1);
+
+    await userEvent.click(first());
+
+    // Its own line, and the kept drawing of the stretch left.
+    expect(document.querySelectorAll('path.route-drawn')).toHaveLength(2);
+  });
+
+  it('forgets every drawing when the drawing is closed', async () => {
+    show(twoStretches);
+    await userEvent.click(begin());
+    placeAtCentre();
+    await userEvent.click(first());
+    placeAtCentre();
+
+    await userEvent.click(screen.getByRole('button', { name: draw.cancel }));
+    await userEvent.click(begin());
+
+    expect(
+      screen.getByRole('button', { name: `${draw.stretch} 1 · 0:02–0:03` }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `${draw.stretch} 2 · 0:05–0:08` }),
+    ).toBeInTheDocument();
   });
 });

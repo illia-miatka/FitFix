@@ -55,6 +55,16 @@ describe('the repair request', () => {
     expect(modes.get('Whole')).toBe('whole');
   });
 
+  it('names the segments field and its two modes exactly as the endpoint reads them (Story 7.4)', () => {
+    // The page sends `separate` for the stretches it drew and nothing for a file a person chose: a
+    // rename on either side would read drawn stretches as one line, or refuse them.
+    const modes = constants(contractsPath);
+
+    expect(constants(endpointPath).get('TrackSegmentsField')).toBe('trackSegments');
+    expect(modes.get('Joined')).toBe('joined');
+    expect(modes.get('Separate')).toBe('separate');
+  });
+
   it('names the track-length modes the same way', () => {
     // The older of the two modes, unpinned for the same reason until now (Story 1.8, 2.6).
     const modes = constants(contractsPath);

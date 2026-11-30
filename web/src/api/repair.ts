@@ -34,6 +34,9 @@ const trackLengthModeField = 'trackLengthMode';
 /** `RepairEndpoint.TrackCoverageField` — absent means the service decides and asks (AD-27). */
 const trackCoverageField = 'trackCoverage';
 
+/** `RepairEndpoint.TrackSegmentsField` — absent means joined, the way every track was read (Story 7.2). */
+const trackSegmentsField = 'trackSegments';
+
 /**
  * Which of the two track lengths to end on, as `TrackLengthModes` names them (AD-17). `full` is
  * sent only after the user has chosen to trust the track at the `TRACK_LONGER_THAN_ACTIVITY`
@@ -48,6 +51,13 @@ export type TrackLengthMode = 'plausible' | 'full';
  * the whole route whatever its length suggests, which the result screen offers as the other answer to the fragment question.
  */
 export type TrackCoverageMode = 'detect' | 'fragment' | 'whole';
+
+/**
+ * Whether a GPX's segments are read apart, one stretch of a fragment each, as `TrackSegmentsModes`
+ * names them (Story 7.2). `separate` is what the page sends for the stretches the athlete drew;
+ * a whole route exported from a watch has a segment per pause and must never be sent as it.
+ */
+export type TrackSegmentsMode = 'joined' | 'separate';
 
 /** `OriginalSummaryResponse`: what the device itself recorded. */
 export interface OriginalSummary {
@@ -206,12 +216,14 @@ export async function repair(
   track: File,
   mode?: TrackLengthMode,
   coverage?: TrackCoverageMode,
+  segments?: TrackSegmentsMode,
 ): Promise<RepairOutcome> {
   const body = new FormData();
   body.append(originalField, original, original.name);
   body.append(trackField, track, track.name);
   if (mode !== undefined) body.append(trackLengthModeField, mode);
   if (coverage !== undefined) body.append(trackCoverageField, coverage);
+  if (segments !== undefined) body.append(trackSegmentsField, segments);
 
   let response: Response;
   try {
