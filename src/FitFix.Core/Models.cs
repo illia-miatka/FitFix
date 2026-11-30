@@ -33,6 +33,28 @@ public enum TrackLengthMode
 }
 
 /// <summary>
+/// How a track file's segments are read (Story 7.2). A GPX holds its points in segments, and a whole
+/// route exported from a watch has several — every pause opens a new one — so reading them apart
+/// cannot be the default: it would turn whole routes into fragments. It is something the caller says,
+/// and the web app says it for the stretches it drew itself.
+/// </summary>
+public enum TrackSegmentsMode
+{
+    /// <summary>
+    /// Every point of the file is one line, whatever its segments. The zero value on purpose: a
+    /// caller that says nothing reads a track the way every track was always read.
+    /// </summary>
+    Joined,
+
+    /// <summary>
+    /// Each GPX segment is a part of its own, in the order they are written — one drawn stretch
+    /// each, attached to the activity by its own two ends (AD-27). Only a GPX has segments: any
+    /// other format, and a GPX of one segment, is one part whatever this says.
+    /// </summary>
+    Separate
+}
+
+/// <summary>
 /// What the caller knows about how much of the route the Еталонний трек covers (AD-27). The
 /// detection is good enough to act on and not good enough to act on unasked, so the service states
 /// what it found and the caller states what it knows — and <see cref="Detect"/> is this enum's zero

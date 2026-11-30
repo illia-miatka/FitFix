@@ -139,15 +139,41 @@ public static class RepairPipeline
         return Repair(original, track, options, trackLengthMode, trackCoverage);
     }
 
+    /// <summary>
+    /// Repairs with the sport's own thresholds, both modes stated, and a GPX track's segments kept
+    /// apart as the stretches of a fragment when the caller says so (Story 7.2) — how the API reaches
+    /// several drawn stretches in one repair. An explicit overload, for the reason the others are.
+    /// </summary>
+    public static RepairResult Repair(
+        Stream original,
+        Stream track,
+        TrackLengthMode trackLengthMode,
+        TrackCoverageMode trackCoverage,
+        TrackSegmentsMode trackSegments)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentNullException.ThrowIfNull(track);
+
+        var activity = FitActivityReader.Read(original);
+        return Finish(
+            activity,
+            track,
+            AlignmentOptions.ForSport(activity.Sport),
+            trackLengthMode,
+            trackCoverage,
+            trackSegments);
+    }
+
     private static RepairResult Finish(
         OriginalActivity activity,
         Stream track,
         AlignmentOptions options,
         TrackLengthMode trackLengthMode,
-        TrackCoverageMode trackCoverage) =>
+        TrackCoverageMode trackCoverage,
+        TrackSegmentsMode trackSegments = TrackSegmentsMode.Joined) =>
         RepairService.Repair(
             activity,
-            TrackReader.ReadReferenceTrack(track, options),
+            TrackReader.ReadReferenceTrack(track, options, trackSegments, out _),
             options,
             trackLengthMode,
             trackCoverage);

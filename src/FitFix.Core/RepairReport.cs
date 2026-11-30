@@ -93,17 +93,12 @@ public sealed record RepairReport
     public required IReadOnlyList<TrustZone> Zones { get; init; }
 
     /// <summary>
-    /// The stretch a fragment of the route redrew, or <c>null</c> when the track covered the whole
-    /// activity and nothing was redrawn from a piece of it (AD-27). Present in both coverage modes
+    /// Every stretch a fragment of the route redrew, in the order they are run: one for a fragment of
+    /// one stretch, several for one drawn as several (AD-27, Story 7.1), none when the track covered
+    /// the whole activity and nothing was redrawn from a piece of it. Present in both coverage modes
     /// that use a fragment: confirming one changes who was asked, not what was done, so a shell
-    /// showing a confirmed repair can still say which seconds came from the drawing.
-    /// </summary>
-    public required RedrawnSpan? RedrawnSpan { get; init; }
-
-    /// <summary>
-    /// Every stretch a fragment redrew, in the order they are run (Story 7.1): one for a fragment of
-    /// one stretch, several for one drawn as several, none for a whole track. <see cref="RedrawnSpan"/>
-    /// is the first of them and goes when the contract reads this list (Story 7.2).
+    /// showing a confirmed repair can still say which seconds came from the drawing. The one list
+    /// both shells read (AD-16): there is no separate "the" span beside it.
     /// </summary>
     public IReadOnlyList<RedrawnSpan> RedrawnSpans { get; init; } = [];
 

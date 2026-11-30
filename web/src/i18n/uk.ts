@@ -83,6 +83,8 @@ export const codeTexts = {
     'Невідомий режим довжини треку. Онови сторінку й спробуй ще раз.',
   TRACK_COVERAGE_MODE_INVALID:
     'Невідомий режим покриття треку. Онови сторінку й спробуй ще раз.',
+  TRACK_SEGMENTS_MODE_INVALID:
+    'Невідомий режим читання сегментів треку. Онови сторінку й спробуй ще раз.',
 } as const;
 
 /** A code the interface can look up — the keys of {@link codeTexts}, nothing wider. */

@@ -74,5 +74,6 @@ describe('the gated code', () => {
 
     expect(registry).toContain('"TRACK_IS_A_FRAGMENT"');
     expect(registry).toContain('"TRACK_COVERAGE_MODE_INVALID"');
+    expect(registry).toContain('"TRACK_SEGMENTS_MODE_INVALID"');
   });
 });

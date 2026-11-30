@@ -155,8 +155,11 @@ export interface RepairReport {
   readonly after: RepairedSummary;
   readonly track: TrackLengths;
   readonly zones: readonly TrustZone[];
-  /** The stretch a fragment redrew, or null when the whole route was used (AD-27). */
-  readonly redrawn: RedrawnSpan | null;
+  /**
+   * Every stretch a fragment redrew, in the order they are run, empty when the whole route was used
+   * (AD-27). Absent from an older service, which a client reads as empty.
+   */
+  readonly redrawnSpans?: readonly RedrawnSpan[];
   /**
    * How far the activity's first position lay from the nearest point of the track, in metres, when
    * `TRACK_FAR_FROM_ORIGINAL` is among the warnings. Null otherwise; absent from an older service,
@@ -234,7 +237,11 @@ export async function repair(
   // The file is what the whole screen stands on, so its presence is what makes the cast below
   // true rather than hopeful. The rest of the body is the server's hand-written record, which
   // its own contract test pins (`ContractShapeTests`).
-  if (typeof payload.fitBase64 !== 'string' || !isObject(payload.before) || !isObject(payload.after))
+  if (
+    typeof payload.fitBase64 !== 'string' ||
+    !isObject(payload.before) ||
+    !isObject(payload.after)
+  )
     return { status: 'unreachable' };
 
   return { status: 'repaired', report: payload as unknown as RepairReport };

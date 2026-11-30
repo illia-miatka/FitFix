@@ -194,7 +194,7 @@ static void PrintReport(RepairResult result, string output)
     // Which stretch came from a fragment of the route, in the report's own numbers (AD-16, AD-27).
     // Said whenever one was used, confirmed or not: the athlete has to be able to see which minutes
     // of their run were drawn rather than measured.
-    if (report.RedrawnSpan is { } redrawn)
+    foreach (var redrawn in report.RedrawnSpans)
         Console.WriteLine($"Перемальовано:     {Span(redrawn)}");
 
     // Deleted positions are never passed over in silence (AD-25); the coordinates themselves
@@ -246,8 +246,9 @@ static string BlockingWarningText(string code, RepairReport report) => code swit
             : "жодна точка Оригіналу не збіглася з треком — можливо, це маршрут іншої активності.",
     // The stretch, and the way to say "yes, that one" — the exit code alone cannot tell a fragment
     // the athlete meant from a file they grabbed by mistake (AD-27).
-    DiagnosticCodes.TrackIsAFragment when report.RedrawnSpan is { } span =>
-        $"трек покриває лише частину маршруту, тож перемальовано ділянку {Span(span)}."
+    DiagnosticCodes.TrackIsAFragment when report.RedrawnSpans.Count > 0 =>
+        $"трек покриває лише частину маршруту, тож перемальовано {(report.RedrawnSpans.Count == 1 ? "ділянку" : "ділянки")} "
+            + string.Join("; ", report.RedrawnSpans.Select(Span)) + "."
             + Environment.NewLine
             + "Решта тренування лишилася такою, якою її записав годинник. Якщо це саме та "
             + "ділянка, повторіть команду з --trust-fragment.",

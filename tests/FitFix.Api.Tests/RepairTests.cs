@@ -592,9 +592,8 @@ public class RepairTests : IDisposable
         Assert.Equal(SeverityName.Blocking, warnings[DiagnosticCodes.TrackIsAFragment]);
 
         // The stretch as base quantities, every one of them the core's own (AD-14, AD-16).
-        Assert.True(expected.RedrawnSpan is not null, "the core named no redrawn stretch");
-        var span = expected.RedrawnSpan!.Value;
-        var redrawn = body.GetProperty("redrawn");
+        var span = Assert.Single(expected.RedrawnSpans);
+        var redrawn = Assert.Single(body.GetProperty("redrawnSpans").EnumerateArray());
         Assert.Equal(span.FromSeconds, redrawn.GetProperty("fromSeconds").GetDouble(), 0.001);
         Assert.Equal(span.ToSeconds, redrawn.GetProperty("toSeconds").GetDouble(), 0.001);
         Assert.Equal(span.DistanceMeters, redrawn.GetProperty("distanceMeters").GetDouble(), 0.001);
@@ -638,8 +637,8 @@ public class RepairTests : IDisposable
         Assert.Equal(question.GetProperty("fitBase64").GetString(), answer.GetProperty("fitBase64").GetString());
         // The stretch is stated in both: confirming changes who was asked, not what was done.
         Assert.Equal(
-            question.GetProperty("redrawn").GetProperty("fromSeconds").GetDouble(),
-            answer.GetProperty("redrawn").GetProperty("fromSeconds").GetDouble(),
+            question.GetProperty("redrawnSpans")[0].GetProperty("fromSeconds").GetDouble(),
+            answer.GetProperty("redrawnSpans")[0].GetProperty("fromSeconds").GetDouble(),
             0.001);
 
         // And the mode named explicitly is the mode a request inherits when it names none.
@@ -656,11 +655,11 @@ public class RepairTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain(DiagnosticCodes.TrackIsAFragment, Warnings(body).Keys);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("redrawn").ValueKind);
+        Assert.Empty(body.GetProperty("redrawnSpans").EnumerateArray());
     }
 
     [Fact]
-    public async Task A_whole_track_states_a_null_stretch_rather_than_leaving_the_member_out()
+    public async Task A_whole_track_states_no_stretch_rather_than_leaving_the_member_out()
     {
         var run = SyntheticRun.Create();
         var (original, track) = Files(run);
@@ -670,7 +669,7 @@ public class RepairTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain(DiagnosticCodes.TrackIsAFragment, Warnings(body).Keys);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("redrawn").ValueKind);
+        Assert.Empty(body.GetProperty("redrawnSpans").EnumerateArray());
     }
 
     [Theory]
@@ -804,7 +803,7 @@ public class RepairTests : IDisposable
             $"Repaired an activity: running, {run.Original.Records.Count} records, "
             + $"{expected.ElapsedSeconds:F0} s, {expected.AnchorCount} anchors, "
             + $"{expected.LapCount} laps, {TrackLengthMode.Full} track length, "
-            + $"{TrackCoverageMode.Detect} coverage, "
+            + $"{TrackCoverageMode.Detect} coverage, {TrackSegmentsMode.Joined} segments, "
             + $"{expected.DiscardedPositionCount} positions discarded, "
             + $"codes {string.Join(' ', expected.Warnings)}.",
             text,
@@ -825,6 +824,171 @@ public class RepairTests : IDisposable
             SyntheticRun.StartLatitude.ToString("F4", CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
         Assert.DoesNotContain(
             SyntheticRun.StartLongitude.ToString("F4", CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
+    }
+
+    // --- Story 7.2: several drawn stretches in one request.
+
+    /// <summary>A GPX with one <c>trkseg</c> per list of points, in the order given.</summary>
+    private static byte[] GpxOfSegments(params IReadOnlyList<TrackPoint>[] segments)
+    {
+        var text = new System.Text.StringBuilder();
+        text.AppendLine("""<?xml version="1.0" encoding="UTF-8"?>""");
+        text.AppendLine("""<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk>""");
+        foreach (var segment in segments)
+        {
+            text.AppendLine("<trkseg>");
+            foreach (var point in segment)
+            {
+                text.AppendLine(string.Format(
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    """<trkpt lat="{0:F7}" lon="{1:F7}"></trkpt>""",
+                    point.Position.Latitude,
+                    point.Position.Longitude));
+            }
+
+            text.AppendLine("</trkseg>");
+        }
+
+        text.AppendLine("</trk></gpx>");
+        return System.Text.Encoding.UTF8.GetBytes(text.ToString());
+    }
+
+    private static SyntheticRun TwoDropouts() =>
+        SyntheticRun.Create(withGpsFailure: false)
+            .WithoutFixesBetween(500, 700)
+            .WithoutFixesBetween(1_200, 1_400);
+
+    private Task<HttpResponseMessage> RepairSegmentsAsync(byte[] original, byte[] track, params string[] segments)
+    {
+        var content = Upload(original, track);
+        foreach (var mode in segments)
+            content.Add(new StringContent(mode), RepairEndpoint.TrackSegmentsField);
+
+        return Host.Client.PostAsync(RepairEndpoint.Route, content);
+    }
+
+    [Fact]
+    public async Task Separate_segments_of_a_gpx_are_the_stretches_of_one_fragment()
+    {
+        var run = TwoDropouts();
+        var original = SyntheticFitBuilder.WriteActivity(run.Original);
+        var parts = run.TrackPartPoints((1_500, 2_100), (3_600, 4_200));
+
+        using var response = await RepairSegmentsAsync(original, GpxOfSegments(parts[0], parts[1]), TrackSegmentsModes.Separate);
+        var body = await ReadJsonAsync(response);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var spans = body.GetProperty("redrawnSpans").EnumerateArray().ToArray();
+        Assert.Equal(2, spans.Length);
+        Assert.True(spans[0].GetProperty("toSeconds").GetDouble() <= spans[1].GetProperty("fromSeconds").GetDouble());
+        Assert.Equal(5, body.GetProperty("zones").GetArrayLength());
+
+        // The spans are the estimated zones of the same answer, in order.
+        var estimated = body.GetProperty("zones").EnumerateArray()
+            .Where(zone => zone.GetProperty("kind").GetString() == ZoneKindName.Estimated)
+            .ToArray();
+        for (var k = 0; k < 2; k++)
+        {
+            Assert.Equal(estimated[k].GetProperty("fromSeconds").GetDouble(), spans[k].GetProperty("fromSeconds").GetDouble(), 0.001);
+            Assert.Equal(estimated[k].GetProperty("toSeconds").GetDouble(), spans[k].GetProperty("toSeconds").GetDouble(), 0.001);
+        }
+
+        // Asked, not assumed: several drawn stretches are a fragment the athlete confirms.
+        Assert.Contains(DiagnosticCodes.TrackIsAFragment, Warnings(body).Keys);
+    }
+
+    [Fact]
+    public async Task The_segments_mode_a_request_stated_is_the_one_the_log_names_and_no_coordinate_is_logged()
+    {
+        var run = TwoDropouts();
+        var original = SyntheticFitBuilder.WriteActivity(run.Original);
+        var parts = run.TrackPartPoints((1_500, 2_100), (3_600, 4_200));
+
+        using var response = await RepairSegmentsAsync(original, GpxOfSegments(parts[0], parts[1]), TrackSegmentsModes.Separate);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var text = Host.Logs.Text;
+        Assert.Contains($"{TrackSegmentsMode.Separate} segments", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            SyntheticRun.StartLatitude.ToString("F4", System.Globalization.CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Without_the_field_the_segments_of_a_gpx_are_one_line_as_they_always_were()
+    {
+        var run = TwoDropouts();
+        var original = SyntheticFitBuilder.WriteActivity(run.Original);
+        var parts = run.TrackPartPoints((1_500, 2_100), (3_600, 4_200));
+
+        using var twoSegments = await RepairSegmentsAsync(original, GpxOfSegments(parts[0], parts[1]));
+        using var oneSegment = await RepairSegmentsAsync(original, GpxOfSegments([.. parts[0], .. parts[1]]));
+        var two = await ReadJsonAsync(twoSegments);
+        var one = await ReadJsonAsync(oneSegment);
+
+        Assert.Equal(HttpStatusCode.OK, twoSegments.StatusCode);
+        Assert.Equal(one.GetProperty("zones").ToString(), two.GetProperty("zones").ToString());
+        Assert.Equal(one.GetProperty("redrawnSpans").ToString(), two.GetProperty("redrawnSpans").ToString());
+        Assert.Equal(
+            one.GetProperty("after").GetProperty("distanceMeters").GetDouble(),
+            two.GetProperty("after").GetProperty("distanceMeters").GetDouble());
+    }
+
+    [Fact]
+    public async Task Separate_makes_no_difference_to_a_gpx_of_one_segment_or_to_any_other_format()
+    {
+        var run = TwoDropouts();
+        var original = SyntheticFitBuilder.WriteActivity(run.Original);
+        var part = run.TrackPartPoints((1_500, 2_100))[0];
+        var fit = SyntheticFitBuilder.WriteTrack(part, SyntheticRun.StartTime);
+
+        foreach (var track in new[] { GpxOfSegments(part), fit })
+        {
+            using var joined = await RepairSegmentsAsync(original, track);
+            using var separate = await RepairSegmentsAsync(original, track, TrackSegmentsModes.Separate);
+
+            Assert.Equal(
+                (await ReadJsonAsync(joined)).GetProperty("redrawnSpans").ToString(),
+                (await ReadJsonAsync(separate)).GetProperty("redrawnSpans").ToString());
+        }
+    }
+
+    [Fact]
+    public async Task A_segment_of_one_point_is_refused_rather_than_dropped()
+    {
+        var run = TwoDropouts();
+        var original = SyntheticFitBuilder.WriteActivity(run.Original);
+        var parts = run.TrackPartPoints((1_500, 2_100));
+
+        using var response = await RepairSegmentsAsync(
+            original, GpxOfSegments(parts[0], [parts[0][0]]), TrackSegmentsModes.Separate);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(DiagnosticCodes.TrackTooFewPoints, await ReadCodeAsync(response));
+    }
+
+    [Theory]
+    [InlineData("bogus")]
+    [InlineData("Separate")]
+    [InlineData(" separate")]
+    public async Task An_unknown_segments_mode_is_refused_not_guessed(string mode)
+    {
+        var (original, track) = Files(SyntheticRun.Create());
+
+        using var response = await RepairSegmentsAsync(original, track, mode);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(DiagnosticCodes.TrackSegmentsModeInvalid, await ReadCodeAsync(response));
+    }
+
+    [Fact]
+    public async Task Two_segments_modes_state_no_mode_at_all()
+    {
+        var (original, track) = Files(SyntheticRun.Create());
+
+        using var response = await RepairSegmentsAsync(original, track, TrackSegmentsModes.Joined, TrackSegmentsModes.Separate);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(DiagnosticCodes.TrackSegmentsModeInvalid, await ReadCodeAsync(response));
     }
 
     /// <summary>

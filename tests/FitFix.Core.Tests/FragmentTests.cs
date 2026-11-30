@@ -287,8 +287,7 @@ public class FragmentTests
 
         // And the question names the stretch it is about: the seconds of the redrawn zone and the
         // metres the fragment drew across it (AD-16, AD-27).
-        Assert.True(result.Report.RedrawnSpan is not null, "the report names no redrawn stretch");
-        var span = result.Report.RedrawnSpan!.Value;
+        var span = Assert.Single(result.Report.RedrawnSpans);
         var redrawn = Assert.Single(result.Report.Zones, zone => zone.Kind == ZoneKind.Estimated);
         Assert.Equal(redrawn.FromSeconds, span.FromSeconds, 0.001);
         Assert.Equal(redrawn.ToSeconds, span.ToSeconds, 0.001);
@@ -327,7 +326,7 @@ public class FragmentTests
 
         // The same repair, record for record: confirming answers the question the service asked
         // rather than changing what it did.
-        Assert.Equal(asked.Report.RedrawnSpan, confirmed.Report.RedrawnSpan);
+        Assert.Equal(asked.Report.RedrawnSpans, confirmed.Report.RedrawnSpans);
         Assert.Equal(asked.Report.RepairedDistanceMeters, confirmed.Report.RepairedDistanceMeters, 1e-9);
         Assert.Equal(asked.Report.Zones, confirmed.Report.Zones);
         for (var index = 0; index < asked.Records.Count; index++)
@@ -380,7 +379,7 @@ public class FragmentTests
 
         Assert.Contains(DiagnosticCodes.TrackIsAFragment, detected.Report.Warnings);
         Assert.DoesNotContain(DiagnosticCodes.TrackIsAFragment, asTheRoute.Report.Warnings);
-        Assert.Null(asTheRoute.Report.RedrawnSpan);
+        Assert.Empty(asTheRoute.Report.RedrawnSpans);
 
         // Which is the other mechanism and not merely a silenced warning: a whole track opens on
         // its own first metre and closes on its last.
@@ -412,7 +411,7 @@ public class FragmentTests
             coverage);
 
         Assert.DoesNotContain(DiagnosticCodes.TrackIsAFragment, result.Report.Warnings);
-        Assert.Null(result.Report.RedrawnSpan);
+        Assert.Empty(result.Report.RedrawnSpans);
         Assert.Equal(AlignmentOptionsTests.ExpectedRepairedDistance, result.Report.RepairedDistanceMeters, 0.01);
     }
 
@@ -440,7 +439,7 @@ public class FragmentTests
 
         Assert.Contains(DiagnosticCodes.TrackIsAFragment, asked.Report.Warnings);
         Assert.DoesNotContain(DiagnosticCodes.TrackIsAFragment, confirmed.Report.Warnings);
-        Assert.Equal(asked.Report.RedrawnSpan, confirmed.Report.RedrawnSpan);
+        Assert.Equal(asked.Report.RedrawnSpans, confirmed.Report.RedrawnSpans);
         Assert.Equal(asked.Report.RepairedDistanceMeters, confirmed.Report.RepairedDistanceMeters, 1e-9);
     }
 

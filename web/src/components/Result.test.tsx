@@ -358,6 +358,21 @@ describe('the fragment gate', () => {
     expect(metric(uk.result.distance)).toBeInTheDocument();
   });
 
+  it('names the first of several redrawn stretches until the card lists them all', () => {
+    show(
+      aReport({
+        ...aFragment,
+        redrawnSpans: [
+          { fromSeconds: 1612, toSeconds: 1976, distanceMeters: 1234 },
+          { fromSeconds: 3000, toSeconds: 3300, distanceMeters: 800 },
+        ],
+      }),
+    );
+
+    expect(screen.getByText('26:52–32:56')).toBeInTheDocument();
+    expect(screen.queryByText('50:00–55:00')).not.toBeInTheDocument();
+  });
+
   it('repeats the repair when the stretch is confirmed', async () => {
     const confirm = vi.fn(async () => ({ ok: true }));
     show(aReport(aFragment), () => {}, confirm);
@@ -491,9 +506,9 @@ describe('a result made from a fragment', () => {
   });
 
   it('reads an answer from a service that has no such field as a whole route', () => {
-    // A server a version behind sends no `redrawn` at all, which means what null means.
+    // A server a version behind sends no `redrawnSpans` at all, which means what an empty list means.
     const older = Object.fromEntries(
-      Object.entries(aReport()).filter(([field]) => field !== 'redrawn'),
+      Object.entries(aReport()).filter(([field]) => field !== 'redrawnSpans'),
     );
     show(older as unknown as RepairReport);
 

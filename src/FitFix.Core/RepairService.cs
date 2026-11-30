@@ -255,14 +255,8 @@ public static class RepairService
             // is what a preview has to draw and what the athlete has to be able to read (FR-8).
             Zones = alignment.Zones,
             // Which seconds a fragment redrew, and the metres it drew there — settled here, once,
-            // for both shells (AD-16, AD-27). Null for a whole track: nothing was redrawn from a
+            // for both shells (AD-16, AD-27). Empty for a whole track: nothing was redrawn from a
             // piece of a route, and a zero span would read as a repair that redrew an instant.
-            RedrawnSpan = fragment is null
-                ? null
-                : new RedrawnSpan(
-                    fragment.Spans[0].FromSeconds,
-                    fragment.Spans[0].ToSeconds,
-                    track.Parts[0].Length),
             RedrawnSpans = fragment is null
                 ? []
                 : [

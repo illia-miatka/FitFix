@@ -30,9 +30,39 @@ public static class TrackReader
     /// which has to name the format — the inspect endpoint does — still reads the track through
     /// this one composition: a step added here reaches every caller at once (AD-15).
     /// </param>
-    public static ReferenceTrack ReadReferenceTrack(Stream stream, AlignmentOptions options, out TrackFormat format)
+    public static ReferenceTrack ReadReferenceTrack(Stream stream, AlignmentOptions options, out TrackFormat format) =>
+        ReadReferenceTrack(stream, options, TrackSegmentsMode.Joined, out format);
+
+    /// <summary>
+    /// Reads the track, keeping a GPX's segments apart as parts when the caller says so (Story 7.2).
+    /// An explicit overload and not an optional argument: the mode decides what a file means, so an
+    /// omitted argument must not be able to change it (AD-10).
+    /// </summary>
+    public static ReferenceTrack ReadReferenceTrack(
+        Stream stream,
+        AlignmentOptions options,
+        TrackSegmentsMode segments,
+        out TrackFormat format)
     {
         ArgumentNullException.ThrowIfNull(options);
+
+        if (segments == TrackSegmentsMode.Separate)
+        {
+            ArgumentNullException.ThrowIfNull(stream);
+            var seekable = EnsureSeekable(stream);
+            format = DetectFormat(seekable);
+            seekable.Position = 0;
+
+            if (format == TrackFormat.Gpx)
+            {
+                var parts = GpxTrackReader.ReadSegments(seekable);
+                if (parts.Count > 1)
+                    return ReferenceTrack.FromParts(parts, options);
+            }
+
+            seekable.Position = 0;
+            return ReferenceTrack.FromPoints(ReadPoints(seekable, out format), options);
+        }
 
         var points = ReadPoints(stream, out format);
         return ReferenceTrack.FromPoints(points, options);

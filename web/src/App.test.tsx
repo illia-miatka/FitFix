@@ -700,7 +700,7 @@ describe('deciding about a long track (Story 3.5)', () => {
     // whichever answer comes second: nothing is stored, so each repeat restates the other.
     const both = aReport({
       ...trimmed,
-      redrawn: aFragment.redrawn,
+      redrawnSpans: aFragment.redrawnSpans,
       warnings: [...trimmed.warnings, ...aFragment.warnings],
     });
     const fetched = serviceDescribesEverything(() => answers(both));

@@ -138,7 +138,7 @@ public class ContractShapeTests
                 LapCount: 1),
             Track: new TrackLengthsResponse(LengthMeters: 6537.2, UsedLengthMeters: 6537.2),
             Zones: [new TrustZoneResponse(ZoneKindName.Measured, 0, 1300)],
-            Redrawn: new RedrawnSpanResponse(FromSeconds: 1612, ToSeconds: 1976, DistanceMeters: 1234),
+            RedrawnSpans: [new RedrawnSpanResponse(FromSeconds: 1612, ToSeconds: 1976, DistanceMeters: 1234)],
             StartToTrackMeters: 1340,
             Series: new RepairSeriesResponse(
                 SecondsFromStart: [0, 1],
@@ -164,14 +164,14 @@ public class ContractShapeTests
         var root = document.RootElement;
 
         Assert.Equal(
-            ["after", "before", "fitBase64", "redrawn", "series", "startToTrackMeters", "track", "warnings", "zones"],
+            ["after", "before", "fitBase64", "redrawnSpans", "series", "startToTrackMeters", "track", "warnings", "zones"],
             root.EnumerateObject().Select(member => member.Name).Order());
 
         // The redrawn stretch is three base quantities and no sentence (AD-14, AD-27).
         Assert.Equal(
             ["distanceMeters", "fromSeconds", "toSeconds"],
-            root.GetProperty("redrawn").EnumerateObject().Select(member => member.Name).Order());
-        Assert.Equal(1612, root.GetProperty("redrawn").GetProperty("fromSeconds").GetDouble());
+            root.GetProperty("redrawnSpans")[0].EnumerateObject().Select(member => member.Name).Order());
+        Assert.Equal(1612, root.GetProperty("redrawnSpans")[0].GetProperty("fromSeconds").GetDouble());
 
         Assert.Equal(
             ["discardedPositionCount", "recordCount", "recordedDistanceMeters", "sport", "startedAt"],
@@ -220,14 +220,14 @@ public class ContractShapeTests
         Assert.Equal("info", warning.GetProperty("severity").GetString());
         Assert.True(DiagnosticCodes.IsDeclared(warning.GetProperty("code").GetString()));
 
-        // A whole track redrew no stretch, and the member is still there, stated as null: a client
-        // that reads `redrawn` has to be able to tell "nothing was redrawn" from an older server
-        // (AD-5's rule for a series, and the same claim about a value).
-        using var whole = JsonDocument.Parse(JsonSerializer.Serialize(repair with { Redrawn = null }, Web));
+        // A whole track redrew no stretch, and the member is still there, stated as an empty list: a
+        // client that reads `redrawnSpans` has to be able to tell "nothing was redrawn" from an older
+        // server (AD-5's rule for a series, and the same claim about a value).
+        using var whole = JsonDocument.Parse(JsonSerializer.Serialize(repair with { RedrawnSpans = [] }, Web));
         Assert.Equal(
-            ["after", "before", "fitBase64", "redrawn", "series", "startToTrackMeters", "track", "warnings", "zones"],
+            ["after", "before", "fitBase64", "redrawnSpans", "series", "startToTrackMeters", "track", "warnings", "zones"],
             whole.RootElement.EnumerateObject().Select(member => member.Name).Order());
-        Assert.Equal(JsonValueKind.Null, whole.RootElement.GetProperty("redrawn").ValueKind);
+        Assert.Empty(whole.RootElement.GetProperty("redrawnSpans").EnumerateArray());
 
         // Metres of a measurement, no sentence; null when nothing was far (AD-14).
         Assert.Equal(1340, root.GetProperty("startToTrackMeters").GetDouble());

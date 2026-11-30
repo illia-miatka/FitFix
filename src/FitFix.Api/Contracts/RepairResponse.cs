@@ -49,6 +49,25 @@ public static class TrackCoverageModes
 }
 
 /// <summary>
+/// Whether a GPX track's segments are read apart (Story 7.2). Tokens of the protocol, matched
+/// exactly like the other modes: a value nobody understood is refused. An absent mode is
+/// <see cref="Joined"/> — a whole route exported from a watch has a segment for every pause, and
+/// reading those apart would turn it into a fragment.
+/// </summary>
+public static class TrackSegmentsModes
+{
+    /// <summary>Every point of the file is one line, however its segments fall.</summary>
+    public const string Joined = "joined";
+
+    /// <summary>
+    /// Each segment of a GPX is one stretch of a fragment, in the order written — what the web app
+    /// sends for the stretches the athlete drew. Any other format, and a GPX of one segment, is one
+    /// part whatever this says.
+    /// </summary>
+    public const string Separate = "separate";
+}
+
+/// <summary>
 /// The answer to <c>POST /api/repair</c>: everything the result screen and the later preview need
 /// about one repair — the summaries before and after, the two track lengths, the trust zones, the
 /// per-record series, the warnings with their severities and the repaired file itself. Nothing is
@@ -69,9 +88,10 @@ public static class TrackCoverageModes
 /// Which stretches of the activity the position was measured over and which were interpolated, in
 /// time order, tiling the elapsed time exactly once (FR-4, FR-8).
 /// </param>
-/// <param name="Redrawn">
-/// The stretch a fragment of the route redrew, or null when the track covered the whole activity
-/// (AD-27).
+/// <param name="RedrawnSpans">
+/// Every stretch a fragment of the route redrew, in the order they are run, or empty when the track
+/// covered the whole activity (AD-27, Story 7.2). A list even for one stretch, so a client reads a
+/// fragment of one and of several the same way.
 /// </param>
 /// <param name="StartToTrackMeters">
 /// How far the activity's first position lay from the nearest point of the reference track, m,
@@ -92,7 +112,7 @@ public sealed record RepairResponse(
     RepairedSummaryResponse After,
     TrackLengthsResponse Track,
     IReadOnlyList<TrustZoneResponse> Zones,
-    RedrawnSpanResponse? Redrawn,
+    IReadOnlyList<RedrawnSpanResponse> RedrawnSpans,
     double? StartToTrackMeters,
     RepairSeriesResponse Series,
     IReadOnlyList<RepairWarningResponse> Warnings,
