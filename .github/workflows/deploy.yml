@@ -105,7 +105,11 @@ jobs:
           # revision can be traced to the code it was built from. The runner is x86-64, so the
           # platform the runbook insists on for a laptop is already what this builds.
           echo "IMAGE=${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${SHA::7}" >> "$GITHUB_ENV"
-          docker build --tag "${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${SHA::7}" .
+          # The same short commit the tag carries, and the day: the page's footer states them (8.1).
+          docker build \
+            --build-arg "APP_VERSION=${SHA::7}" \
+            --build-arg "BUILD_DATE=$(date -u +%F)" \
+            --tag "${REGION}-docker.pkg.dev/${PROJECT_ID}/fitfix/fitfix:${SHA::7}" .
 
       - name: Push it
         run: docker push "${IMAGE}"

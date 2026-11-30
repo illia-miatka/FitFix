@@ -33,12 +33,24 @@ public class ContractShapeTests
     }
 
     [Fact]
-    public void The_health_body_carries_one_member()
+    public void The_health_body_carries_the_status_and_the_build()
+    {
+        using var document = JsonDocument.Parse(JsonSerializer.Serialize(
+            new HealthResponse("ok", "44e3ef3", "2026-11-30"), Web));
+
+        Assert.Equal(["status", "version", "builtOn"], document.RootElement.EnumerateObject().Select(member => member.Name));
+        Assert.Equal("ok", document.RootElement.GetProperty("status").GetString());
+        Assert.Equal("44e3ef3", document.RootElement.GetProperty("version").GetString());
+        Assert.Equal("2026-11-30", document.RootElement.GetProperty("builtOn").GetString());
+    }
+
+    [Fact]
+    public void A_build_that_says_nothing_is_null_and_never_invented()
     {
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(new HealthResponse("ok"), Web));
 
-        Assert.Equal(["status"], document.RootElement.EnumerateObject().Select(member => member.Name));
-        Assert.Equal("ok", document.RootElement.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("version").ValueKind);
+        Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("builtOn").ValueKind);
     }
 
     [Fact]

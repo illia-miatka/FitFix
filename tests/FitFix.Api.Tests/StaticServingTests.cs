@@ -124,7 +124,8 @@ public class StaticServingTests : IDisposable
         using var response = await Host.Client.GetAsync("/health");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("""{"status":"ok"}""", await response.Content.ReadAsStringAsync());
+        // A host with no build arguments states no build: nulls, never a made-up commit (Story 8.1).
+        Assert.Equal("""{"status":"ok","version":null,"builtOn":null}""", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
