@@ -38,7 +38,7 @@ public class SummaryTests
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
 
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         AssertStates(result.Summary.Total, timing.Session, "session");
 
@@ -81,7 +81,7 @@ public class SummaryTests
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
 
         var session = FitMessageInspector
-            .InspectTiming(FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0))
+            .InspectTiming(FitActivityWriter.WriteToArray(result))
             .Session;
 
         var statedPace = session.TimerSeconds!.Value / (session.DistanceMeters!.Value / 1000.0);
@@ -251,7 +251,7 @@ public class SummaryTests
 
         // The file says the same, field for field — including the fields it leaves out.
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
         AssertStates(standing, timing.Laps[1], "the standing lap");
     }
 
@@ -334,7 +334,7 @@ public class SummaryTests
         // And the file carries no `total_ascent` at all, rather than a flat zero the athlete would
         // read as a measurement of flat ground.
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
         Assert.Null(timing.Session.ElevationGainMeters);
         Assert.Null(timing.Session.ElevationLossMeters);
         Assert.All(timing.Laps, lap => Assert.Null(lap.ElevationGainMeters));
@@ -420,7 +420,7 @@ public class SummaryTests
         Assert.NotNull(summary.AverageSpeedMetersPerSecond);
 
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         Assert.Null(timing.Session.AvgHeartRate);
         Assert.Null(timing.Session.MaxHeartRate);
@@ -463,7 +463,7 @@ public class SummaryTests
         // An activity nobody lapped is one lap covering everything (AD-24), so no lap at all is a
         // file with no `lap` message and `num_laps = 0`, which Strava may refuse (AD-19).
         var lapless = Assert.Throws<MalformedArgumentException>(() => FitActivityWriter.WriteToArray(
-            Carrying(result, result.Summary with { Laps = [] }), utcOffsetSeconds: 0));
+            Carrying(result, result.Summary with { Laps = [] })));
 
         Assert.Equal(DiagnosticCodes.SummaryWithoutLaps, lapless.Code);
         Assert.True(DiagnosticCodes.IsDeclared(lapless.Code));
@@ -476,8 +476,7 @@ public class SummaryTests
                 result.Summary with
                 {
                     Laps = [result.Summary.Laps[0] with { LastRecord = result.Records.Count }]
-                }),
-            utcOffsetSeconds: 0));
+                })));
 
         Assert.Equal(DiagnosticCodes.SummarySeriesMismatch, beyond.Code);
         Assert.True(DiagnosticCodes.IsDeclared(beyond.Code));

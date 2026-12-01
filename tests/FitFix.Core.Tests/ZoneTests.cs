@@ -165,7 +165,7 @@ public class ZoneTests
 
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var session = FitMessageInspector
-            .InspectTiming(FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0))
+            .InspectTiming(FitActivityWriter.WriteToArray(result))
             .Session;
 
         Assert.Equal(AlignmentOptionsTests.ExpectedRepairedDistance, result.Report.RepairedDistanceMeters, 0.01);

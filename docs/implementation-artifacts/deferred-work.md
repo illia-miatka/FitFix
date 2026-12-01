@@ -44,7 +44,7 @@ Append-only: add entries, never rewrite existing ones.
   evidence: `RepairPipeline` composes read, align and repair, but the CLI still calls `FitActivityWriter.WriteFile` itself with its own `utcOffsetSeconds = 0`, so the write side keeps exactly the divergence AD-10 closed on the read side: an API passing a real offset writes a different file than the CLI for the same inputs. Deferred to Story 1.10, which derives the offset from the original activity (AD-19) and so removes the caller's choice altogether rather than moving it.
 
 - source_spec: `spec-1-3-thresholds-in-options.md`
-  summary: The CLI writes `local_timestamp` as UTC, so a Kyiv activity is 2–3 hours off, and there is no flag to set the offset.
+  summary: The CLI writes `local_timestamp` as UTC, so a Kyiv activity is 2–3 hours off, and there is no flag to set the offset. **Resolved by Story 1.10 (2026-12-01):** the offset is read from the Original and written back; no shell passes one. Still open: an original that states none (every GPX and TCX, and the "Sauce for Strava" FIT export of the real pair) is written with a zero offset — see the spec.
   evidence: Making `utcOffsetSeconds` required removed the silent default but left the only shipping caller passing zero, and `PrintUsage` says nothing about it. Story 1.10 reads the real offset from the original's `ActivityMesg`; a `--utc-offset` flag is only worth adding if that story does not land first.
 
 - source_spec: `spec-1-3-thresholds-in-options.md`

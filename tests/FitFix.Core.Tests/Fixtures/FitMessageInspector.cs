@@ -177,6 +177,40 @@ public static class FitMessageInspector
         return new Counts(fileId, records, timerEvents, laps, sessions, activities, order);
     }
 
+    /// <summary>
+    /// What a written file states about who recorded it and what local time it was: the three
+    /// <c>file_id</c> fields and the offset of <c>activity.local_timestamp</c> from its
+    /// <c>timestamp</c> (Story 1.10). Read from the bytes with the SDK's own decoder, so the test
+    /// asks the file and not the reader this project wrote.
+    /// </summary>
+    public sealed record Identity(ushort? Manufacturer, ushort? Product, uint? SerialNumber, long? LocalOffsetSeconds);
+
+    public static Identity InspectIdentity(byte[] bytes)
+    {
+        ushort? manufacturer = null, product = null;
+        uint? serial = null;
+        long? offset = null;
+
+        Read(bytes, broadcaster =>
+        {
+            broadcaster.FileIdMesgEvent += (_, e) =>
+            {
+                var mesg = (FileIdMesg)e.mesg;
+                manufacturer = mesg.GetManufacturer();
+                product = mesg.GetProduct();
+                serial = mesg.GetSerialNumber();
+            };
+            broadcaster.ActivityMesgEvent += (_, e) =>
+            {
+                var mesg = (ActivityMesg)e.mesg;
+                if (mesg.GetTimestamp() is { } stamp && mesg.GetLocalTimestamp() is { } local)
+                    offset = (long)local - stamp.GetTimeStamp();
+            };
+        });
+
+        return new Identity(manufacturer, product, serial, offset);
+    }
+
     private static void Read(byte[] bytes, Action<MesgBroadcaster> subscribe, Action<string>? onMessage = null)
     {
         var decoder = new Decode();
