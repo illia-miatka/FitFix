@@ -403,7 +403,7 @@ public class TrackLengthTests
 
         var result = RepairService.Repair(run.Original, run.ReferenceTrack, mode, TrackCoverageMode.Detect);
         var session = FitMessageInspector
-            .InspectTiming(FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0))
+            .InspectTiming(FitActivityWriter.WriteToArray(result))
             .Session;
 
         // One owner for the number (AD-16): the summary settles it, the report carries it and the

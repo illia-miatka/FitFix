@@ -107,9 +107,12 @@ public static class SyntheticFitBuilder
 
         var fileId = new FileIdMesg();
         fileId.SetType(Dynastream.Fit.File.Activity);
-        fileId.SetManufacturer(Manufacturer.Garmin);
-        fileId.SetProduct(3121);
-        fileId.SetSerialNumber(1234u);
+        // The device the activity states, or a Garmin by default, so a fixture can say whose watch it
+        // was and the reader's answer can be compared with it (Story 1.10).
+        var recordedOn = activity.Device ?? new DeviceIdentity((ushort)Manufacturer.Garmin, 3121, 1234u);
+        fileId.SetManufacturer(recordedOn.Manufacturer);
+        fileId.SetProduct(recordedOn.Product);
+        fileId.SetSerialNumber(recordedOn.SerialNumber);
         fileId.SetTimeCreated(new FitDateTime(activity.StartTime));
         encoder.Write(fileId);
 
@@ -184,6 +187,10 @@ public static class SyntheticFitBuilder
 
         var activityMesg = new ActivityMesg();
         activityMesg.SetTimestamp(new FitDateTime(activity.EndTime));
+        // What a watch writes: the local time of the end of the activity, so the offset is the
+        // difference between the two (Story 1.10).
+        activityMesg.SetLocalTimestamp(
+            (uint)(new FitDateTime(activity.EndTime).GetTimeStamp() + activity.UtcOffsetSeconds));
         activityMesg.SetNumSessions(1);
         activityMesg.SetType(Dynastream.Fit.Activity.Manual);
         encoder.Write(activityMesg);

@@ -234,7 +234,7 @@ public class DiagnosticCodesTests
             Sport = result.Sport
         };
 
-        var exception = Assert.Throws<MalformedArgumentException>(() => FitActivityWriter.WriteToArray(single, utcOffsetSeconds: 0));
+        var exception = Assert.Throws<MalformedArgumentException>(() => FitActivityWriter.WriteToArray(single));
 
         Assert.Equal(DiagnosticCodes.ActivityTooFewRecords, exception.Code);
     }

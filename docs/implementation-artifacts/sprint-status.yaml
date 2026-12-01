@@ -22,7 +22,7 @@ development_status:
   1-7-one-place-computes-the-totals: done
   1-8-an-over-long-track-does-not-inflate-the-pace: done
   1-9-zones-become-explicit-intervals: done
-  1-10-the-repaired-file-has-a-stable-structure-and-the-right-local-time: backlog
+  1-10-the-repaired-file-has-a-stable-structure-and-the-right-local-time: done
   1-11-the-cli-shows-the-full-report: backlog
   1-12-the-original-coordinates-stay-where-they-are-right: done
   epic-1-retrospective: optional

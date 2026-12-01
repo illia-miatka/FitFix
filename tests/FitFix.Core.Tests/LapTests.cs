@@ -121,7 +121,7 @@ public class LapTests
         Assert.Equal(3, result.CleanedOriginal.Laps.Count);
         Assert.Equal(3, result.Report.LapCount);
         Assert.Equal(3, FitMessageInspector
-            .Inspect(FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0))
+            .Inspect(FitActivityWriter.WriteToArray(result))
             .LapCount);
     }
 
@@ -359,7 +359,7 @@ public class LapTests
     {
         var run = SyntheticRun.Create().WithLapsEndingAt(FirstLapEnd, SecondLapEnd);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
-        var bytes = FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0);
+        var bytes = FitActivityWriter.WriteToArray(result);
 
         var counts = FitMessageInspector.Inspect(bytes);
         var timing = FitMessageInspector.InspectTiming(bytes);
@@ -396,7 +396,7 @@ public class LapTests
         var run = SyntheticRun.Create().WithLapsEndingAt(FirstLapEnd, SecondLapEnd);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         var distances = result.Records.Select(r => r.Distance).ToArray();
         var expected = new[]
@@ -429,7 +429,7 @@ public class LapTests
         var run = SyntheticRun.Create().WithLapsEndingAt(FirstLapEnd, SecondLapEnd);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         // Within a metre: a file whose lap distances do not add up to its total is worse than one
         // with a single lap, because Strava shows the arithmetic.
@@ -459,7 +459,7 @@ public class LapTests
         var run = SyntheticRun.Create().WithLapsEndingAt(FirstLapEnd, SecondLapEnd);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         // Lap i ends where lap i+1 begins: one record, read at one index, so the map has no jump
         // between laps and no stretch belongs to two of them.
@@ -492,7 +492,7 @@ public class LapTests
 
         var result = RepairService.Repair(activity, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         Assert.Equal(2, timing.Laps.Count);
 
@@ -522,7 +522,7 @@ public class LapTests
             .WithLapsEndingAt(305, 1495);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         Assert.Equal(3, timing.Laps.Count);
         Assert.Equal(
@@ -555,7 +555,7 @@ public class LapTests
             .WithLapsEndingAt(600, 1800);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         Assert.Equal(3, timing.Laps.Count);
 
@@ -590,7 +590,7 @@ public class LapTests
                 SyntheticRun.PauseStartSeconds + SyntheticRun.PauseSeconds);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         var standing = timing.Laps[1];
         Assert.Equal(SyntheticRun.PauseSeconds, standing.ElapsedSeconds!.Value, 0.001);
@@ -614,7 +614,7 @@ public class LapTests
         var run = SyntheticRun.Create().WithLapsEndingAt(FirstLapEnd, SecondLapEnd);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         foreach (var lap in timing.Laps)
             Assert.Equal(
@@ -633,7 +633,7 @@ public class LapTests
             .WithSensorsPerLap();
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         for (var lap = 0; lap < 3; lap++)
         {
@@ -663,7 +663,7 @@ public class LapTests
         var run = SyntheticRun.Create().WithLapsEndingAt(10, 20).WithSensorsPerLap();
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         Assert.Equal(3, timing.Laps.Count);
         for (var lap = 0; lap < 3; lap++)
@@ -679,14 +679,14 @@ public class LapTests
         // past that would reuse indices silently; a declared code is this project's answer to
         // input it cannot honour (AD-18).
         var refused = Assert.Throws<MalformedArgumentException>(
-            () => FitActivityWriter.WriteToArray(WithLapCount(4100), utcOffsetSeconds: 0));
+            () => FitActivityWriter.WriteToArray(WithLapCount(4100)));
 
         Assert.Equal(DiagnosticCodes.ActivityTooManyLaps, refused.Code);
         Assert.True(DiagnosticCodes.IsDeclared(refused.Code));
 
         // A plausible interval session is written without complaint.
         var written = FitMessageInspector.Inspect(
-            FitActivityWriter.WriteToArray(WithLapCount(40), utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(WithLapCount(40)));
         Assert.Equal(40, written.LapCount);
     }
 
@@ -697,7 +697,7 @@ public class LapTests
     {
         var run = SyntheticRun.Create();
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
-        var bytes = FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0);
+        var bytes = FitActivityWriter.WriteToArray(result);
 
         var counts = FitMessageInspector.Inspect(bytes);
         var timing = FitMessageInspector.InspectTiming(bytes);
@@ -731,7 +731,7 @@ public class LapTests
         var run = SyntheticRun.Create().WithLapsEndingAt(FirstLapEnd, SecondLapEnd);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
 
-        var reread = Read(FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+        var reread = Read(FitActivityWriter.WriteToArray(result));
 
         Assert.Equal(3, reread.Laps.Count);
         Assert.Equal(run.Original.LapPartition(), reread.LapPartition());

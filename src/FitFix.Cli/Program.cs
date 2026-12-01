@@ -78,8 +78,7 @@ static int Run(string[] args)
         var result = RepairPipeline.RepairFiles(originalPath, trackPath, trackLengthMode, trackCoverage);
 
         // Story 1.10 takes the offset from the original activity; until then local time is UTC.
-        const int utcOffsetSeconds = 0;
-        FitActivityWriter.WriteFile(output, result, utcOffsetSeconds);
+        FitActivityWriter.WriteFile(output, result);
         PrintReport(result, output);
 
         // AD-22 withholds the result until the user confirms a blocking warning. A command-line

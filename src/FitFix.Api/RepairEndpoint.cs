@@ -52,13 +52,6 @@ public static class RepairEndpoint
     /// <summary>One file per role, and no other arrangement of parts is a repair request.</summary>
     private const int ExpectedFileCount = 2;
 
-    /// <summary>
-    /// The offset the written file states as its local time. Zero until Story 1.10 takes the real
-    /// one from the Original; stated here rather than defaulted in the writer, so no entry point
-    /// can inherit a silent value (AD-10).
-    /// </summary>
-    private const int UtcOffsetSeconds = 0;
-
     public static RouteHandlerBuilder Map(IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -258,7 +251,7 @@ public static class RepairEndpoint
             Warnings: [.. report.Warnings.Select(code => new RepairWarningResponse(
                 Code: code,
                 Severity: SeverityName.Of(DiagnosticCodes.SeverityOf(code))))],
-            FitBase64: Convert.ToBase64String(FitActivityWriter.WriteToArray(result, UtcOffsetSeconds)));
+            FitBase64: Convert.ToBase64String(FitActivityWriter.WriteToArray(result)));
     }
 
     /// <summary>

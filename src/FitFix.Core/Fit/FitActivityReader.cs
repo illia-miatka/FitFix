@@ -11,6 +11,16 @@ namespace FitFix.Core.Fit;
 /// </summary>
 public static class FitActivityReader
 {
+    /// <summary>
+    /// The span of the world's time zones, UTC−12:00 to UTC+14:00, in seconds. An offset outside it
+    /// is a corrupt field, not a place on Earth, and is read as "the file states none". A property of
+    /// the planet and of the format, not of the algorithm, so it is not an alignment threshold (AD-10).
+    /// </summary>
+    private const int MinUtcOffsetSeconds = -12 * 3600;
+
+    /// <inheritdoc cref="MinUtcOffsetSeconds"/>
+    private const int MaxUtcOffsetSeconds = 14 * 3600;
+
     public static OriginalActivity Read(Stream stream)
     {
         ArgumentNullException.ThrowIfNull(stream);
@@ -20,6 +30,8 @@ public static class FitActivityReader
         var laps = new List<LapInterval>();
         var sport = SportKind.Other;
         var speedSensors = new List<System.DateTime>();
+        DeviceIdentity? device = null;
+        var utcOffsetSeconds = 0;
 
         FitDecoder.Decode(stream, broadcaster =>
         {
@@ -43,6 +55,34 @@ public static class FitActivityReader
                     Cadence = mesg.GetCadence(),
                     Temperature = mesg.GetTemperature()
                 });
+            };
+
+            // Who recorded it. The first file_id of an activity file is the file's own: a FIT may
+            // carry more than one, and the maker's value has to be read as stated or not at all —
+            // a field the file leaves out is not zero (Story 1.10).
+            broadcaster.FileIdMesgEvent += (_, e) =>
+            {
+                var mesg = (FileIdMesg)e.mesg;
+                if (device is not null || mesg.GetType() != Dynastream.Fit.File.Activity)
+                    return;
+
+                if (mesg.GetManufacturer() is { } manufacturer
+                    && mesg.GetProduct() is { } product
+                    && mesg.GetSerialNumber() is { } serial)
+                    device = new DeviceIdentity(manufacturer, product, serial);
+            };
+
+            // The offset of local time from UTC: the only thing in the file that says what time of
+            // day the athlete ran at. An offset no time zone has is treated as unstated, not trusted.
+            broadcaster.ActivityMesgEvent += (_, e) =>
+            {
+                var mesg = (ActivityMesg)e.mesg;
+                if (mesg.GetTimestamp() is not { } stamp || mesg.GetLocalTimestamp() is not { } local)
+                    return;
+
+                var offset = (long)local - stamp.GetTimeStamp();
+                if (offset is >= MinUtcOffsetSeconds and <= MaxUtcOffsetSeconds)
+                    utcOffsetSeconds = (int)offset;
             };
 
             broadcaster.SessionMesgEvent += (_, e) =>
@@ -106,6 +146,8 @@ public static class FitActivityReader
         {
             Records = records,
             Sport = sport,
+            UtcOffsetSeconds = utcOffsetSeconds,
+            Device = device,
             Pauses = PausesOf(timerEvents, records[^1].Timestamp),
             // A FIT file may hold more than one session, and a course or a previous workout
             // leaves lap messages of its own. A lap whose end lies outside this activity's

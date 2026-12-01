@@ -122,6 +122,15 @@ public readonly record struct PauseInterval(DateTime Start, DateTime End);
 public readonly record struct LapInterval(DateTime Start, DateTime End);
 
 /// <summary>
+/// Which device recorded the Original, as its <c>file_id</c> states it: the maker, the product and
+/// the serial number, as the raw values of the FIT profile. Carried into the repaired file unchanged,
+/// so Strava shows the activity with the same watch as the one the athlete recorded it on
+/// (Story 1.10, AD-19). Raw numbers rather than the SDK's enums, because a profile a newer watch
+/// writes has values this build has never heard of, and they still have to travel.
+/// </summary>
+public readonly record struct DeviceIdentity(ushort Manufacturer, ushort Product, uint SerialNumber);
+
+/// <summary>
 /// Оригінал — джерело часу й сенсорів. A record, so cleaning copies it with <c>with</c> and
 /// every member comes along by itself — the pauses of Story 1.5 and the laps of Story 1.6
 /// included.
@@ -130,6 +139,23 @@ public sealed record OriginalActivity
 {
     public required IReadOnlyList<ActivityRecord> Records { get; init; }
     public SportKind Sport { get; init; } = SportKind.Other;
+
+    /// <summary>
+    /// The offset of the athlete's local time from UTC, in seconds, as the Original's own
+    /// <c>activity</c> message states it (<c>local_timestamp − timestamp</c>); zero when the file
+    /// states none — a GPX or a TCX carries no such thing. The repaired file's
+    /// <c>local_timestamp</c> is computed from it, so Strava shows the run at the time of day it was
+    /// run and not three hours off (Story 1.10, AD-19). Part of the model, so no shell tells the core
+    /// a time zone and the CLI and the API cannot disagree.
+    /// </summary>
+    public int UtcOffsetSeconds { get; init; }
+
+    /// <summary>
+    /// The device that recorded the Original, or null when the file does not say (a GPX, a TCX, a FIT
+    /// with no <c>file_id</c>). The writer then falls back to a development identity, honestly: the file
+    /// was generated and not recorded.
+    /// </summary>
+    public DeviceIdentity? Device { get; init; }
 
     private readonly IReadOnlyList<PauseInterval> pauses = [];
     private readonly IReadOnlyList<LapInterval> laps = [];

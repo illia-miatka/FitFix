@@ -70,7 +70,7 @@ public class PrivateFixtureTests
             Assert.True(result.Records[i].Distance >= result.Records[i - 1].Distance);
 
         // The file has to read back (SM-2).
-        var bytes = FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0);
+        var bytes = FitActivityWriter.WriteToArray(result);
         using var stream = new MemoryStream(bytes);
         var reread = FitActivityReader.Read(stream);
         Assert.Equal(result.Records.Count, reread.Records.Count);
@@ -116,6 +116,41 @@ public class PrivateFixtureTests
         Assert.Equal(asFit.Report.ElapsedSeconds, asOther.Report.ElapsedSeconds, 1.0);
         if (sameZones)
             Assert.Equal(asFit.Report.Zones.Count, asOther.Report.Zones.Count);
+    }
+
+    /// <summary>
+    /// Story 1.10: a real watch's file states its device and its offset of local time, and the
+    /// repaired file states the same two things back.
+    /// </summary>
+    [Theory]
+    [InlineData("Run_4k_Chabany.fit", "FFF.fit")]
+    [InlineData("Run_5k_Chabany.fit", "Route_6_32km_Kyiv.gpx")]
+    public void A_real_original_hands_its_device_and_its_local_time_to_the_repaired_file(
+        string originalName,
+        string trackName)
+    {
+        var directory = FindPrivateFixtures();
+        var originalPath = Path.Combine(directory, originalName);
+        var trackPath = Path.Combine(directory, trackName);
+        if (!File.Exists(originalPath) || !File.Exists(trackPath))
+            return;
+
+        var original = FitActivityReader.ReadFile(originalPath);
+        var track = TrackReader.ReadReferenceTrackFile(trackPath, AlignmentOptions.ForSport(original.Sport));
+        var repaired = FitActivityWriter.WriteToArray(RepairService.Repair(original, track));
+
+        var identity = FitMessageInspector.InspectIdentity(repaired);
+
+        // Measured on the real 5 km original, 2026-12-01: the "Sauce for Strava" export states
+        // neither a device (its file_id is manufacturer 0, product 0, no serial number) nor an offset
+        // of local time (its activity message has no local_timestamp). So what the repaired file can
+        // hand over is exactly what the original had: nothing, which is the development identity and
+        // a zero offset. A watch's own file does state both, and the synthetic tests cover that.
+        var expected = original.Device ?? new DeviceIdentity((ushort)Dynastream.Fit.Manufacturer.Development, 0, 0x12345678);
+        Assert.Equal(expected.Manufacturer, identity.Manufacturer);
+        Assert.Equal(expected.Product, identity.Product);
+        Assert.Equal(expected.SerialNumber, identity.SerialNumber);
+        Assert.Equal(original.UtcOffsetSeconds, (int)identity.LocalOffsetSeconds!.Value);
     }
 
     /// <summary>

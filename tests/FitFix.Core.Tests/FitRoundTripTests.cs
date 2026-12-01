@@ -31,7 +31,7 @@ public class FitRoundTripTests
         var track = run.ReferenceTrack;
         var result = RepairService.Repair(run.Original, track);
 
-        var bytes = FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0);
+        var bytes = FitActivityWriter.WriteToArray(result);
         using var stream = new MemoryStream(bytes);
         var reread = FitActivityReader.Read(stream);
 
@@ -62,7 +62,7 @@ public class FitRoundTripTests
             ? SyntheticRun.Create().WithLapsEndingAt(300, 1500)
             : SyntheticRun.Create();
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
-        var bytes = FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0);
+        var bytes = FitActivityWriter.WriteToArray(result);
 
         var inspection = FitMessageInspector.Inspect(bytes);
 

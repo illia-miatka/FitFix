@@ -185,7 +185,7 @@ public class PauseTests
         var run = SyntheticRun.CreateWithPause(SyntheticRun.PauseStartSeconds, SyntheticRun.PauseSeconds);
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
 
-        var reread = Read(FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+        var reread = Read(FitActivityWriter.WriteToArray(result));
 
         Assert.Empty(reread.Pauses);
     }
@@ -454,7 +454,7 @@ public class PauseTests
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
 
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         var elapsed = (float)run.Original.ElapsedSeconds;
         var timer = elapsed - SyntheticRun.PauseSeconds;
@@ -495,7 +495,7 @@ public class PauseTests
 
         var result = RepairService.Repair(nonsense, run.ReferenceTrack);
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         var lap = Assert.Single(timing.Laps);
         Assert.Equal(SyntheticRun.DurationSeconds, lap.TimerSeconds!.Value, 0.001);
@@ -522,7 +522,7 @@ public class PauseTests
         var result = RepairService.Repair(run.Original, run.ReferenceTrack);
 
         var timing = FitMessageInspector.InspectTiming(
-            FitActivityWriter.WriteToArray(result, utcOffsetSeconds: 0));
+            FitActivityWriter.WriteToArray(result));
 
         var lap = Assert.Single(timing.Laps);
         Assert.Equal(SyntheticRun.DurationSeconds, lap.TimerSeconds!.Value, 0.001);

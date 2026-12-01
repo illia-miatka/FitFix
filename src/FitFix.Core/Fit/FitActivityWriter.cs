@@ -29,9 +29,10 @@ public static class FitActivityWriter
     private const int MaxLaps = 4096;
 
     /// <summary>
-    /// Writes the repaired activity. <paramref name="utcOffsetSeconds"/> is stated by the caller
-    /// rather than defaulted, so no entry point can inherit a silent zero (AD-10); Story 1.10
-    /// takes the real offset from the original activity.
+    /// Writes the repaired activity. The offset of local time and the device come from the Original
+    /// the result carries (<see cref="OriginalActivity.UtcOffsetSeconds"/>,
+    /// <see cref="OriginalActivity.Device"/>), not from the caller: no shell tells the core a time
+    /// zone, so the CLI and the API write the same bytes from the same inputs (Story 1.10, AD-19).
     /// <para>
     /// <see cref="RepairResult.Summary"/> is taken to describe <see cref="RepairResult.Records"/>:
     /// that is what <see cref="ActivitySummary.Of"/> produces and the one place the two are
@@ -39,7 +40,7 @@ public static class FitActivityWriter
     /// would be the second owner this story exists to remove (AD-16).
     /// </para>
     /// </summary>
-    public static void Write(Stream stream, RepairResult result, int utcOffsetSeconds)
+    public static void Write(Stream stream, RepairResult result)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(result);
@@ -93,7 +94,7 @@ public static class FitActivityWriter
         var encoder = new Encode(ProtocolVersion.V20);
         encoder.Open(stream);
 
-        encoder.Write(BuildFileId(end));
+        encoder.Write(BuildFileId(end, result.CleanedOriginal.Device));
         encoder.Write(BuildTimerEvent(start, EventType.Start));
 
         foreach (var record in records)
@@ -109,33 +110,47 @@ public static class FitActivityWriter
                 lastOfTheActivity: index == laps.Count - 1));
 
         encoder.Write(BuildSession(result, start, end, laps.Count));
-        encoder.Write(BuildActivity(end, (float)summary.Total.MovingSeconds, utcOffsetSeconds));
+        encoder.Write(BuildActivity(end, (float)summary.Total.MovingSeconds, result.CleanedOriginal.UtcOffsetSeconds));
 
         encoder.Close();
     }
 
     /// <inheritdoc cref="Write"/>
-    public static void WriteFile(string path, RepairResult result, int utcOffsetSeconds)
+    public static void WriteFile(string path, RepairResult result)
     {
         using var stream = System.IO.File.Create(path);
-        Write(stream, result, utcOffsetSeconds);
+        Write(stream, result);
     }
 
     /// <inheritdoc cref="Write"/>
-    public static byte[] WriteToArray(RepairResult result, int utcOffsetSeconds)
+    public static byte[] WriteToArray(RepairResult result)
     {
         using var buffer = new MemoryStream();
-        Write(buffer, result, utcOffsetSeconds);
+        Write(buffer, result);
         return buffer.ToArray();
     }
 
-    private static FileIdMesg BuildFileId(FitDateTime created)
+    /// <summary>
+    /// The Original's own device when it stated one, so Strava shows the activity on the watch it
+    /// was recorded on; a development identity when it did not — the file was then generated, and
+    /// says so (Story 1.10, AD-19).
+    /// </summary>
+    private static FileIdMesg BuildFileId(FitDateTime created, DeviceIdentity? device)
     {
         var mesg = new FileIdMesg();
         mesg.SetType(Dynastream.Fit.File.Activity);
-        mesg.SetManufacturer(Manufacturer.Development);
-        mesg.SetProduct(0);
-        mesg.SetSerialNumber(0x12345678);
+        if (device is { } recorded)
+        {
+            mesg.SetManufacturer(recorded.Manufacturer);
+            mesg.SetProduct(recorded.Product);
+            mesg.SetSerialNumber(recorded.SerialNumber);
+        }
+        else
+        {
+            mesg.SetManufacturer(Manufacturer.Development);
+            mesg.SetProduct(0);
+            mesg.SetSerialNumber(0x12345678);
+        }
         mesg.SetTimeCreated(created);
         return mesg;
     }
