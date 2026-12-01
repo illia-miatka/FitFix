@@ -278,6 +278,7 @@ graph LR
 The versions were checked against the npm and NuGet registries and the .NET release channel on 2026-11-19. `global.json` has `rollForward: latestFeature`, so the ".NET SDK" row here is a checked minimum, not a hard pin.
 
 ## Structural Seed
+- **Rule (2026-12-01, islands):** a stretch that moves like a ride in the wrong place passes every neighbour test, so the vote alone seats it as the route (measured: two real cycling originals carried to Lima and back kept dozens of minutes of Lima as trusted positions). Before the vote, `GpsCleaner` splits the series at every step that is impossible in time **and** longer than `IslandJumpMeters` (5 km: below that a watch merely drifts between buildings, and the 5 km original's validated repair opens with such stretches), and keeps the chain of stretches, each reachable from the one before, that carries the most positions. A stretch is discarded only when it lies **between** the first and last kept stretch (the athlete provably came back) and holds more positions than `LeadingAgreementPositions` (smaller bursts stay with the vote). Stretches at either end of the series are left to the vote. The inspection reports the discarded span as a broken stretch like any other (AD-28), so the athlete can draw it (AD-27).
 
 ### Containers and the data flow
 

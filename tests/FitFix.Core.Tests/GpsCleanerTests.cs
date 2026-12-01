@@ -701,4 +701,66 @@ public class GpsCleanerTests
             ? 0
             : positions.Zip(positions.Skip(1), Geo.Distance).Max();
     }
+
+    // --- Islands: a stretch that is a plausible ride in the wrong place (measured 2026-12-01) ---
+    // Two real cycling files left Kyiv for Lima and came back: dozens of minutes of positions that
+    // move like a ride, bounded on both sides by a jump no athlete makes. Every position in them
+    // answers its neighbours, so the vote seated the island as the reference and called it route.
+
+    [Fact]
+    public void A_stretch_in_another_hemisphere_between_two_impossible_jumps_is_discarded()
+    {
+        var run = SyntheticRun.Create().WithSpoofedIsland(600, 300, kilometres: 12_000, bearingDegrees: 225);
+
+        var cleaned = GpsCleaner.Clean(run.Original, SyntheticRun.Options);
+
+        Assert.Equal(300, cleaned.DiscardedPositionCount);
+        for (var index = 600; index < 900; index++)
+            Assert.Null(cleaned.Activity.Records[index].Position);
+        Assert.NotNull(cleaned.Activity.Records[599].Position);
+        Assert.NotNull(cleaned.Activity.Records[900].Position);
+    }
+
+    [Fact]
+    public void The_longer_side_of_a_jump_with_no_return_is_the_route()
+    {
+        // The watch is carried away for the last 200 records and never comes back: the island is
+        // the shorter side, whichever side the file happens to start on.
+        var run = SyntheticRun.Create();
+        var last = run.Original.Records.Count;
+        var spoofed = run.WithSpoofedIsland(last - 200, 200, kilometres: 12_000, bearingDegrees: 225);
+
+        var cleaned = GpsCleaner.Clean(spoofed.Original, SyntheticRun.Options);
+
+        Assert.Equal(200, cleaned.DiscardedPositionCount);
+        Assert.NotNull(cleaned.Activity.Records[last - 201].Position);
+        Assert.Null(cleaned.Activity.Records[last - 1].Position);
+    }
+
+    [Fact]
+    public void A_stretch_at_the_start_is_not_condemned_because_no_route_came_before_it()
+    {
+        // Nothing proves the athlete was elsewhere first: a watch opens with its last known fix as
+        // often as it is carried abroad, and the validated repair of the real 5 km original opens
+        // with stretches that do not join the route. The vote keeps its benefit of the doubt.
+        var run = SyntheticRun.Create().WithSpoofedIsland(0, 120, kilometres: 12_000, bearingDegrees: 225);
+
+        var cleaned = GpsCleaner.Clean(run.Original, SyntheticRun.Options);
+
+        Assert.NotNull(cleaned.Activity.Records[0].Position);
+        Assert.NotNull(cleaned.Activity.Records[60].Position);
+    }
+
+    [Fact]
+    public void A_far_but_possible_ride_is_never_an_island()
+    {
+        // The criterion is impossibility in time, not distance (AD-25): the same stretch moved
+        // only 5 km is still reachable from both sides within the elapsed time, so it is one
+        // chain and survives intact.
+        var run = SyntheticRun.Create().WithSpoofedIsland(600, 300, kilometres: 0.01, bearingDegrees: 225);
+
+        var cleaned = GpsCleaner.Clean(run.Original, SyntheticRun.Options);
+
+        Assert.Equal(0, cleaned.DiscardedPositionCount);
+    }
 }

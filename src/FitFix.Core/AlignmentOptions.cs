@@ -42,6 +42,16 @@ public sealed record AlignmentOptions
     /// </summary>
     public int LeadingAgreementPositions { get; init; } = 3;
 
+    /// <summary>
+    /// How far a jump must be, m, before the stretch it opens may be condemned as an island
+    /// (AD-25). Cleaning separates the series at every step the athlete could not have made, but
+    /// a few hundred metres is what a watch drifts between buildings and the repair is validated on
+    /// such series, so only a jump beyond anything a GPS error can produce divides a series into
+    /// stretches of which one is thrown away. A spoofed ride in another hemisphere is thousands of
+    /// kilometres off; this is the bound below which nothing is judged by position alone.
+    /// </summary>
+    public double IslandJumpMeters { get; init; } = 5000;
+
     /// <summary>Якщо між Якорями пройшло стільки часу, вимагаємо мінімальну швидкість (відсікає завислий GPS).</summary>
     public double LongGapSeconds { get; init; } = 30;
 

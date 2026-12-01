@@ -244,12 +244,30 @@ public class AlignmentOptionsTests
         var withDefaults = GpsCleaner.Clean(activity, SyntheticRun.Options);
         var nearSighted = GpsCleaner.Clean(
             activity,
-            SyntheticRun.Options with { LeadingAgreementPositions = 1 });
+            // Island detection is switched off for this one: it would take the two spikes out
+            // before the vote ever saw them, and the vote is what this test measures.
+            SyntheticRun.Options with { LeadingAgreementPositions = 1, IslandJumpMeters = double.MaxValue });
 
         Assert.Equal(2, withDefaults.DiscardedPositionCount);
         Assert.True(
             nearSighted.DiscardedPositionCount > 2,
             "a single voter cannot see past the spikes, so the standing start goes with them");
+    }
+
+    [Fact]
+    public void How_far_a_jump_must_be_to_open_an_island_is_read_from_the_options()
+    {
+        // 300 records carried 12 000 km away and back: the jumps are the only thing that makes
+        // them an island. Call 12 000 km "no further than GPS error" and the stretch is route.
+        var run = SyntheticRun.Create().WithSpoofedIsland(600, 300, kilometres: 12_000, bearingDegrees: 225);
+
+        var withDefaults = GpsCleaner.Clean(run.Original, SyntheticRun.Options);
+        var tolerant = GpsCleaner.Clean(
+            run.Original,
+            SyntheticRun.Options with { IslandJumpMeters = double.MaxValue });
+
+        Assert.Null(withDefaults.Activity.Records[700].Position);
+        Assert.NotNull(tolerant.Activity.Records[700].Position);
     }
 
     [Fact]
