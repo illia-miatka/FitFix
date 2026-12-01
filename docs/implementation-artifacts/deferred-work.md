@@ -246,3 +246,8 @@ Append-only: add entries, never rewrite existing ones.
 - **evidence:** The platform is set up by commands from the runbook; renaming the repository broke the Workload Identity condition and the fix was a manual `gcloud` session. The budget alert was never created. A Firestore counter (story 8.6, deferred) would add one more hand-made resource.
 - **sketch:** an `infra/` folder with the API enablement, Artifact Registry, the deploying service account and its roles, the Workload Identity pool and provider with the repository condition, the budget alert and the Cloud Run service shell (the image stays the workflow's job). State in a hand-made Cloud Storage bucket; existing resources imported once; `apply` run by Ілля, never by CI. OpenTofu preferred for its licence; the files are the same for Terraform. Nothing is created in the cloud by Claude.
 - **decision needed:** whether to do it, and whether before or after anything that adds infrastructure.
+
+- source_spec: spec-gps-islands.md
+  summary: A reference track that itself jumps across hemispheres is not cleaned, and the CLI says "26 000 km" and exits 0.
+  evidence: 2026-12-01, Ілля's `Afternoon_Ride.gpx` / `Morning_Ride.gpx` are Strava exports of the broken originals and carry the same Lima points. `GpsCleaner` reads originals only; the reference track goes through `ReferenceTrack.FromPoints` as it is, so the warnings (`TRACK_LONGER_THAN_ACTIVITY`, `TRACK_FAR_FROM_ORIGINAL`) are the only sign. Decide: refuse such a track with a code, or clean it with the island pass.
+

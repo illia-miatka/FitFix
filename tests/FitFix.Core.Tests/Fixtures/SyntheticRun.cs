@@ -126,6 +126,44 @@ public sealed class SyntheticRun
     }
 
     /// <summary>
+    /// The same run with <paramref name="records"/> consecutive positions carried
+    /// <paramref name="kilometres"/> away on <paramref name="bearingDegrees"/> <em>without losing
+    /// their shape</em> — the stretch a spoofer draws, a plausible ride in the wrong hemisphere,
+    /// which no look at neighbouring positions can tell from a real one. Records without a
+    /// position are left alone. Only coordinates change.
+    /// </summary>
+    public SyntheticRun WithSpoofedIsland(int firstRecordIndex, int records, double kilometres, double bearingDegrees)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(firstRecordIndex);
+        ArgumentOutOfRangeException.ThrowIfLessThan(records, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(firstRecordIndex + records, Original.Records.Count);
+
+        var shift = FarAway(kilometres, bearingDegrees);
+        var dLatitude = shift.Latitude - StartLatitude;
+        var dLongitude = shift.Longitude - StartLongitude;
+
+        var moved = Original.Records.ToArray();
+        for (var index = firstRecordIndex; index < firstRecordIndex + records; index++)
+        {
+            if (moved[index].Position is null)
+                continue;
+
+            moved[index] = moved[index] with
+            {
+                Latitude = moved[index].Latitude + dLatitude,
+                Longitude = moved[index].Longitude + dLongitude
+            };
+        }
+
+        return new SyntheticRun
+        {
+            TrackPoints = TrackPoints,
+            TrueRouteLength = TrueRouteLength,
+            Original = Original with { Records = moved }
+        };
+    }
+
+    /// <summary>
     /// The same run with every position replaced by somewhere impossible — a watch that never
     /// found a fix and wrote garbage all the way through. Cleaning takes the lot, so the series is
     /// one that had positions and has none left, which is a different file from one that never

@@ -154,6 +154,36 @@ public class PrivateFixtureTests
     }
 
     /// <summary>
+    /// Measured 2026-12-01 on two real cycling originals: a spoofer carried the watch to Lima for
+    /// dozens of minutes and back, and the positions there moved like a ride, so the vote kept them
+    /// as the route (1 070 of 1 338 positions on the afternoon ride were Kyiv, the rest not).
+    /// Nothing outside the Kyiv region may survive cleaning, and what is left is the ride either
+    /// side of the island with one honest gap between.
+    /// </summary>
+    [Theory]
+    [InlineData("Afternoon_Ride.fit")]
+    [InlineData("Morning_Ride.fit")]
+    public void A_real_original_carried_to_another_hemisphere_and_back_keeps_only_the_ride(string name)
+    {
+        var path = Path.Combine(FindPrivateFixtures(), name);
+        if (!File.Exists(path))
+            return;
+
+        var original = FitActivityReader.ReadFile(path);
+        var cleaned = GpsCleaner.Clean(original, AlignmentOptions.ForSport(original.Sport));
+
+        var positions = cleaned.Activity.Records.Where(record => record.Position is not null).ToList();
+        Assert.NotEmpty(positions);
+        // Kyiv and its surroundings, in degrees: a ride from the 2026 files stays inside a box this
+        // size, and Lima is 77° west and 62° south of it.
+        Assert.All(positions, record =>
+        {
+            Assert.InRange(record.Latitude!.Value, 49, 52);
+            Assert.InRange(record.Longitude!.Value, 29, 32);
+        });
+    }
+
+    /// <summary>
     /// Story 6.1: the real 5 km original has positions that keep coming after its GPS broke, so
     /// the positions alone name no break; its own distance, stuck at 4793.9 m from about 1697 s,
     /// is what does — and the break is one froze stretch from there to the end, with no trusted

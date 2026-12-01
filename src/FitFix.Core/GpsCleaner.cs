@@ -54,6 +54,21 @@ public static class GpsCleaner
         List<ActivityRecord>? cleaned = null;
         var discarded = 0;
 
+        // Islands go first, judged on the series as the watch wrote it. The vote below judges every
+        // position against its neighbours, so a stretch that is a plausible ride in the wrong place
+        // answers itself and passes — and, seated as the reference, it would condemn the real
+        // positions on its way back. Only the whole series can say which side of a jump is the
+        // athlete, and doing it first leaves the vote nothing but real spikes to weigh.
+        foreach (var index in IslandIndexes(records, options))
+        {
+            cleaned ??= [.. records];
+            cleaned[index] = cleaned[index] with { Latitude = null, Longitude = null };
+            discarded++;
+        }
+
+        if (cleaned is not null)
+            records = cleaned;
+
         // The position every next one is judged against, how many positions have been thrown away
         // since it was accepted, and therefore whether it still answers for the series at all.
         var reference = -1;
@@ -106,6 +121,102 @@ public static class GpsCleaner
         return cleaned is null
             ? new GpsCleaning(original, 0)
             : new GpsCleaning(original with { Records = cleaned }, discarded);
+    }
+
+    /// <summary>
+    /// The positions that belong to no plausible route: what is left once the series is split at
+    /// every step the athlete could not have made and the chain of stretches that carries the most
+    /// positions, each reachable from the one before it, is kept. A watch carried to Lima and back
+    /// by a spoofer writes a ride that moves perfectly well there, so no neighbour disowns it, but
+    /// both of its ends are jumps no speed covers while the stretches either side of it are one
+    /// route; dropping the island is the only reading in which the athlete never left (AD-25).
+    /// </summary>
+    /// <remarks>
+    /// The criterion stays impossibility in time, never distance: stretches are separated only by a
+    /// step that is impossible in time <em>and</em> longer than
+    /// <see cref="AlignmentOptions.IslandJumpMeters"/>, so a ride across several cities is one
+    /// stretch and a few hundred metres of urban drift never is. A series that is one stretch — every ordinary file — is returned untouched. Only
+    /// a stretch with the route on both sides of it is condemned; at either end of the series no
+    /// side of a jump is provably the athlete (the real 5 km original opens with two stretches that
+    /// do not join the route, and its validated repair must not move), so the vote decides there.
+    /// A stretch of no more positions than <see cref="AlignmentOptions.LeadingAgreementPositions"/>
+    /// is a burst the vote judges to the end, and stays with it. Of two chains the one carrying more positioned records wins, the one thing a wrong choice
+    /// would lose; a tie goes to the earlier.
+    /// </remarks>
+    private static IEnumerable<int> IslandIndexes(IReadOnlyList<ActivityRecord> records, AlignmentOptions options)
+    {
+        var stretches = new List<(int First, int Last, int Count)>();
+        var previous = -1;
+        for (var index = 0; index < records.Count; index++)
+        {
+            if (records[index].Position is null)
+                continue;
+
+            if (previous >= 0 && Together(records[previous], records[index], options))
+            {
+                var open = stretches[^1];
+                stretches[^1] = (open.First, index, open.Count + 1);
+            }
+            else
+            {
+                stretches.Add((index, index, 1));
+            }
+
+            previous = index;
+        }
+
+        if (stretches.Count < 2)
+            yield break;
+
+        // The best chain ending at each stretch, and the stretch before it in that chain.
+        var best = new int[stretches.Count];
+        var before = new int[stretches.Count];
+        for (var j = 0; j < stretches.Count; j++)
+        {
+            best[j] = stretches[j].Count;
+            before[j] = -1;
+            for (var i = 0; i < j; i++)
+            {
+                if (best[i] + stretches[j].Count > best[j]
+                    && Together(records[stretches[i].Last], records[stretches[j].First], options))
+                {
+                    best[j] = best[i] + stretches[j].Count;
+                    before[j] = i;
+                }
+            }
+        }
+
+        var end = 0;
+        for (var j = 1; j < stretches.Count; j++)
+        {
+            if (best[j] > best[end])
+                end = j;
+        }
+
+        var kept = new bool[stretches.Count];
+        var firstKept = end;
+        for (var j = end; j >= 0; j = before[j])
+        {
+            kept[j] = true;
+            firstKept = j;
+        }
+
+        // Only a stretch the athlete provably came back from is an island: one with the route
+        // before it and the route after it. A stretch at either end of the series has no such
+        // proof, so it is left to the vote, which keeps a cold start's benefit of the doubt.
+        for (var j = firstKept + 1; j < end; j++)
+        {
+            // A burst the vote can see to the end of is the vote's to judge; an island it cannot,
+            // because every position in it answers the next, is condemned here.
+            if (kept[j] || stretches[j].Count <= options.LeadingAgreementPositions)
+                continue;
+
+            for (var index = stretches[j].First; index <= stretches[j].Last; index++)
+            {
+                if (records[index].Position is not null)
+                    yield return index;
+            }
+        }
     }
 
     /// <summary>
@@ -238,6 +349,15 @@ public static class GpsCleaner
     {
         public static SamePlaceRun None => new(-1, -1, 0);
     }
+
+    /// <summary>
+    /// Whether two positions may belong to one route as far as island detection is concerned: the
+    /// athlete could have covered the step, or it is too short to be anything but GPS error
+    /// (<see cref="AlignmentOptions.IslandJumpMeters"/>).
+    /// </summary>
+    private static bool Together(ActivityRecord from, ActivityRecord to, AlignmentOptions options) =>
+        Reaches(from, to, stale: false, options)
+        || Geo.Distance(from.Position!.Value, to.Position!.Value) <= options.IslandJumpMeters;
 
     private static bool Reaches(ActivityRecord from, ActivityRecord to, bool stale, AlignmentOptions options) =>
         Geo.Distance(from.Position!.Value, to.Position!.Value)
